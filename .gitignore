@@ -1,0 +1,23 @@
+# .NET build and restore output (all projects/configurations)
+**/[Bb]in/
+**/[Oo]bj/
+.dotnet/
+.nuget/
+artifacts/
+TestResults/
+**/TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# IDE and local user settings
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# OS metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,42 @@
+<UserControl
+    x:Class="GitGui.App.Views.RevertView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    x:DataType="vm:RevertForm">
+  <!-- The revert confirmation, hosted in the shared dialog shell: what the new commit does,
+       the commit's files, the conflict preview and the notes. -->
+  <StackPanel Spacing="8" Margin="0,0,0,10">
+    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding MergeLine, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding MergeLine}" AutomationProperties.Name="Revert merge line" />
+    <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding Explanation}" AutomationProperties.Name="Revert explanation" />
+
+    <Border Classes="cmd" AutomationProperties.Name="Revert files">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="dim" FontSize="11.5" Text="{Binding FilesTitle}" />
+        <ScrollViewer MaxHeight="180" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Files}" ItemTemplate="{StaticResource CommitFileRow}" AutomationProperties.Name="Files the revert undoes">
+            <ItemsControl.Styles>
+              <Style Selector="ContentPresenter"><Setter Property="Height" Value="22" /></Style>
+            </ItemsControl.Styles>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding MoreFiles, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding MoreFiles}" />
+      </StackPanel>
+    </Border>
+
+    <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding !HasConflict}" Text="{Binding CheckLine}" AutomationProperties.Name="Revert check line" />
+    <Border Classes="callout danger" IsVisible="{Binding HasConflict}" AutomationProperties.Name="Revert conflict preview">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" Text="{Binding CheckLine}" AutomationProperties.Name="Revert conflict line" />
+        <ItemsControl ItemsSource="{Binding ConflictPaths}" AutomationProperties.Name="Conflicting files">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String"><TextBlock Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+    <ContentControl Content="{Binding MergeNote}" IsVisible="{Binding MergeNote, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Revert this revert note" />
+    <ContentControl Content="{Binding LeftoverCallout}" IsVisible="{Binding LeftoverCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Leftover list" />
+    <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding DirtyNote, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding DirtyNote}" AutomationProperties.Name="Uncommitted changes note" />
+  </StackPanel>
+</UserControl>

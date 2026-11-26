@@ -1,0 +1,478 @@
+<UserControl
+    x:Class="GitGui.App.Views.DialogView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    xmlns:v="using:GitGui.App.Views"
+    xmlns:git="using:GitGui.Domain.Git"
+    x:DataType="vm:DialogViewModel">
+  <!-- The shared dialog shell (design §7). Feature dialogs put their own view model in Body and add a DataTemplate. -->
+  <UserControl.Styles>
+    <Style Selector="Border.dialog">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="BoxShadow" Value="0 12 36 0 #40000000" />
+    </Style>
+    <Style Selector="c|GlyphIcon.tone"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+    <Style Selector="c|GlyphIcon.tone.warning"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+    <Style Selector="c|GlyphIcon.tone.danger"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+    <Style Selector="Border.cmd">
+      <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="10,7" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:Callout">
+      <Border Classes="callout" Classes.info="{Binding IsInfo}" Classes.ok="{Binding IsOk}" Classes.danger="{Binding IsDanger}" Margin="0,0,0,8">
+        <DockPanel>
+          <Panel DockPanel.Dock="Left" Margin="0,1,9,0" VerticalAlignment="Top">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Info}" IsVisible="{Binding IsInfo}" />
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsOk}" />
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Warning}" IsVisible="{Binding IsAlert}" />
+          </Panel>
+          <TextBlock TextWrapping="Wrap" Text="{Binding Text}" />
+        </DockPanel>
+      </Border>
+    </DataTemplate>
+    <DataTemplate DataType="vm:DetailsBody">
+      <StackPanel Spacing="6" Margin="0,0,0,8">
+        <TextBox Classes="inp" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="300" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Text="{Binding Text, Mode=OneWay}" AutomationProperties.Name="Details text" />
+        <Button Classes="sbtn" HorizontalAlignment="Left" Click="CopyDetails_OnClick" Tag="{Binding Text}" Content="Copy details" AutomationProperties.Name="Copy details" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:OpenRepositoryForm">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,0,0,10">
+        <TextBox x:Name="OpenPath" Classes="inp" Text="{Binding Path}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="Path to a repository (any folder inside it)" AutomationProperties.Name="Repository path" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="1" Classes="sbtn" Click="Browse_OnClick" Content="Browse…" AutomationProperties.Name="Browse" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate DataType="vm:CloneForm">
+      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8" Margin="0,0,0,10">
+        <!-- The hint sits in the URL row so the rows keep their spacing when it is hidden; the label stays level with the box. -->
+        <Panel VerticalAlignment="Top" Height="{Binding #CloneUrlBox.Bounds.Height}">
+          <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="URL" />
+        </Panel>
+        <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Spacing="6">
+          <TextBox x:Name="CloneUrlBox" Classes="inp" Text="{Binding Url}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="https://github.com/owner/repository.git" AutomationProperties.Name="Repository URL" AttachedToVisualTree="CloneUrl_OnAttached">
+            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+          </TextBox>
+          <StackPanel Spacing="4" IsVisible="{Binding HasHint}" AutomationProperties.Name="Clone URL hint">
+            <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" Text="{Binding HintText}" />
+            <Button Classes="sbtn" HorizontalAlignment="Left" Command="{Binding UseHintCommand}" AutomationProperties.Name="Use the suggested clone URL">
+              <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding Hint.Suggested, StringFormat='Use {0}'}" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Location" />
+        <TextBox Grid.Row="1" Grid.Column="1" Classes="inp" Text="{Binding Location}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" AutomationProperties.Name="Location">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Row="1" Grid.Column="2" Classes="sbtn" Click="BrowseLocation_OnClick" Content="Browse…" AutomationProperties.Name="Browse for a location" />
+        <TextBlock Grid.Row="2" Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Folder name" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Classes="inp" Text="{Binding FolderName}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" AutomationProperties.Name="Folder name">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Clone problem" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate DataType="vm:WorktreeAddForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <TextBox Classes="inp" Text="{Binding Filter}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="Branch: type to filter, or a new branch name" AutomationProperties.Name="Branch" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <ItemsControl ItemsSource="{Binding Options}" AutomationProperties.Name="Branch choices">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:WorktreeBranchOption">
+              <Button Classes="row" Classes.sel="{Binding IsSelected}" Height="26" Padding="8,0" Command="{Binding $parent[ItemsControl].((vm:WorktreeAddForm)DataContext).ChooseCommand}" CommandParameter="{Binding}" IsEnabled="{Binding IsUsable}" AutomationProperties.Name="{Binding Label, StringFormat='Branch choice {0}'}">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="10,0,0,0" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="240" />
+                  <TextBlock Classes="mono" FontSize="11.5" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+          <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Location" />
+          <TextBox Grid.Column="1" Classes="inp" Text="{Binding Location}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" AutomationProperties.Name="Location" />
+          <Button Grid.Column="2" Classes="sbtn" Click="BrowseLocation_OnClick" Content="Browse…" AutomationProperties.Name="Browse for a location" />
+          <TextBlock Grid.Row="1" Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Folder name" />
+          <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="inp" Text="{Binding FolderName}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" AutomationProperties.Name="Folder name" />
+        </Grid>
+        <CheckBox Classes="chk" IsChecked="{Binding OpenIt}" Content="Open it now" AutomationProperties.Name="Open it now" />
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Add worktree problem" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:NewRepositoryForm">
+      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8" Margin="0,0,0,10">
+        <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Location" />
+        <TextBox Grid.Column="1" Classes="inp" Text="{Binding Location}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" AutomationProperties.Name="Location">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="2" Classes="sbtn" Click="BrowseLocation_OnClick" Content="Browse…" AutomationProperties.Name="Browse for a location" />
+        <TextBlock Grid.Row="1" Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Folder name" />
+        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="inp" Text="{Binding FolderName}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="my-project" AutomationProperties.Name="Folder name" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="New repository problem" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate DataType="vm:RemoteCheckoutForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10">
+        <TextBlock Classes="dim" FontSize="11.5" Text="New branch name" />
+        <TextBox x:Name="RemoteCheckoutName" Classes="inp" Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" AutomationProperties.Name="New branch name" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:RepositoryGroupForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10">
+        <StackPanel Spacing="6" IsVisible="{Binding ShowsChoices}">
+          <TextBlock Classes="dim" FontSize="11.5" Text="Group" />
+          <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" HorizontalAlignment="Stretch" FontSize="11.5" AutomationProperties.Name="Group" />
+        </StackPanel>
+        <StackPanel Spacing="6" IsVisible="{Binding IsNaming}">
+          <TextBlock Classes="dim" FontSize="11.5" Text="Group name" />
+          <TextBox Classes="inp" Text="{Binding Name}" FontSize="11.5" PlaceholderText="Work" AutomationProperties.Name="Group name" AttachedToVisualTree="OpenPath_OnAttached">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Group name problem" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:BranchRenameForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10">
+        <TextBlock Classes="dim" FontSize="11.5" Text="New name" />
+        <TextBox Classes="inp" Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" AutomationProperties.Name="New branch name" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Rename problem" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:BranchCreateAtForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="dim" FontSize="11.5" Text="Name" />
+          <TextBox Classes="inp" Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="New branch name" AutomationProperties.Name="New branch name" AttachedToVisualTree="OpenPath_OnAttached">
+            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Create branch problem" />
+        </StackPanel>
+        <StackPanel Spacing="2" IsVisible="{Binding HasStarts}">
+          <TextBlock Classes="dim" FontSize="11.5" Text="Start at" />
+          <ItemsControl ItemsSource="{Binding Starts}" AutomationProperties.Name="Start at">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BranchStartChoice">
+                <RadioButton Classes="chk" GroupName="BranchStart" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Text, StringFormat='Start at {0}'}">
+                  <TextBlock Classes="mono" FontSize="11.5" Text="{Binding Text}" />
+                </RadioButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <CheckBox Classes="chk" IsVisible="{Binding IsRemoteStart}" IsChecked="{Binding Track}" Content="{Binding TrackLabel}" AutomationProperties.Name="Track the remote branch" />
+        <CheckBox Classes="chk" IsChecked="{Binding SwitchToIt}" Content="Switch to it" AutomationProperties.Name="Switch to it" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:BranchUpstreamForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding CurrentLine}" AutomationProperties.Name="Current upstream" />
+        <TextBox Classes="inp" Text="{Binding Filter}" IsVisible="{Binding HasRemoteBranches}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="Remote branch: type to filter" AutomationProperties.Name="Filter remote branches" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <ScrollViewer MaxHeight="230" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasRemoteBranches}">
+          <ItemsControl ItemsSource="{Binding Groups}" AutomationProperties.Name="Remote branch choices">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BranchUpstreamGroup">
+                <StackPanel Spacing="1" Margin="0,0,0,4">
+                  <TextBlock Classes="faint" FontSize="10.5" FontWeight="SemiBold" Margin="8,2,0,2" Text="{Binding Remote}" AutomationProperties.Name="{Binding Remote, StringFormat='Remote {0}'}" />
+                  <ItemsControl ItemsSource="{Binding Options}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:BranchUpstreamOption">
+                        <Button Classes="row" Classes.sel="{Binding IsSelected}" Height="26" Padding="8,0" Command="{Binding $parent[ItemsControl;1].((vm:BranchUpstreamForm)DataContext).ChooseCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Upstream choice {0}'}">
+                          <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="10,0,0,0" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="240" />
+                            <TextBlock Classes="mono" FontSize="11.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          </DockPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding HasNoMatch}" Text="No remote branch matches." />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:BranchDeleteForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10" IsVisible="{Binding HasBody}">
+        <StackPanel Spacing="8" IsVisible="{Binding IsLoading}" AutomationProperties.Name="Reading the branch's commits">
+          <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" Text="{Binding LoadingLine}" />
+          <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" Foreground="{DynamicResource AccentBrush}" AutomationProperties.Name="Reading" />
+        </StackPanel>
+        <ContentControl Content="{Binding LossCallout}" IsVisible="{Binding IsForce}" Margin="0,0,0,-8" AutomationProperties.Name="Force delete loss" />
+        <Border Classes="cmd" IsVisible="{Binding HasCommits}" AutomationProperties.Name="Commits that become unreachable">
+          <StackPanel Spacing="3">
+            <ItemsControl ItemsSource="{Binding Commits}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="git:GitCommitSummary">
+                  <DockPanel>
+                    <TextBlock Classes="mono" FontSize="11.5" Foreground="{DynamicResource DelBrush}" Margin="0,0,10,0" Text="{Binding ShortId}" DockPanel.Dock="Left" />
+                    <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Subject}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding More, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding More}" AutomationProperties.Name="More unreachable commits" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:RemoteBranchDeleteForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10">
+        <StackPanel Spacing="8" IsVisible="{Binding IsLoading}" AutomationProperties.Name="Reading the remote branch's commits">
+          <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" Text="{Binding LoadingLine}" />
+          <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" Foreground="{DynamicResource AccentBrush}" AutomationProperties.Name="Reading" />
+        </StackPanel>
+        <ContentControl Content="{Binding LossCallout}" IsVisible="{Binding !IsLoading}" Margin="0,0,0,-8" AutomationProperties.Name="Delete on remote loss" />
+        <Border Classes="cmd" IsVisible="{Binding HasCommits}" AutomationProperties.Name="Commits only the remote branch has">
+          <StackPanel Spacing="3">
+            <ItemsControl ItemsSource="{Binding Commits}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="git:GitCommitSummary">
+                  <DockPanel>
+                    <TextBlock Classes="mono" FontSize="11.5" Foreground="{DynamicResource DelBrush}" Margin="0,0,10,0" Text="{Binding ShortId}" DockPanel.Dock="Left" />
+                    <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Subject}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding More, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding More}" AutomationProperties.Name="More commits only the remote branch has" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:MergeForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <TextBox Classes="inp" Text="{Binding Filter}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="Branch to merge: type to filter" AutomationProperties.Name="Branch to merge" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <ItemsControl ItemsSource="{Binding Options}" AutomationProperties.Name="Merge choices">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MergeSourceOption">
+              <Button Classes="row" Classes.sel="{Binding IsSelected}" Height="26" Padding="8,0" Command="{Binding $parent[ItemsControl].((vm:MergeForm)DataContext).ChooseCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Merge choice {0}'}">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="10,0,0,0" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="240" />
+                  <TextBlock Classes="mono" FontSize="11.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding HasNoMatch}" Text="No branch matches." />
+        <Border Classes="cmd" IsVisible="{Binding PreviewLine, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Merge preview">
+          <StackPanel Spacing="4">
+            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding PreviewLine}" AutomationProperties.Name="Merge preview line" />
+            <ItemsControl ItemsSource="{Binding ConflictPaths}" AutomationProperties.Name="Conflicting files">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String"><TextBlock Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding Alert, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Alert}" AutomationProperties.Name="Merge alert" />
+        <ItemsControl ItemsSource="{Binding Modes}" AutomationProperties.Name="Merge mode">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MergeModeChoice">
+              <RadioButton Classes="chk" GroupName="MergeMode" IsChecked="{Binding IsSelected}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <CheckBox Classes="chk" IsVisible="{Binding ShowsAutostash}" IsChecked="{Binding AutoStash}" Content="Stash my uncommitted changes first and restore them after" AutomationProperties.Name="Stash my changes first" />
+        <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding ShowsDirtyNote}" Text="You have uncommitted changes. If the merge would overwrite any of them, Git refuses and nothing changes." />
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Problem}" AutomationProperties.Name="Merge problem" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:RebaseForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <TextBox Classes="inp" Text="{Binding Filter}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="Branch to rebase onto: type to filter" AutomationProperties.Name="Branch to rebase onto" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <ItemsControl ItemsSource="{Binding Options}" AutomationProperties.Name="Rebase choices">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MergeSourceOption">
+              <Button Classes="row" Classes.sel="{Binding IsSelected}" Height="26" Padding="8,0" Command="{Binding $parent[ItemsControl].((vm:RebaseForm)DataContext).ChooseCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Rebase choice {0}'}">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="10,0,0,0" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="240" />
+                  <TextBlock Classes="mono" FontSize="11.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding HasNoMatch}" Text="No branch matches." />
+        <Border Classes="cmd" IsVisible="{Binding PreviewLine, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Rebase preview">
+          <StackPanel Spacing="4">
+            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding PreviewLine}" AutomationProperties.Name="Rebase preview line" />
+            <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Commits}" AutomationProperties.Name="Commits to replay">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RebaseCommitRow">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Left" Classes="mono faint" FontSize="11.5" Width="62" Text="{Binding ShortId}" />
+                      <TextBlock FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding Subject}" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding MoreCommits, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding MoreCommits}" />
+            <ItemsControl ItemsSource="{Binding Notes}" AutomationProperties.Name="Rebase notes">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String"><TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Classes="callout danger" IsVisible="{Binding ConflictLine, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Rebase conflict preview">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" Text="{Binding ConflictLine}" AutomationProperties.Name="Rebase conflict line" />
+            <ToggleButton x:Name="ConflictFilesToggle" Classes="tbtn" Height="22" Padding="6,0" HorizontalAlignment="Left" FontSize="11.5" Content="Show conflicting files" AutomationProperties.Name="Show conflicting files" />
+              <ItemsControl ItemsSource="{Binding ConflictPaths}" IsVisible="{Binding #ConflictFilesToggle.IsChecked}" AutomationProperties.Name="Conflicting files">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String"><TextBlock Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+          </StackPanel>
+        </Border>
+        <ContentControl Content="{Binding PushedCallout}" IsVisible="{Binding PushedCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Pushed commits warning" />
+        <CheckBox Classes="chk" IsVisible="{Binding ShowsAutostash}" IsChecked="{Binding AutoStash}" Content="Stash my changes first and restore them after" AutomationProperties.Name="Stash my changes first" />
+        <ContentControl Content="{Binding ProblemCallout}" IsVisible="{Binding ProblemCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Rebase problem" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:RebasePlanForm">
+      <v:RebasePlanView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:RevertForm">
+      <v:RevertView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ResetForm">
+      <v:ResetView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:CherryPickForm">
+      <v:CherryPickView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:IdentitySwitchForm">
+      <v:IdentitySwitchView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:IdentityListViewModel">
+      <v:IdentityListView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:IdentityPanelViewModel">
+      <v:IdentityPanelView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ForcePushForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Header}" AutomationProperties.Name="Force push header" />
+        <Border Classes="cmd" IsVisible="{Binding HasRows}" AutomationProperties.Name="Commits to be replaced">
+          <StackPanel Spacing="3">
+            <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:OverwrittenRow">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="10,0,0,0" Text="{Binding Age}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="dim" FontSize="11" Margin="10,0,0,0" MaxWidth="140" TextTrimming="CharacterEllipsis" Text="{Binding Author}" />
+                    <TextBlock Classes="mono" FontSize="11.5" Foreground="{DynamicResource DelBrush}" Margin="0,0,8,0" Text="{Binding ShortId}" DockPanel.Dock="Left" />
+                    <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Subject}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding HasMore}" Text="{Binding More}" />
+          </StackPanel>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="This list is as of your last fetch." />
+          <Button Classes="hbtn" Command="{Binding CheckAgainCommand}" IsEnabled="{Binding !IsChecking}" Content="Fetch and check again" AutomationProperties.Name="Fetch and check again" />
+        </StackPanel>
+        <CheckBox Classes="chk" IsChecked="{Binding Plain}" Content="Overwrite even if the remote branch changed since then (plain --force)" AutomationProperties.Name="Plain force" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:StashSaveForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10">
+        <TextBlock Classes="dim" FontSize="11.5" Text="Message (optional)" />
+        <TextBox x:Name="StashMessage" Classes="inp" Text="{Binding Message}" PlaceholderText="{Binding Placeholder}" AutomationProperties.Name="Stash message" AttachedToVisualTree="OpenPath_OnAttached">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <CheckBox Classes="chk" Margin="0,4,0,0" IsChecked="{Binding IncludeUntracked}" Content="Include untracked files" AutomationProperties.Name="Include untracked files" />
+        <TextBlock Classes="faint" FontSize="11.5" Margin="28,-4,0,0" TextWrapping="Wrap" Text="{Binding UntrackedNote}" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Border Classes="dialog" MaxWidth="{Binding Width}" MaxHeight="{Binding MaxHeight}" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="16,70,16,0">
+    <DockPanel>
+      <!-- header -->
+      <DockPanel DockPanel.Dock="Top" Margin="18,16,18,10">
+        <c:GlyphIcon DockPanel.Dock="Left" Classes="tone" Classes.warning="{Binding IsWarning}" Classes.danger="{Binding IsDanger}" Size="18" Margin="0,1,10,0" VerticalAlignment="Top"
+                     Data="{x:Static c:Icons.Info}" IsVisible="{Binding IsInfo}" />
+        <c:GlyphIcon DockPanel.Dock="Left" Classes="tone" Classes.warning="{Binding IsWarning}" Classes.danger="{Binding IsDanger}" Size="18" Margin="0,1,10,0" VerticalAlignment="Top" Data="{x:Static c:Icons.Warning}" IsVisible="{Binding !IsInfo}" />
+        <StackPanel Spacing="3">
+          <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.Name="Dialog title" />
+          <TextBlock Classes="dim" Text="{Binding Subtitle}" TextWrapping="Wrap" IsVisible="{Binding Subtitle, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- footer -->
+      <Border DockPanel.Dock="Bottom" Padding="18,12" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0">
+        <DockPanel>
+          <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Buttons}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DialogButton">
+                <Button Classes="sbtn" Classes.primary="{Binding IsPrimary}" Classes.danger="{Binding IsDanger}" Height="28" Command="{Binding Command}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="faint" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding Note}" />
+        </DockPanel>
+      </Border>
+
+      <!-- body -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="18,0,18,8">
+        <StackPanel>
+          <ContentControl Content="{Binding Body}" IsVisible="{Binding Body, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ItemsControl ItemsSource="{Binding Callouts}" />
+          <Border Classes="cmd" IsVisible="{Binding HasCommand}" Margin="0,0,0,8" AutomationProperties.Name="Command preview">
+            <TextBlock Classes="mono" FontSize="11.5" TextWrapping="Wrap">
+              <Run Text="$ " Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding Command}" />
+            </TextBlock>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

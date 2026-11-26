@@ -1,0 +1,202 @@
+<UserControl
+    x:Class="GitGui.App.Views.ConflictEditorView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:v="using:GitGui.App.Views"
+    xmlns:g="using:GitGui.Domain.Git"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:ConflictEditorViewModel">
+  <!-- The built-in merge tool: context runs and region cards for a text conflict; today's
+       panel (ConflictView) for a file the editor can't show. -->
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+  </UserControl.KeyBindings>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:ConflictLine">
+      <Grid Classes="cline" ColumnDefinitions="56,*">
+        <TextBlock Classes="ln" Text="{Binding Number}" />
+        <SelectableTextBlock Grid.Column="1" Classes="cl" TextWrapping="NoWrap" Text="{Binding Text}" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ConflictContextViewModel">
+      <StackPanel>
+        <ItemsControl ItemsSource="{Binding Head}" />
+        <Button Classes="hbtn" Margin="56,2,0,2" HorizontalAlignment="Left" IsVisible="{Binding IsFolded}" Command="{Binding ExpandCommand}" Content="{Binding FoldText}" AutomationProperties.Name="{Binding ExpandName}" />
+        <ItemsControl ItemsSource="{Binding Tail}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ConflictRegionViewModel">
+      <Border Classes="conf" Classes.done="{Binding IsResolved}">
+        <!-- Alt+1…4 on a focused card: the quick picks -->
+        <Border.KeyBindings>
+          <KeyBinding Gesture="Alt+D1" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Current}" />
+          <KeyBinding Gesture="Alt+D2" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Incoming}" />
+          <KeyBinding Gesture="Alt+D3" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Both}" />
+          <KeyBinding Gesture="Alt+D4" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.BothIncomingFirst}" />
+        </Border.KeyBindings>
+        <StackPanel>
+          <Border Classes="conf-h" ToolTip.Tip="F8 / Shift+F8: next or previous conflict · Alt+1…4: quick picks">
+            <DockPanel>
+              <WrapPanel DockPanel.Dock="Right" ItemSpacing="6" LineSpacing="4" VerticalAlignment="Center">
+                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Current}" Content="{Binding UseOursLabel}" AutomationProperties.Name="{Binding Names.UseOurs}" />
+                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Incoming}" Content="{Binding UseTheirsLabel}" AutomationProperties.Name="{Binding Names.UseTheirs}" />
+                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Both}" Content="Use both" AutomationProperties.Name="{Binding Names.UseBoth}" />
+                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.BothIncomingFirst}" Content="{Binding BothTheirsFirstLabel}" AutomationProperties.Name="{Binding Names.UseBothTheirsFirst}" />
+                <Button Classes="hbtn" IsVisible="{Binding IsOpen}" Command="{Binding EditCommand}" ToolTip.Tip="Start from the current side and edit the result by hand" AutomationProperties.Name="{Binding Names.Edit}">
+                  <StackPanel Orientation="Horizontal" Spacing="4"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Edit}" /><TextBlock Text="Edit" /></StackPanel>
+                </Button>
+                <Button Classes="hbtn" IsVisible="{Binding IsResolved}" Command="{Binding UndoCommand}" ToolTip.Tip="Back to unresolved" AutomationProperties.Name="{Binding Names.Undo}">
+                  <StackPanel Orientation="Horizontal" Spacing="4"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" /><TextBlock Text="Undo" /></StackPanel>
+                </Button>
+              </WrapPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <c:GlyphIcon Classes="small mod" Data="{x:Static c:Icons.Warning}" IsVisible="{Binding IsOpen}" />
+                <c:GlyphIcon Classes="small accent" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsResolved}" />
+                <TextBlock FontWeight="Medium" VerticalAlignment="Center" Text="{Binding Title}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <StackPanel IsVisible="{Binding ShowBase}">
+            <Border Classes="conf-lbl base"><TextBlock Classes="k" Text="BASE" /></Border>
+            <SelectableTextBlock Classes="cl base" Text="{Binding BaseText}" />
+            <Border Height="1" Background="{DynamicResource DividerBrush}" />
+          </StackPanel>
+
+          <Grid IsVisible="{Binding ShowSideBySide}" ColumnDefinitions="*,1,*">
+            <StackPanel>
+              <Border Classes="conf-lbl ours">
+                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="k" Text="{Binding Labels.OursKey}" /><TextBlock Classes="faint" FontSize="10.5" Text="{Binding Labels.OursDetail}" TextTrimming="CharacterEllipsis" /></StackPanel>
+              </Border>
+              <SelectableTextBlock Classes="cl ours" Text="{Binding OursText}" />
+            </StackPanel>
+            <Border Grid.Column="1" Background="{DynamicResource DividerBrush}" />
+            <StackPanel Grid.Column="2">
+              <Border Classes="conf-lbl theirs">
+                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="k" Text="{Binding Labels.TheirsKey}" /><TextBlock Classes="faint" FontSize="10.5" Text="{Binding Labels.TheirsDetail}" TextTrimming="CharacterEllipsis" /></StackPanel>
+              </Border>
+              <SelectableTextBlock Classes="cl theirs" Text="{Binding TheirsText}" />
+            </StackPanel>
+          </Grid>
+
+          <StackPanel IsVisible="{Binding ShowInline}">
+            <TextBlock Classes="mk ours" Text="{Binding OursMarker}" />
+            <SelectableTextBlock Classes="cl ours" Text="{Binding OursText}" />
+            <TextBlock Classes="mk" Text="=======" />
+            <SelectableTextBlock Classes="cl theirs" Text="{Binding TheirsText}" />
+            <TextBlock Classes="mk theirs" Text="{Binding TheirsMarker}" />
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding IsResolved}">
+            <Border Classes="conf-lbl">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Text="Type to edit · Ctrl+Z undoes typing" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Classes="k" Foreground="{DynamicResource AccentBrush}" Text="RESULT" />
+                  <TextBlock Classes="faint" FontSize="10.5" Text="edited by hand" IsVisible="{Binding IsEdited}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <TextBox Classes="result" Text="{Binding Result, Mode=TwoWay}" AutomationProperties.Name="{Binding Names.Result}" />
+          </StackPanel>
+
+          <Border Classes="confirm" IsVisible="{Binding HasPending}">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                <Button Classes="hbtn" Command="{Binding KeepEditsCommand}" Content="Keep my edits" AutomationProperties.Name="{Binding Names.KeepEdits}" />
+                <Button Classes="hbtn on" Command="{Binding ReplaceCommand}" Content="Replace" AutomationProperties.Name="{Binding Names.Replace}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:GlyphIcon Classes="small mod" Data="{x:Static c:Icons.Warning}" />
+                <TextBlock VerticalAlignment="Center" Text="This replaces the text you edited by hand." />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Panel>
+    <TextBlock IsVisible="{Binding IsLoading}" Classes="dim" Margin="16" Text="Reading the conflict…" />
+
+    <DockPanel IsVisible="{Binding IsFallback}">
+      <!-- Why the editor isn't shown, and the whole-file choices for files it can't show -->
+      <Border DockPanel.Dock="Top" Classes="callout" Margin="12,10,12,0" IsVisible="{Binding Panel.HasFallbackReason}" AutomationProperties.Name="Why the editor is not shown">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" IsVisible="{Binding CanTakeSide}">
+            <Button Classes="sbtn" Height="26" Command="{Binding TakeOursCommand}" Content="{Binding Panel.TakeOursLabel}" ToolTip.Tip="Keep this side's whole file and mark it resolved" AutomationProperties.Name="Use the current side for the whole file" />
+            <Button Classes="sbtn" Height="26" Command="{Binding TakeTheirsCommand}" Content="{Binding Panel.TakeTheirsLabel}" ToolTip.Tip="Keep this side's whole file and mark it resolved" AutomationProperties.Name="Use the incoming side for the whole file" />
+          </StackPanel>
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Panel.FallbackReason}" />
+        </DockPanel>
+      </Border>
+      <Border DockPanel.Dock="Top" Classes="callout" Margin="12,10,12,0" IsVisible="{Binding IsShowingMine}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" Command="{Binding ShowMineCommand}" Content="Back to the editor" AutomationProperties.Name="Back to the editor" />
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Your version of the file, as it is on disk." />
+        </DockPanel>
+      </Border>
+      <v:ConflictView DataContext="{Binding Fallback}" />
+    </DockPanel>
+
+    <DockPanel IsVisible="{Binding IsEditorShown}">
+      <Border DockPanel.Dock="Top" Classes="dhead">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+            <Border Classes="mseg">
+              <StackPanel Orientation="Horizontal">
+                <ToggleButton IsChecked="{Binding Layout.IsSideBySide, Mode=OneWay}" Command="{Binding Layout.ShowSideBySideCommand}" AutomationProperties.Name="Side by side" Content="Side by side" />
+                <ToggleButton IsChecked="{Binding Layout.IsInline, Mode=OneWay}" Command="{Binding Layout.ShowInlineCommand}" AutomationProperties.Name="Inline markers" Content="Inline markers" />
+              </StackPanel>
+            </Border>
+            <Border Classes="mseg">
+              <ToggleButton IsChecked="{Binding Layout.ShowBase, Mode=OneWay}" Command="{Binding Layout.ToggleBaseCommand}" ToolTip.Tip="Show what the lines were before either side changed them" AutomationProperties.Name="Show base" Content="Show base" />
+            </Border>
+            <Button Classes="sbtn" ToolTip.Tip="More" AutomationProperties.Name="More conflict actions">
+              <TextBlock Text="…" />
+              <Button.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="Save" InputGesture="Ctrl+S" Command="{Binding SaveCommand}" AutomationProperties.Name="Save file" />
+                  <MenuItem Header="{Binding Panel.UseOursForAllLabel}" Command="{Binding UseOursForAllCommand}" />
+                  <MenuItem Header="{Binding Panel.UseTheirsForAllLabel}" Command="{Binding UseTheirsForAllCommand}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <Button Classes="sbtn primary" Command="{Binding MarkResolvedCommand}" ToolTip.Tip="{Binding MarkResolvedTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Mark resolved">
+              <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Check}" /><TextBlock Text="Mark resolved" /></StackPanel>
+            </Button>
+          </StackPanel>
+          <Grid HorizontalAlignment="Left" VerticalAlignment="Center" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <TextBlock Classes="st U" Text="!" />
+            <TextBlock Grid.Column="1" Classes="path" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}">
+              <Run Text="{Binding Panel.Folder}" Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding Panel.Name}" FontWeight="SemiBold" />
+            </TextBlock>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+              <Border Classes="pill side warn" VerticalAlignment="Center" AutomationProperties.Name="Conflict progress"><TextBlock Text="{Binding ProgressText}" /></Border>
+              <TextBlock Classes="faint" VerticalAlignment="Center" IsVisible="{Binding IsDirty}" Text="unsaved" />
+            </StackPanel>
+          </Grid>
+        </DockPanel>
+      </Border>
+      <!-- The working file was changed after Git wrote the conflict -->
+      <Border DockPanel.Dock="Top" Classes="callout" Margin="12,10,12,0" IsVisible="{Binding EditedSinceConflict}" AutomationProperties.Name="Edited since the conflict">
+        <DockPanel>
+          <c:GlyphIcon DockPanel.Dock="Left" Classes="mod" Margin="0,1,10,0" VerticalAlignment="Top" Data="{x:Static c:Icons.Warning}" />
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="10,0,0,0">
+            <Button Classes="sbtn" Height="26" Command="{Binding ShowMineCommand}" Content="Show my version" AutomationProperties.Name="Show my version" />
+            <Button Classes="sbtn" Height="26" Command="{Binding Fallback.Actions.MarkResolvedCommand}" CommandParameter="{Binding Path}" Content="Mark resolved as it is" ToolTip.Tip="Stage the file as it is on disk (git add)" AutomationProperties.Name="Mark resolved as it is" />
+          </StackPanel>
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="This file was edited after Git wrote the conflict. Resolving here starts from Git's version and replaces those edits." />
+        </DockPanel>
+      </Border>
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="Regions" ItemsSource="{Binding Chunks}" Margin="0,6,0,12" />
+      </ScrollViewer>
+    </DockPanel>
+  </Panel>
+</UserControl>

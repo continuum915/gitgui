@@ -1,0 +1,53 @@
+<UserControl
+    x:Class="GitGui.App.Views.FileHistoryPaneView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:FileHistoryViewModel">
+  <!-- The File tab's middle pane: the path, where the list starts and its count, then one row per
+       commit that changed the file (newest first), with the Uncommitted row on top for a list from HEAD. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" AutomationProperties.Name="File history header">
+      <StackPanel Spacing="3">
+        <TextBlock TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Request.Path, FallbackValue=''}" AutomationProperties.Name="File history path">
+          <Run Foreground="{DynamicResource Text3Brush}" Text="{Binding Header.Folder}" /><Run FontWeight="SemiBold" Text="{Binding Header.Name}" />
+        </TextBlock>
+        <TextBlock Classes="faint" FontSize="11.5" TextTrimming="CharacterEllipsis" AutomationProperties.Name="File history start">
+          <Run FontFamily="{StaticResource MonoFont}" Text="{Binding Header.Start}" /><Run Text="  ·  " /><Run Text="{Binding Header.Count}" />
+        </TextBlock>
+        <DockPanel IsVisible="{Binding Reader.IsLoading}">
+          <Button DockPanel.Dock="Right" Classes="sbtn" Command="{Binding Reader.CancelCommand}" AutomationProperties.Name="Cancel file history" Content="Cancel" />
+          <TextBlock Classes="faint" VerticalAlignment="Center" Text="Reading the file's history…" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <Button DockPanel.Dock="Bottom" Classes="sbtn" Margin="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding Reader.LoadMoreCommand}" IsVisible="{Binding HasMore}" AutomationProperties.Name="Load more file history" Content="Load more" />
+    <TextBlock DockPanel.Dock="Top" Classes="dim" Margin="10,8" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="File history message" />
+
+    <ListBox Classes="rows revs" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutomationProperties.Name="File revisions">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:FileRevisionRowViewModel">
+          <DockPanel Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+            <TextBlock DockPanel.Dock="Left" Classes="st" Classes.M="{Binding IsModified}" Classes.A="{Binding IsAdded}" Classes.D="{Binding IsDeleted}" Classes.R="{Binding IsRenamed}" Margin="0,0,8,0" VerticalAlignment="Top" Text="{Binding Badge}" />
+            <StackPanel Spacing="1">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Classes="mono faint" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Hash}" />
+                <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Age}" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0" IsVisible="{Binding IsUncommitted}">
+                  <TextBlock Classes="mono plus" VerticalAlignment="Center" Text="{Binding Counts}" />
+                </StackPanel>
+                <c:GlyphIcon DockPanel.Dock="Left" Classes="small mod" Margin="0,0,5,0" IsVisible="{Binding IsMerge}" Data="{x:Static c:Icons.Merge}" ToolTip.Tip="Merge: its change against the first parent" />
+                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Classes.dim="{Binding IsUncommitted}" Text="{Binding Subject}" />
+              </DockPanel>
+              <TextBlock Classes="faint" FontSize="11.5" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsUncommitted}">
+                <Run Text="{Binding Author}" /><Run Foreground="{DynamicResource RenBrush}" Text="{Binding RenameNote}" /><Run FontFamily="{StaticResource MonoFont}" Text="{Binding PathNote}" />
+              </TextBlock>
+            </StackPanel>
+          </DockPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,118 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Styling;
+using GitGui.App.ViewModels;
+using GitGui.Domain.Git;
+using GitGui.UiTests.Support;
+
+namespace GitGui.UiTests;
+
+/// <summary>Clone repository… from the repository menu, its dialog, progress in the status bar, and Cancel.</summary>
+public sealed class CloneDialogTests
+{
+    private const string Url = "https://github.com/acme/ledger.git";
+    private const string Target = @"C:\src\ledger";
+
+    public static TheoryData<string> Themes => new() { "Dark", "Light" };
+
+    private static ThemeVariant Theme(string name) => name == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+
+    private static async Task<UiDriver> OpenDialogAsync(Action<GitGui.UnitTests.Support.FakeCreate>? arrange = null)
+    {
+        var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0);
+        ui.Ui.Overlay.CloseToastCommand.Execute(null);
+        arrange?.Invoke(ui.Ui.H.Create);
+        await ui.ClickAsync("Repository");
+        await ui.ClickAsync("Clone repository…");
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog is { Body: CloneForm });
+        await ui.SettleAsync();
+        return ui;
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Clone_from_the_menu_fills_the_folder_from_the_url_and_opens_the_clone(string theme)
+    {
+        using var ui = await OpenDialogAsync();
+
+        await ui.TypeAsync(ui.Find<TextBox>("Repository URL"), Url);
+        Assert.Equal("ledger", ui.Find<TextBox>("Folder name").Text);
+        Assert.Equal(@"C:\src", ui.Find<TextBox>("Location").Text);
+        Assert.True(ui.Find<Button>("Clone").IsEffectivelyEnabled);
+        ui.Render("clone-dialog", Theme(theme));
+        BindingErrors.AssertNone();
+
+        await ui.PressAsync(Key.Enter);
+        await ui.UntilAsync(() => ui.Ui.Bar.ActiveRoot == Target);
+
+        Assert.Equal([(Url, Target)], ui.Ui.H.Create.CloneCalls);
+        await ui.UntilAsync(() => ui.Ui.Overlay.Toast?.Message == "Cloned ledger · on main");
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task An_azure_devops_project_page_shows_the_clone_url_to_use_and_the_button_takes_it(string theme)
+    {
+        using var ui = await OpenDialogAsync();
+        Assert.Empty(ui.FindAll<Control>("Clone URL hint"));
+
+        await ui.TypeAsync(ui.Find<TextBox>("Repository URL"), "https://dev.azure.com/octocat/Modeler");
+        Assert.True(ui.Find<Control>("Clone URL hint").IsEffectivelyVisible);
+        ui.Render("clone-dialog-azure-hint", Theme(theme));
+        BindingErrors.AssertNone();
+
+        await ui.ClickAsync("Use the suggested clone URL");
+
+        Assert.Equal("https://dev.azure.com/octocat/Modeler/_git/Modeler", ui.Find<TextBox>("Repository URL").Text);
+        Assert.Empty(ui.FindAll<Control>("Clone URL hint"));
+        Assert.Equal("Modeler", ui.Find<TextBox>("Folder name").Text);
+    }
+
+    [AvaloniaFact]
+    public async Task A_folder_that_is_not_empty_disables_clone_and_says_why()
+    {
+        using var ui = await OpenDialogAsync(create => create.Targets[Target] = CreateTargetState.NotEmpty);
+
+        await ui.TypeAsync(ui.Find<TextBox>("Repository URL"), Url);
+
+        Assert.False(ui.Find<Button>("Clone").IsEffectivelyEnabled);
+        Assert.Equal($"{Target} already exists and is not empty.", ui.Find<TextBlock>("Clone problem").Text);
+        await ui.PressAsync(Key.Enter);
+        Assert.Empty(ui.Ui.H.Create.CloneCalls);
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task The_status_bar_shows_progress_and_cancel_stops_the_clone(string theme)
+    {
+        var gate = new TaskCompletionSource();
+        using var ui = await OpenDialogAsync(create => create.CloneHook = async (progress, token) =>
+        {
+            progress?.Report(new GitProgress("Receiving objects", 42));
+            await gate.Task.WaitAsync(token);
+        });
+
+        await ui.TypeAsync(ui.Find<TextBox>("Repository URL"), Url);
+        await ui.ClickAsync("Clone");
+        await ui.UntilAsync(() => ui.Find<TextBlock>("Running operation").Text == "Cloning ledger · Receiving objects 42%");
+        ui.Render("clone-progress", Theme(theme));
+        BindingErrors.AssertNone();
+
+        await ui.ClickAsync("Cancel");
+        await ui.UntilAsync(() => ui.Ui.Overlay.Toast?.Message == "Cloning ledger was cancelled. Nothing was left on disk.");
+        Assert.Equal(SampleRepository.Root, ui.Ui.Bar.ActiveRoot);
+    }
+
+    [AvaloniaFact]
+    public async Task The_empty_window_offers_clone()
+    {
+        using var ui = await UiDriver.StartAsync(git => git.State = GitGui.Domain.App.AppState.Empty);
+        await ui.UntilAsync(() => ui.Ui.Bar.ShowsWelcome);
+
+        await ui.ClickAsync("Clone a repository");
+
+        Assert.IsType<CloneForm>(ui.Ui.Overlay.Dialog?.Body);
+    }
+}

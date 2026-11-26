@@ -1,0 +1,17 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels">
+  <!-- A file in a commit or a stash: status letter, name, dim folder, and +/− counts. Shared by both main-pane details. -->
+  <DataTemplate x:Key="CommitFileRow" x:DataType="vm:CommitFileRowViewModel">
+    <DockPanel Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0" IsVisible="{Binding HasCounts}">
+        <TextBlock Classes="mono plus" VerticalAlignment="Center" Text="{Binding AddedText}" />
+        <TextBlock Classes="mono minus" VerticalAlignment="Center" Text="{Binding DeletedText}" />
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Left" Classes="st" Classes.M="{Binding IsModified}" Classes.A="{Binding IsAdded}" Classes.D="{Binding IsDeleted}" Classes.R="{Binding IsRenamed}" Margin="0,0,7,0" Text="{Binding Badge}" />
+      <TextBlock DockPanel.Dock="Left" Classes="fname" Classes.D="{Binding IsDeleted}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+      <TextBlock Classes="faint" Margin="6,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Folder}" />
+    </DockPanel>
+  </DataTemplate>
+</ResourceDictionary>

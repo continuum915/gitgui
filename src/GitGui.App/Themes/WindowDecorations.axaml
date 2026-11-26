@@ -1,0 +1,114 @@
+<!--
+  The window decorations Avalonia draws when the client area is extended into the title bar (design §18).
+  Adapted from Avalonia 12.1.6's Fluent WindowDrawnDecorations theme (MIT). Differences: no drawn title text (the app's
+  own title bar shows it), no full-screen button, 46 px Windows-style caption buttons in the app's colours, and a
+  Close button that turns #c42b1c on hover. The frame, shadow, resize grips and the native drag/snap roles are unchanged.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <ControlTheme x:Key="AppCaptionButton" TargetType="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+    <Setter Property="Width" Value="46" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="(WindowDecorationProperties.ElementRole)" Value="DecorationsElement" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" Content="{TemplateBinding Content}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+    <Style Selector="^.close:pointerover">
+      <Setter Property="Background" Value="#c42b1c" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="^.close:pressed">
+      <Setter Property="Background" Value="#b22a1c" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppWindowDecorations" TargetType="WindowDrawnDecorations">
+    <Setter Property="DefaultTitleBarHeight" Value="34" />
+    <Setter Property="DefaultFrameThickness" Value="1" />
+    <Setter Property="DefaultShadowThickness" Value="8" />
+    <Setter Property="Template">
+      <WindowDrawnDecorationsTemplate>
+        <WindowDrawnDecorationsContent>
+
+          <WindowDrawnDecorationsContent.Underlay>
+            <Panel x:Name="PART_UnderlayWrapper">
+              <Border x:Name="PART_WindowBorder" Background="Transparent" BorderThickness="{TemplateBinding FrameThickness}"
+                      BorderBrush="{DynamicResource DividerBrush}" IsHitTestVisible="False" />
+              <Panel x:Name="PART_TitleBar" VerticalAlignment="Top" Height="{TemplateBinding TitleBarHeight}"
+                     Background="{DynamicResource PageBrush}" IsVisible="{TemplateBinding HasTitleBar}"
+                     WindowDecorationProperties.ElementRole="TitleBar" />
+            </Panel>
+          </WindowDrawnDecorationsContent.Underlay>
+
+          <WindowDrawnDecorationsContent.Overlay>
+            <Panel x:Name="PART_OverlayWrapper">
+              <StackPanel x:Name="PART_OverlayPanel" VerticalAlignment="Top" HorizontalAlignment="Right"
+                          Height="{TemplateBinding TitleBarHeight}" IsVisible="{TemplateBinding HasTitleBar}" Orientation="Horizontal">
+                <Button x:Name="PART_MinimizeButton" Theme="{StaticResource AppCaptionButton}" WindowDecorationProperties.ElementRole="MinimizeButton"
+                        ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize">
+                  <Viewbox Width="10"><Path Stretch="UniformToFill" Fill="{Binding $parent[Button].Foreground}" Data="M2048 1229v-205h-2048v205h2048z" /></Viewbox>
+                </Button>
+                <Button x:Name="PART_MaximizeButton" Theme="{StaticResource AppCaptionButton}" WindowDecorationProperties.ElementRole="MaximizeButton"
+                        ToolTip.Tip="Maximize" AutomationProperties.Name="Maximize">
+                  <Viewbox Width="10">
+                    <Path Name="RestoreButtonPath" Stretch="UniformToFill" Fill="{Binding $parent[Button].Foreground}"
+                          Data="M2048 2048v-2048h-2048v2048h2048zM1843 1843h-1638v-1638h1638v1638z" />
+                  </Viewbox>
+                </Button>
+                <Button x:Name="PART_CloseButton" Classes="close" Theme="{StaticResource AppCaptionButton}" WindowDecorationProperties.ElementRole="CloseButton"
+                        ToolTip.Tip="Close" AutomationProperties.Name="Close">
+                  <Viewbox Width="10">
+                    <Path Stretch="UniformToFill" Fill="{Binding $parent[Button].Foreground}"
+                          Data="M1169 1024l879 -879l-145 -145l-879 879l-879 -879l-145 145l879 879l-879 879l145 145l879 -879l879 879l145 -145z" />
+                  </Viewbox>
+                </Button>
+              </StackPanel>
+            </Panel>
+          </WindowDrawnDecorationsContent.Overlay>
+
+          <!-- Full screen is not offered; the popover only needs a way out. -->
+          <WindowDrawnDecorationsContent.FullscreenPopover>
+            <Panel Height="{TemplateBinding DefaultTitleBarHeight}" VerticalAlignment="Top" Background="{DynamicResource PageBrush}"
+                   WindowDecorationProperties.ElementRole="DecorationsElement">
+              <Button x:Name="PART_PopoverCloseButton" Classes="close" HorizontalAlignment="Right" Theme="{StaticResource AppCaptionButton}"
+                      WindowDecorationProperties.ElementRole="CloseButton" AutomationProperties.Name="Close">
+                <Viewbox Width="10">
+                  <Path Stretch="UniformToFill" Fill="{Binding $parent[Button].Foreground}"
+                        Data="M1169 1024l879 -879l-145 -145l-879 879l-879 -879l-145 145l879 879l-879 879l145 145l879 -879l879 879l145 -145z" />
+                </Viewbox>
+              </Button>
+            </Panel>
+          </WindowDrawnDecorationsContent.FullscreenPopover>
+
+        </WindowDrawnDecorationsContent>
+      </WindowDrawnDecorationsTemplate>
+    </Setter>
+
+    <Style Selector="^:has-shadow /template/ Panel#PART_UnderlayWrapper"><Setter Property="Margin" Value="{TemplateBinding ShadowThickness}" /></Style>
+    <Style Selector="^:has-shadow /template/ Border#PART_WindowBorder"><Setter Property="BoxShadow" Value="0 2 10 2 #80000000" /></Style>
+    <Style Selector="^:has-shadow /template/ Panel#PART_OverlayWrapper"><Setter Property="Margin" Value="{TemplateBinding ShadowThickness}" /></Style>
+    <Style Selector="^:has-border /template/ Panel#PART_TitleBar"><Setter Property="Margin" Value="1,1,1,0" /></Style>
+    <Style Selector="^:has-border /template/ StackPanel#PART_OverlayPanel"><Setter Property="Margin" Value="0,1,1,0" /></Style>
+    <Style Selector="^:maximized /template/ Path#RestoreButtonPath">
+      <Setter Property="Data" Value="M2048 410h-410v-410h-1638v1638h410v410h1638v-1638zM1434 1434h-1229v-1229h1229v1229zM1843 1843h-1229v-205h1024v-1024h205v1229z" />
+    </Style>
+    <Style Selector="^ /template/ Button:disabled"><Setter Property="Opacity" Value="0.3" /></Style>
+    <Style Selector="^:not(:has-minimize) /template/ Button#PART_MinimizeButton"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="^:not(:has-maximize) /template/ Button#PART_MaximizeButton"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="^:fullscreen /template/ StackPanel#PART_OverlayPanel"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="^:fullscreen /template/ Panel#PART_TitleBar"><Setter Property="IsVisible" Value="False" /></Style>
+  </ControlTheme>
+</ResourceDictionary>

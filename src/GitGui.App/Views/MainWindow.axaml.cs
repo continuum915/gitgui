@@ -1,0 +1,97 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using GitGui.App.ViewModels;
+
+namespace GitGui.App.Views;
+
+/// <summary>Window plumbing only: startup order, focus refresh, theme application and lifetime.</summary>
+public partial class MainWindow : Window
+{
+    private readonly MainWindowViewModel _viewModel;
+    private readonly PaneSizer _panes;
+
+    // Keep the XAML loader/design-time entry point; construction is delegated to the composition root.
+    public MainWindow() : this(CompositionRoot.CreateMainWindowViewModel())
+    {
+    }
+
+    public MainWindow(MainWindowViewModel viewModel)
+    {
+        InitializeComponent();
+        Width = Screens.Primary is { } screen ? WindowSize.InitialWidth(screen.WorkingArea.Width / screen.Scaling) : Width;
+        _viewModel = viewModel;
+        DataContext = _viewModel;
+        Opened += OnOpened;
+        Activated += (_, _) => _viewModel.Activated();
+        Closed += (_, _) => _viewModel.Dispose();
+        _viewModel.Overlay.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(OverlayViewModel.IsOpen) && _viewModel.Overlay.IsOpen)
+            {
+                OnDialogOpened();
+            }
+        };
+        // The OS draws its window buttons over the title bar: on the right (146 px kept free), or macOS traffic lights on the left.
+        if (OperatingSystem.IsMacOS())
+        {
+            TitleContent.Margin = new Avalonia.Thickness(78, 0, 10, 0);
+        }
+
+        _panes = new PaneSizer(Panes, _viewModel);
+        _panes.Apply();
+        _viewModel.Toolbar.Theme.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ThemeViewModel.Variant) && Avalonia.Application.Current is { } app)
+            {
+                app.RequestedThemeVariant = _viewModel.Toolbar.Theme.Variant;
+            }
+        };
+    }
+
+    // Opening a dialog closes any popup (design §7) and takes focus off the panes, so typing goes nowhere behind it.
+    private void OnDialogOpened()
+    {
+        foreach (var popup in this.GetVisualDescendants().OfType<Popup>())
+        {
+            popup.IsOpen = false;
+        }
+
+        Scrim.Focus();
+    }
+
+    private void Scrim_OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ReferenceEquals(e.Source, Scrim))
+        {
+            _viewModel.Overlay.DismissCommand.Execute(null);
+        }
+    }
+
+    // Preferences load first (the theme is visible at once, and the diff layout comes from the same read), and the read
+    // finishes before startup records a selection.
+    private async void OnOpened(object? sender, EventArgs e)
+    {
+        PlatformKeys.Adapt(this); // Ctrl shortcuts become Cmd on macOS
+        try
+        {
+            var loaded = await _viewModel.Toolbar.Theme.LoadAsync();
+            _viewModel.Workspace.Diff.Layout.Apply(loaded.DiffLayout);
+            _viewModel.Sidebar.Apply(loaded.SidebarHidden);
+            _viewModel.Workspace.Panes.Apply(loaded.PaneWidths);
+            _viewModel.Toolbar.Palette.Recents.Apply(loaded.RecentCommands);
+            _viewModel.Toolbar.Branches.Actions.Merge.Apply(loaded.MergeMode);
+            _viewModel.Toolbar.Branches.Actions.CherryPick.Apply(loaded.CherryPickSourceLine);
+            _viewModel.Workspace.Changes.ConflictEditor.Layout.Apply(loaded.ConflictLayout);
+            _viewModel.Workspace.Modes.Blame.Options.Apply(loaded.FileHistory);
+            _panes.Apply();
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Status.Report(exception);
+        }
+
+        _viewModel.Toolbar.Repository.StartCommand.Execute(null);
+    }
+}

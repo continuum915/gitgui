@@ -1,0 +1,52 @@
+<UserControl
+    x:Class="GitGui.App.Views.CommitDetailView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:v="using:GitGui.App.Views"
+    x:DataType="vm:CommitDetailContent">
+  <!-- History's main pane: the commit header, then its files beside the shared diff (with the same Unified/Split switch). -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="16,14" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" AutomationProperties.Name="Commit header">
+      <StackPanel Spacing="8">
+        <SelectableTextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Details.Subject}" />
+        <SelectableTextBlock Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" MaxHeight="160" Text="{Binding Details.Body}" IsVisible="{Binding Details.HasBody}" />
+        <WrapPanel Orientation="Horizontal">
+          <TextBlock Classes="dim" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip.Tip="{Binding Details.Date}">
+            <Run Text="{Binding Details.Author}" /><Run Text="  ·  " /><Run Text="{Binding Details.Age}" /><Run Text="  ·  " /><Run FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource TextBrush}" Text="{Binding Details.Hash}" />
+          </TextBlock>
+          <ItemsControl ItemsSource="{Binding Details.Refs}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RefPillViewModel">
+                <Border Classes="pill" Classes.local="{Binding IsLocal}" Classes.remote="{Binding IsRemote}" Classes.tag="{Binding IsTag}" Classes.cur="{Binding IsCurrent}">
+                  <TextBlock Text="{Binding Text}" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+        <TextBlock Classes="faint" TextWrapping="Wrap" Text="{Binding Details.Notice}" IsVisible="{Binding Details.Notice, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Commit notice" />
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="240,1,*">
+      <DockPanel Background="{DynamicResource Surface1Brush}">
+        <DockPanel DockPanel.Dock="Top" Classes="sec-h">
+          <TextBlock Classes="title" Text="FILES" /><TextBlock Classes="n" Text="{Binding Details.Files.Count}" /><Panel />
+        </DockPanel>
+        <ListBox Classes="rows" ItemsSource="{Binding Details.Files}" SelectedItem="{Binding Details.SelectedFile}" AutomationProperties.Name="Files in the commit" ItemTemplate="{StaticResource CommitFileRow}">
+          <ListBox.ContextMenu>
+            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <ContextMenu AutomationProperties.Name="File actions">
+              <MenuItem Header="File history" Command="{Binding Diff.FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" Command="{Binding Diff.FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+        </ListBox>
+      </DockPanel>
+      <Border Grid.Column="1" Background="{DynamicResource DividerBrush}" />
+      <v:DiffView Grid.Column="2" DataContext="{Binding Diff}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

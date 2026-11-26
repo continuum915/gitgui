@@ -1,0 +1,72 @@
+<UserControl
+    x:Class="GitGui.App.Views.HistoryPaneView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    xmlns:v="using:GitGui.App.Views"
+    x:DataType="vm:HistoryViewModel">
+  <UserControl.Resources>
+    <!-- branch / remote / tag pills, shared by the rows here and the commit header -->
+    <DataTemplate x:Key="RefPill" x:DataType="vm:RefPillViewModel">
+      <Border Classes="pill" Classes.local="{Binding IsLocal}" Classes.remote="{Binding IsRemote}" Classes.tag="{Binding IsTag}" Classes.cur="{Binding IsCurrent}">
+        <TextBlock Text="{Binding Text}" />
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="dim" Margin="10,6" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History message" />
+    <TextBlock DockPanel.Dock="Top" Classes="faint" Margin="10,6" TextWrapping="Wrap" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <Button DockPanel.Dock="Bottom" Classes="sbtn" Margin="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}" AutomationProperties.Name="Load more" Content="Load more" />
+
+    <!-- Loads the next page when scrolled near the end (code-behind); the row stays as a manual fallback. -->
+    <ListBox x:Name="CommitList" Classes="rows history" ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedCommit}" AutomationProperties.Name="Commits">
+      <!-- Right-click, Shift+F10 or the Menu key on a row: the selected commit's actions. Groups:
+           (Create branch here…), the commit actions, then the edit actions (interactive rebase). -->
+      <ListBox.ContextMenu>
+        <ContextMenu x:Name="EditMenu" AutomationProperties.Name="Commit actions">
+          <MenuItem Header="Create branch here…" Command="{Binding BranchActions.CreateCommand}" ToolTip.Tip="{Binding BranchActions.CreateTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Create branch here" />
+          <Separator />
+          <MenuItem Header="Revert…" Command="{Binding CommitActions.RevertCommand}" ToolTip.Tip="{Binding CommitActions.RevertTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Revert" />
+          <MenuItem Header="{Binding CommitActions.ResetLabel}" Command="{Binding CommitActions.ResetCommand}" ToolTip.Tip="{Binding CommitActions.ResetTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Reset to here" />
+          <Separator />
+          <MenuItem Header="Reword…" Command="{Binding EditActions.RewordCommand}" AutomationProperties.Name="Reword" />
+          <MenuItem Header="Squash into previous…" Command="{Binding EditActions.SquashCommand}" AutomationProperties.Name="Squash into previous" />
+          <MenuItem Header="Drop…" Command="{Binding EditActions.DropCommand}" AutomationProperties.Name="Drop" />
+          <Separator />
+          <MenuItem Header="Edit commits from here…" Command="{Binding EditActions.EditFromHereCommand}" AutomationProperties.Name="Edit commits from here" />
+        </ContextMenu>
+      </ListBox.ContextMenu>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:CommitRowViewModel">
+          <Grid ColumnDefinitions="48,*,84,34,54" Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+            <c:CommitGraphCell Row="{Binding Graph}" Filled="{Binding HasRefs}" />
+            <DockPanel Grid.Column="1" ClipToBounds="True">
+              <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding Refs}" ItemTemplate="{StaticResource RefPill}" IsVisible="{Binding HasRefs}" Margin="0,0,6,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              </ItemsControl>
+              <Button DockPanel.Dock="Right" Classes="ibtn hov" Margin="4,0,0,0" VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
+                      Command="{Binding $parent[ListBox].((vm:HistoryViewModel)DataContext).EditActions.EditFromHereCommand}" CommandParameter="{Binding}"
+                      AutomationProperties.Name="{Binding Hash, StringFormat='Edit commits from {0}'}">
+                <ToolTip.Tip>
+                  <MultiBinding Converter="{x:Static v:HistoryEditTooltip.Converter}">
+                    <Binding Path="$parent[ListBox].((vm:HistoryViewModel)DataContext).EditActions" />
+                    <Binding />
+                    <Binding Path="$parent[ListBox].((vm:HistoryViewModel)DataContext).Commits.Count" />
+                  </MultiBinding>
+                </ToolTip.Tip>
+                <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Edit}" />
+              </Button>
+              <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Subject}" />
+            </DockPanel>
+            <TextBlock Grid.Column="2" Classes="dim" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Author}" />
+            <TextBlock Grid.Column="3" Classes="faint" FontSize="11.5" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding Age}" />
+            <TextBlock Grid.Column="4" Classes="mono faint" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding Hash}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,90 @@
+<UserControl
+    x:Class="GitGui.App.Views.CherryPickView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    x:DataType="vm:CherryPickForm">
+  <!-- The cherry-pick dialog, hosted in the shared dialog shell: branches on the left,
+       the chosen branch's commits with tick boxes on the right, then the summary, conflict preview and options. -->
+  <UserControl.Styles>
+    <Style Selector="DockPanel.dimmed"><Setter Property="Opacity" Value="0.5" /></Style>
+    <Style Selector="Border.pill.note"><Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="1" /></Style>
+    <Style Selector="Border.pill.note > TextBlock"><Setter Property="FontSize" Value="10" /><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /></Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="8" Margin="0,0,0,10">
+    <Grid ColumnDefinitions="230,12,*">
+      <!-- branches -->
+      <DockPanel>
+        <TextBox x:Name="BranchFilter" DockPanel.Dock="Top" Classes="inp" Text="{Binding Filter}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="Branch: type to filter" AutomationProperties.Name="Branch to cherry-pick from">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <TextBlock DockPanel.Dock="Top" Classes="faint" FontSize="11.5" Margin="0,6,0,0" IsVisible="{Binding HasNoMatch}" Text="No branch matches." />
+        <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Options}" AutomationProperties.Name="Cherry-pick choices">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MergeSourceOption">
+              <Button Classes="row" Classes.sel="{Binding IsSelected}" Height="26" Padding="8,0" Command="{Binding $parent[ItemsControl].((vm:CherryPickForm)DataContext).ChooseCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Name, StringFormat='Cherry-pick choice {0}'}">
+                <TextBlock Classes="mono" FontSize="11.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+
+      <!-- the branch's commits -->
+      <DockPanel Grid.Column="2">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+          <Button DockPanel.Dock="Right" Classes="tbtn" Height="22" Padding="6,0" FontSize="11.5" Command="{Binding Rows.SelectAllNewCommand}" Content="Select all new" ToolTip.Tip="Tick every commit that can be picked" AutomationProperties.Name="Select all new" />
+          <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ListTitle}" AutomationProperties.Name="Cherry-pick list title" />
+        </DockPanel>
+        <Border Classes="cmd" Padding="6,4" Height="290">
+          <Panel>
+            <TextBlock Classes="faint" FontSize="11.5" Margin="4" TextWrapping="Wrap" IsVisible="{Binding ListNote, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding ListNote}" AutomationProperties.Name="Cherry-pick list note" />
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <StackPanel>
+                <ItemsControl ItemsSource="{Binding Rows.Rows}" AutomationProperties.Name="Commits to cherry-pick">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CherryPickRow">
+                      <DockPanel Height="26" Classes.dimmed="{Binding IsDimmed}" Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+                        <CheckBox DockPanel.Dock="Left" Classes="chk" VerticalAlignment="Center" IsChecked="{Binding IsTicked}" IsEnabled="{Binding CanTick}" AutomationProperties.Name="{Binding ShortId, StringFormat='Pick {0}'}" />
+                        <TextBlock DockPanel.Dock="Left" Classes="mono faint" FontSize="11.5" Width="62" VerticalAlignment="Center" Text="{Binding ShortId}" />
+                        <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Width="44" Margin="8,0,0,0" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding Age}" />
+                        <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" MaxWidth="110" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Author}" />
+                        <Border DockPanel.Dock="Right" Classes="pill note" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding HasNote}"><TextBlock Text="{Binding Note}" /></Border>
+                        <TextBlock FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Subject}" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="faint" FontSize="11.5" Margin="4,4,0,0" IsVisible="{Binding More, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding More}" />
+              </StackPanel>
+            </ScrollViewer>
+          </Panel>
+        </Border>
+      </DockPanel>
+    </Grid>
+
+    <!-- what would happen -->
+    <Border Classes="cmd" AutomationProperties.Name="Cherry-pick preview">
+      <StackPanel Spacing="3">
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Summary}" AutomationProperties.Name="Cherry-pick summary" />
+        <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding !Check.HasConflict}" Text="{Binding Check.Line}" AutomationProperties.Name="Cherry-pick check line" />
+      </StackPanel>
+    </Border>
+    <Border Classes="callout danger" IsVisible="{Binding Check.HasConflict}" AutomationProperties.Name="Cherry-pick conflict preview">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Check.Line}" AutomationProperties.Name="Cherry-pick conflict line" />
+        <ToggleButton x:Name="PickConflictToggle" Classes="tbtn" Height="22" Padding="6,0" HorizontalAlignment="Left" FontSize="11.5" Content="Show conflicting files" AutomationProperties.Name="Show conflicting files" />
+        <ItemsControl ItemsSource="{Binding Check.ConflictPaths}" IsVisible="{Binding #PickConflictToggle.IsChecked}" AutomationProperties.Name="Conflicting files">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String"><TextBlock Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+    <CheckBox Classes="chk" IsChecked="{Binding SourceLine}" Content="Add a &quot;cherry picked from&quot; line to each message (-x)" AutomationProperties.Name="Add cherry picked from line" />
+    <ContentControl Content="{Binding LeftoverCallout}" IsVisible="{Binding LeftoverCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Leftover list" />
+    <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding DirtyNote, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding DirtyNote}" AutomationProperties.Name="Uncommitted changes note" />
+    <ContentControl Content="{Binding ProblemCallout}" IsVisible="{Binding ProblemCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Cherry-pick problem" />
+  </StackPanel>
+</UserControl>

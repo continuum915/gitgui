@@ -1,0 +1,71 @@
+<UserControl
+    x:Class="GitGui.App.Views.IdentitySwitchView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:id="using:GitGui.Domain.Identity"
+    x:DataType="vm:IdentitySwitchForm">
+  <!-- "Switch identity for …": the saved identity, then the exact changes and the
+       commands that make them, all in this repository's own config. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:SwitchRow">
+      <Grid ColumnDefinitions="110,*" Margin="0,0,0,6" AutomationProperties.Name="{Binding Label, StringFormat='Change {0}'}">
+        <TextBlock Classes="mono dim" FontSize="11.5" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+        <StackPanel Grid.Column="1" Spacing="1">
+          <TextBlock Classes="mono faint" FontSize="11" TextWrapping="Wrap" Text="{Binding From}" />
+          <TextBlock Classes="mono" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding IsChanged}" Text="{Binding To}" Foreground="{DynamicResource AccentBrush}" AutomationProperties.Name="New value" />
+          <TextBlock Classes="dim" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding IsUnchanged}" Text="{Binding To}" AutomationProperties.Name="Unchanged" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <StackPanel Spacing="10" Margin="0,0,0,10">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding HasChoices}">
+      <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Switch to" />
+      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Identity to switch to">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="id:SavedIdentity">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
+              <TextBlock Classes="dim" Text="{Binding AuthorEmail}" />
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+
+    <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding NothingToDo}" Text="{Binding NothingToDoText}" AutomationProperties.Name="Nothing to change" />
+
+    <StackPanel Spacing="6" IsVisible="{Binding HasChanges}">
+      <TextBlock Classes="section" Text="AUTHOR" IsVisible="{Binding !!Author.Count}" />
+      <ItemsControl ItemsSource="{Binding Author}" AutomationProperties.Name="Author changes" />
+      <TextBlock Classes="section" Text="REMOTES" IsVisible="{Binding !!Remotes.Count}" />
+      <ItemsControl ItemsSource="{Binding Remotes}" AutomationProperties.Name="Remote changes" />
+      <TextBlock Classes="section" Text="COMMANDS" />
+      <Border Classes="cmd">
+        <SelectableTextBlock FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Commands}" AutomationProperties.Name="Switch commands" />
+      </Border>
+    </StackPanel>
+
+    <StackPanel Spacing="6" IsVisible="{Binding HasUrlForms}" AutomationProperties.Name="URL forms">
+      <TextBlock Classes="section" Text="WHEN YOU ADD A REMOTE" />
+      <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" Text="This repository has no remote yet, so only the author changes. Use these URL forms so pushes go out as this identity:" />
+      <ItemsControl ItemsSource="{Binding UrlForms}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="id:UrlForm">
+            <DockPanel Margin="0,0,0,6">
+              <Button DockPanel.Dock="Right" Classes="hbtn" Margin="8,0,0,0" VerticalAlignment="Center" Click="CopyUrl_OnClick" Tag="{Binding Url}" Content="Copy" AutomationProperties.Name="{Binding Service, StringFormat='Copy the {0} URL form'}" />
+              <TextBlock DockPanel.Dock="Left" Classes="dim" FontSize="11.5" Width="120" Margin="0,0,8,0" VerticalAlignment="Center" Text="{Binding Service, StringFormat='For {0}'}" />
+              <SelectableTextBlock FontFamily="{StaticResource MonoFont}" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Url}" AutomationProperties.Name="{Binding Service, StringFormat='{}{0} URL form'}" />
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

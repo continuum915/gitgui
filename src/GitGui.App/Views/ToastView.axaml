@@ -1,0 +1,59 @@
+<UserControl
+    x:Class="GitGui.App.Views.ToastView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:OverlayViewModel">
+  <!-- Toasts: centred above the status bar, newest replaces current. -->
+  <UserControl.Styles>
+    <Style Selector="Border.toast">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="BoxShadow" Value="0 6 20 0 #33000000" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="RenderTransform" Value="translateY(8px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.toast.shown">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Border.toast.warning"><Setter Property="BorderBrush" Value="{DynamicResource ModLineBrush}" /></Style>
+    <Style Selector="Border.toast.error"><Setter Property="BorderBrush" Value="{DynamicResource DelBrush}" /></Style>
+  </UserControl.Styles>
+
+  <Border Classes="toast" Classes.shown="{Binding HasToast}" Classes.warning="{Binding Toast.IsWarning, FallbackValue=False}" Classes.error="{Binding Toast.IsError, FallbackValue=False}"
+          IsHitTestVisible="{Binding HasToast}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14" MaxWidth="620" AutomationProperties.Name="Toast">
+    <DockPanel>
+      <Panel DockPanel.Dock="Left" Margin="0,1,9,0" VerticalAlignment="Top">
+        <c:GlyphIcon Classes="small" Foreground="{DynamicResource AddBrush}" Data="{x:Static c:Icons.Check}" IsVisible="{Binding Toast.IsSuccess, FallbackValue=False}" />
+        <c:GlyphIcon Classes="small" Foreground="{DynamicResource ModBrush}" Data="{x:Static c:Icons.Warning}" IsVisible="{Binding Toast.IsWarning, FallbackValue=False}" />
+        <c:GlyphIcon Classes="small" Foreground="{DynamicResource DelBrush}" Data="{x:Static c:Icons.Warning}" IsVisible="{Binding Toast.IsError, FallbackValue=False}" />
+      </Panel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="12,-2,-4,-2" VerticalAlignment="Top">
+        <Button Classes="hbtn" Command="{Binding ShowDetailsCommand}" IsVisible="{Binding Toast.HasDetails, FallbackValue=False}" Content="Details" AutomationProperties.Name="Toast details" />
+        <Button Classes="ibtn" Command="{Binding CloseToastCommand}" ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss toast">
+          <c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.Plus}" RenderTransform="rotate(45deg)" />
+        </Button>
+      </StackPanel>
+      <StackPanel Spacing="2">
+        <TextBlock TextWrapping="Wrap" Text="{Binding Toast.Message, FallbackValue=''}" AutomationProperties.Name="Toast message" />
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Toast.Note, FallbackValue=''}" IsVisible="{Binding Toast.HasNote, FallbackValue=False}" />
+        <!-- Follow-up actions (at most two) get their own row, so the message keeps its width. -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="-8,4,0,-2" IsVisible="{Binding Toast.HasAction, FallbackValue=False}">
+          <Button Classes="hbtn" Command="{Binding RunToastActionCommand}" CommandParameter="{Binding Toast.Action, FallbackValue={x:Null}}" Content="{Binding Toast.Action.Label, FallbackValue=''}" AutomationProperties.Name="Toast action" />
+          <Button Classes="hbtn" Command="{Binding RunToastActionCommand}" CommandParameter="{Binding Toast.SecondAction, FallbackValue={x:Null}}" IsVisible="{Binding Toast.HasSecondAction, FallbackValue=False}" Content="{Binding Toast.SecondAction.Label, FallbackValue=''}" AutomationProperties.Name="Toast second action" />
+        </StackPanel>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,216 @@
+<UserControl
+    x:Class="GitGui.App.Views.SidebarView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:SidebarViewModel">
+  <UserControl.Styles>
+    <!-- clone colour stripe on worktree rows; full strength on the open worktree -->
+    <Style Selector="Border.stripe"><Setter Property="Opacity" Value="0.55" /></Style>
+    <Style Selector="Button.row.sel Border.stripe"><Setter Property="Opacity" Value="1" /></Style>
+  </UserControl.Styles>
+
+  <DockPanel Background="{DynamicResource Surface1Brush}">
+    <!-- clone header -->
+    <Border DockPanel.Dock="Top" Padding="12,10,10,6" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+      <StackPanel Spacing="2">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <Border Width="8" Height="8" CornerRadius="2" Background="{DynamicResource Clone0Brush}" VerticalAlignment="Center" />
+          <TextBlock FontWeight="SemiBold" Text="{Binding Lists.Worktrees.CloneName}" TextTrimming="CharacterEllipsis" AutomationProperties.Name="Clone name" />
+        </StackPanel>
+        <TextBlock Classes="mono faint" FontSize="10.5" Margin="15,0,0,0" Text="{Binding Repository.ActiveRoot}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Repository.ActiveRoot}" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="0,0,0,8">
+        <!-- worktrees: every worktree of the clone, from Git; the open one first -->
+        <DockPanel Classes="sec-h">
+          <Button DockPanel.Dock="Right" Classes="ibtn" Command="{Binding Lists.Worktrees.Actions.Add.ShowCommand}" ToolTip.Tip="Add worktree…" AutomationProperties.Name="Add a worktree"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" /></Button>
+          <Button DockPanel.Dock="Right" Classes="hbtn" Margin="0,0,4,0" IsVisible="{Binding Lists.Worktrees.HasMissing}" Command="{Binding Lists.Worktrees.CleanUpCommand}" Content="{Binding Lists.Worktrees.CleanUpLabel}" ToolTip.Tip="Forget worktrees whose folder no longer exists" AutomationProperties.Name="Clean up missing worktrees" />
+          <TextBlock Classes="title" Text="WORKTREES" /><TextBlock Classes="n" Text="{Binding Lists.Worktrees.Count}" /><Panel />
+        </DockPanel>
+        <Button Classes="row sel" Height="38" Padding="4,0,8,0" ToolTip.Tip="{Binding Repository.ActiveRoot}" AutomationProperties.Name="Open worktree">
+          <Grid ColumnDefinitions="2,8,14,7,*,Auto" RowDefinitions="*,*">
+            <Border Grid.RowSpan="2" Classes="stripe" Margin="0,6" CornerRadius="1" Background="{DynamicResource Clone0Brush}" />
+            <c:GlyphIcon Grid.Column="2" Grid.RowSpan="2" Classes="small accent" VerticalAlignment="Center" Data="{x:Static c:Icons.Check}" />
+            <TextBlock Grid.Column="4" FontWeight="Medium" VerticalAlignment="Bottom" Text="{Binding Repository.RepositoryName}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="4" Grid.Row="1" Classes="mono faint" VerticalAlignment="Top" Text="{Binding Repository.Branch}" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="5" Grid.RowSpan="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Panel Classes="pointer-only">
+                <Button Classes="ibtn" IsVisible="{Binding Lists.Worktrees.Open.CanRemove, FallbackValue=False}" Command="{Binding Lists.Worktrees.Actions.RemoveCommand}" CommandParameter="{Binding Lists.Worktrees.Open}" ToolTip.Tip="Remove this worktree…" AutomationProperties.Name="Remove the open worktree"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
+              </Panel>
+              <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsMain, FallbackValue=False}"><TextBlock Text="main" /></Border>
+              <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsLocked, FallbackValue=False}" ToolTip.Tip="{Binding Lists.Worktrees.Open.Tooltip, FallbackValue=''}"><TextBlock Text="locked" /></Border>
+              <TextBlock Classes="mono" Foreground="{DynamicResource ModBrush}" IsVisible="{Binding Workspace.ChangeCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="Changed files not yet committed" AutomationProperties.Name="Uncommitted files">
+                <Run Text="●" /><Run Text="{Binding Workspace.ChangeCountText}" />
+              </TextBlock>
+              <TextBlock Classes="mono faint" IsVisible="{Binding Lists.AheadText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Lists.AheadText}" ToolTip.Tip="Commits to push" />
+            </StackPanel>
+          </Grid>
+        </Button>
+        <ItemsControl ItemsSource="{Binding Lists.Worktrees.Others}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:WorktreeRow">
+              <Button Classes="row" Height="38" Padding="4,0,8,0" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Worktrees.OpenCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Worktree {0}'}">
+                <Grid ColumnDefinitions="2,8,14,7,*,Auto" RowDefinitions="*,*">
+                  <Border Grid.RowSpan="2" Classes="stripe" Margin="0,6" CornerRadius="1" Background="{DynamicResource Clone0Brush}" />
+                  <c:GlyphIcon Grid.Column="2" Grid.RowSpan="2" Classes="small" VerticalAlignment="Center" Data="{x:Static c:Icons.Worktree}" />
+                  <TextBlock Grid.Column="4" FontWeight="Medium" VerticalAlignment="Bottom" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Classes.faint="{Binding IsMissing}" />
+                  <TextBlock Grid.Column="4" Grid.Row="1" Classes="mono faint" VerticalAlignment="Top" Text="{Binding BranchText}" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Grid.Column="5" Grid.RowSpan="2" Classes="hide-on-hover" Orientation="Horizontal" Spacing="5" Margin="6,0,0,0" VerticalAlignment="Center">
+                    <Border Classes="wtpill" IsVisible="{Binding IsMain}"><TextBlock Text="main" /></Border>
+                    <Border Classes="wtpill" IsVisible="{Binding IsLocked}"><TextBlock Text="locked" /></Border>
+                    <Border Classes="wtpill" IsVisible="{Binding IsMissing}"><TextBlock Text="missing" /></Border>
+                    <TextBlock Classes="mono" Foreground="{DynamicResource ModBrush}" IsVisible="{Binding HasChanges}" Text="{Binding ChangeText}" ToolTip.Tip="Changed files not yet committed" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="5" Grid.RowSpan="2" Classes="hov" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0" VerticalAlignment="Center">
+                    <Button Classes="ibtn" IsEnabled="{Binding CanCompare}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Workspace.Compare.Sides.CompareWithWorktreeCommand}" CommandParameter="{Binding Path}" ToolTip.Tip="{Binding CompareTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{Binding Name, StringFormat='Compare with worktree {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Compare}" /></Button>
+                    <Button Classes="ibtn" IsVisible="{Binding CanRemove}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Worktrees.Actions.RemoveCommand}" CommandParameter="{Binding}" ToolTip.Tip="Remove worktree…" AutomationProperties.Name="{Binding Name, StringFormat='Remove worktree {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- view switch -->
+        <DockPanel Classes="sec-h" Margin="10,6,8,0"><TextBlock Classes="title" Text="VIEW" /></DockPanel>
+        <Button Classes="row" Classes.sel="{Binding Workspace.ChangesRowSelected}" Command="{Binding Workspace.ShowChangesCommand}" AutomationProperties.Name="Changes view">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Classes="mono faint" Text="{Binding Workspace.ChangeCountText}" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="7"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Changes}" /><TextBlock Text="Changes" /></StackPanel>
+          </DockPanel>
+        </Button>
+        <Button Classes="row" Classes.sel="{Binding Workspace.HistoryRowSelected}" Command="{Binding Workspace.ShowHistoryCommand}" AutomationProperties.Name="History view">
+          <StackPanel Orientation="Horizontal" Spacing="7"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.History}" /><TextBlock Text="History" /></StackPanel>
+        </Button>
+        <Button Classes="row" Classes.sel="{Binding Workspace.CompareRowSelected}" Command="{Binding Workspace.ShowCompareCommand}" ToolTip.Tip="Compare this worktree with another worktree or a branch (Ctrl+3)" AutomationProperties.Name="Compare worktrees">
+          <StackPanel Orientation="Horizontal" Spacing="7"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Compare}" /><TextBlock Text="Compare worktrees" /></StackPanel>
+        </Button>
+
+        <!-- branches -->
+        <DockPanel Classes="sec-h" Margin="10,6,8,0">
+          <Button DockPanel.Dock="Right" Classes="ibtn" Command="{Binding Branches.OpenCommand}" ToolTip.Tip="New branch…" AutomationProperties.Name="New branch"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" /></Button>
+          <TextBlock Classes="title" Text="BRANCHES" /><TextBlock Classes="n" Text="{Binding Lists.Branches.Count}" /><Panel />
+        </DockPanel>
+        <!-- right-click, Shift+F10 or Menu on a row opens its menu (code-behind for the keys) -->
+        <ItemsControl x:Name="BranchList" ItemsSource="{Binding Lists.Branches}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SidebarBranchRow">
+              <Button Classes="row" Classes.cur="{Binding IsCurrent}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.ActivateBranchCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Branch {0}'}">
+                <Button.ContextMenu>
+                  <ContextMenu AutomationProperties.Name="{Binding Name, StringFormat='Actions for branch {0}'}">
+                    <MenuItem Header="Rename…" Command="{Binding Edit.Rename.ShowCommand}" CommandParameter="{Binding Row}" AutomationProperties.Name="Rename branch" />
+                    <MenuItem Header="Set upstream…" Command="{Binding Edit.Upstream.ShowCommand}" CommandParameter="{Binding Row}" AutomationProperties.Name="Set upstream" />
+                    <Separator />
+                    <MenuItem Header="Delete…" Command="{Binding Edit.Delete.RequestCommand}" CommandParameter="{Binding Row}" ToolTip.Tip="{Binding DeleteTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Delete branch" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+                <DockPanel>
+                  <Panel DockPanel.Dock="Right" Margin="6,0,0,0">
+                    <StackPanel Classes="hide-on-hover" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                      <Border Classes="wtpill" IsVisible="{Binding IsHeldElsewhere}">
+                        <StackPanel Orientation="Horizontal" Spacing="3"><c:GlyphIcon Size="11" Data="{x:Static c:Icons.Worktree}" /><TextBlock MaxWidth="96" TextTrimming="CharacterEllipsis" Text="{Binding WorktreeName, StringFormat='open {0}'}" /></StackPanel>
+                      </Border>
+                      <TextBlock Classes="mono faint" IsVisible="{Binding HasBadge}" Text="{Binding Badge}" />
+                    </StackPanel>
+                    <StackPanel Classes="hov" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                      <Button Classes="ibtn" IsVisible="{Binding IsFree}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Worktrees.Actions.Add.ShowCommand}" CommandParameter="{Binding Name}" ToolTip.Tip="Check out in a new worktree…" AutomationProperties.Name="{Binding Name, StringFormat='Check out {0} in a new worktree'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Worktree}" /></Button>
+                      <Button Classes="ibtn" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Workspace.Compare.Sides.CompareWithBranchCommand}" CommandParameter="{Binding Row.Branch.FullRef}" ToolTip.Tip="{Binding Name, StringFormat='Compare with {0}'}" AutomationProperties.Name="{Binding Name, StringFormat='Compare with {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Compare}" /></Button>
+                      <Button Classes="ibtn" IsVisible="{Binding !IsCurrent}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Branches.Actions.Merge.ShowCommand}" CommandParameter="{Binding Row.Branch.FullRef}" ToolTip.Tip="Merge into the current branch…" AutomationProperties.Name="{Binding Name, StringFormat='Merge {0} into the current branch'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Merge}" /></Button>
+                      <Button Classes="ibtn" IsVisible="{Binding !IsCurrent}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Branches.Actions.Rebase.ShowCommand}" CommandParameter="{Binding Row.Branch.FullRef}" ToolTip.Tip="{Binding Name, StringFormat='Rebase the current branch onto {0}…'}" AutomationProperties.Name="{Binding Name, StringFormat='Rebase the current branch onto {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Rebase}" /></Button>
+                      <Button Classes="ibtn" IsVisible="{Binding !IsCurrent}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Branches.Actions.CherryPick.ShowCommand}" CommandParameter="{Binding Row.Branch.FullRef}" ToolTip.Tip="{Binding Name, StringFormat='Cherry-pick from {0}…'}" AutomationProperties.Name="{Binding Name, StringFormat='Cherry-pick from {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.CherryPick}" /></Button>
+                      <Button Classes="ibtn" IsVisible="{Binding CanDelete}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Branches.Delete.RequestCommand}" CommandParameter="{Binding Row}" ToolTip.Tip="Delete branch…" AutomationProperties.Name="{Binding Name, StringFormat='Delete branch {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
+                    </StackPanel>
+                  </Panel>
+                  <Panel Width="14" Margin="0,0,7,0">
+                    <c:GlyphIcon Classes="small lead" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsCurrent}" />
+                    <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Branch}" IsVisible="{Binding !IsCurrent}" />
+                  </Panel>
+                  <TextBlock Classes="name" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                </DockPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- remotes; right-click, Shift+F10 or Menu on a branch row opens its menu (code-behind for the keys) -->
+        <DockPanel Classes="sec-h" Margin="10,6,8,0" IsVisible="{Binding Lists.HasRemotes}"><TextBlock Classes="title" Text="REMOTES" /><Panel /></DockPanel>
+        <ItemsControl x:Name="RemoteList" ItemsSource="{Binding Lists.Remotes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SidebarRemoteGroup">
+              <StackPanel>
+                <ToggleButton Classes="row" IsChecked="{Binding IsExpanded}" AutomationProperties.Name="{Binding Name, StringFormat='Remote {0}'}">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Panel>
+                      <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronDown}" IsVisible="{Binding IsExpanded}" />
+                      <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronRight}" IsVisible="{Binding !IsExpanded}" />
+                    </Panel>
+                    <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Remote}" />
+                    <TextBlock Text="{Binding Name}" />
+                  </StackPanel>
+                </ToggleButton>
+                <ItemsControl ItemsSource="{Binding Branches}" IsVisible="{Binding IsExpanded}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SidebarRemoteBranch">
+                      <Button Classes="row" Padding="34,0,8,0" Command="{Binding $parent[ItemsControl;1].((vm:SidebarViewModel)DataContext).Lists.CheckOutRemoteCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding FullName}">
+                        <Button.ContextMenu>
+                          <ContextMenu AutomationProperties.Name="{Binding FullName, StringFormat='Actions for remote branch {0}'}">
+                            <MenuItem Header="{Binding DeleteOnRemoteLabel}" Command="{Binding Edit.RemoteDelete.RequestCommand}" CommandParameter="{Binding Branch}" ToolTip.Tip="{Binding FullName, StringFormat='Delete {0} on its remote; asks first'}" AutomationProperties.Name="Delete on remote" />
+                          </ContextMenu>
+                        </Button.ContextMenu>
+                        <DockPanel>
+                          <StackPanel DockPanel.Dock="Right" Classes="hov" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Classes="faint" MaxWidth="110" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasHint}" Text="{Binding Hint}" />
+                            <Button Classes="ibtn" IsVisible="{Binding Tracking, Converter={x:Static ObjectConverters.IsNull}}" Command="{Binding $parent[ItemsControl;1].((vm:SidebarViewModel)DataContext).Lists.Worktrees.Actions.Add.ShowCommand}" CommandParameter="{Binding FullName}" ToolTip.Tip="Check out in a new worktree…" AutomationProperties.Name="{Binding FullName, StringFormat='Check out {0} in a new worktree'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Worktree}" /></Button>
+                            <Button Classes="ibtn" Command="{Binding $parent[ItemsControl;1].((vm:SidebarViewModel)DataContext).Branches.Actions.CherryPick.ShowCommand}" CommandParameter="{Binding FullName}" ToolTip.Tip="{Binding FullName, StringFormat='Cherry-pick from {0}…'}" AutomationProperties.Name="{Binding FullName, StringFormat='Cherry-pick from {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.CherryPick}" /></Button>
+                            <Button Classes="ibtn" IsVisible="{Binding !IsCheckedOut}" Command="{Binding $parent[ItemsControl;1].((vm:SidebarViewModel)DataContext).Lists.CheckOutRemoteCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding FullName, StringFormat='Check out {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Down}" /></Button>
+                          </StackPanel>
+                          <c:GlyphIcon Classes="small" Margin="0,0,7,0" VerticalAlignment="Center" Data="{x:Static c:Icons.Branch}" />
+                          <TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- tags: shown, not read yet -->
+        <DockPanel Classes="sec-h" Margin="10,6,8,0"><TextBlock Classes="title" Text="TAGS" /><Panel /></DockPanel>
+        <TextBlock Classes="note-row placeholder" Text="Tags are not listed yet" ToolTip.Tip="Not yet available: tags" />
+
+        <!-- stashes, newest first -->
+        <DockPanel Classes="sec-h" Margin="10,6,8,0">
+          <TextBlock Classes="title" Text="STASHES" /><TextBlock Classes="n" Text="{Binding Lists.Stashes.Count}" /><Panel />
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Lists.Stashes.Rows}" AutomationProperties.Name="Stashes">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SidebarStashRow">
+              <Button Classes="row" Classes.sel="{Binding IsSelected}" Height="38" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Stashes.SelectCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Message, StringFormat='Stash {0}'}">
+                <Grid ColumnDefinitions="14,7,*,Auto" RowDefinitions="*,*">
+                  <c:GlyphIcon Grid.RowSpan="2" Classes="small" VerticalAlignment="Center" Data="{x:Static c:Icons.Stash}" />
+                  <TextBlock Grid.Column="2" Classes="name" VerticalAlignment="Bottom" Text="{Binding Message}" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Grid.Column="2" Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Top">
+                    <Border Classes="wtpill" IsVisible="{Binding IsBackup}" ToolTip.Tip="Made by GitGui (Discard or a hard reset) before throwing changes away"><TextBlock Text="backup" /></Border>
+                    <TextBlock Classes="mono faint" IsVisible="{Binding HasBranch}" Text="{Binding Branch}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="3" Grid.RowSpan="2" Classes="mono faint hide-on-hover" Margin="6,0,0,0" VerticalAlignment="Center" Text="{Binding Age}" />
+                  <StackPanel Grid.Column="3" Grid.RowSpan="2" Classes="hov" Margin="6,0,0,0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Classes="ibtn" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Stashes.Actions.PopCommand}" CommandParameter="{Binding Stash}" ToolTip.Tip="Restore these changes and remove the stash" AutomationProperties.Name="{Binding Message, StringFormat='Apply stash {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" /></Button>
+                    <Button Classes="ibtn" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Stashes.Actions.DropCommand}" CommandParameter="{Binding Stash}" ToolTip.Tip="Drop stash…" AutomationProperties.Name="{Binding Message, StringFormat='Drop stash {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="note-row" IsVisible="{Binding Lists.Stashes.HasNote}" Text="{Binding Lists.Stashes.Note}" TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

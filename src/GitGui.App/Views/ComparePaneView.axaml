@@ -1,0 +1,129 @@
+<UserControl
+    x:Class="GitGui.App.Views.ComparePaneView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:CompareViewModel">
+  <UserControl.Resources>
+    <!-- One side picker (A or B): the button shows the side; the popup lists worktrees, then branches, with a filter. -->
+    <DataTemplate x:Key="SidePicker" x:DataType="vm:CompareSidePickerViewModel">
+      <Panel>
+        <Button x:Name="SideButton" Classes="sbtn" Height="28" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Text}" AutomationProperties.Name="{Binding Label, StringFormat='Side {0}'}">
+          <DockPanel>
+            <c:GlyphIcon DockPanel.Dock="Right" Classes="small" Data="{x:Static c:Icons.ChevronDown}" />
+            <TextBlock DockPanel.Dock="Left" Classes="faint mono" Margin="0,0,6,0" VerticalAlignment="Center" Text="{Binding Label}" />
+            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+          </DockPanel>
+        </Button>
+        <Popup IsOpen="{Binding IsOpen, Mode=TwoWay}" PlacementTarget="{Binding #SideButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" IsLightDismissEnabled="True">
+          <Border Classes="popup" Width="300" Padding="0" MaxHeight="420">
+            <DockPanel>
+              <Border DockPanel.Dock="Top" Padding="8" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                <TextBox Classes="inp" Text="{Binding Filter}" PlaceholderText="Filter worktrees and branches" AutomationProperties.Name="{Binding Label, StringFormat='Filter side {0}'}" />
+              </Border>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,4">
+                  <DockPanel Classes="sec-h"><TextBlock Classes="title" Text="WORKTREES" /><Panel /></DockPanel>
+                  <ItemsControl ItemsSource="{Binding Worktrees}" AutomationProperties.Name="Worktrees">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CompareSideOption">
+                        <Button Classes="row" Command="{Binding $parent[ItemsControl].((vm:CompareSidePickerViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Spec.Value}" AutomationProperties.Name="{Binding Title, StringFormat='Compare {0}'}">
+                          <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Detail}" />
+                            <c:GlyphIcon DockPanel.Dock="Left" Classes="small lead" Margin="0,0,7,0" Data="{x:Static c:Icons.Worktree}" />
+                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                          </DockPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <DockPanel Classes="sec-h" Margin="10,4,8,0"><TextBlock Classes="title" Text="BRANCHES" /><Panel /></DockPanel>
+                  <ItemsControl ItemsSource="{Binding Branches}" AutomationProperties.Name="Branches">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CompareSideOption">
+                        <Button Classes="row" Command="{Binding $parent[ItemsControl].((vm:CompareSidePickerViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Spec.Value}" AutomationProperties.Name="{Binding Title, StringFormat='Compare {0}'}">
+                          <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Detail}" />
+                            <c:GlyphIcon DockPanel.Dock="Left" Classes="small lead" Margin="0,0,7,0" Data="{x:Static c:Icons.Branch}" />
+                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                          </DockPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Popup>
+      </Panel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="8" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" AutomationProperties.Name="Compare header">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto,*">
+          <StackPanel Spacing="2">
+            <ContentControl Content="{Binding Sides.A}" ContentTemplate="{StaticResource SidePicker}" />
+            <TextBlock Classes="faint" FontSize="11" Text="{Binding Summary.UncommittedA}" IsVisible="{Binding Summary.UncommittedA, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="Uncommitted in A" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="ibtn" Margin="4,2" VerticalAlignment="Top" Command="{Binding Sides.SwapCommand}" ToolTip.Tip="Swap sides" AutomationProperties.Name="Swap sides">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Compare}" />
+          </Button>
+          <StackPanel Grid.Column="2" Spacing="2">
+            <ContentControl Content="{Binding Sides.B}" ContentTemplate="{StaticResource SidePicker}" />
+            <TextBlock Classes="faint" FontSize="11" Text="{Binding Summary.UncommittedB}" IsVisible="{Binding Summary.UncommittedB, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="Uncommitted in B" />
+          </StackPanel>
+        </Grid>
+
+        <WrapPanel Orientation="Horizontal">
+          <Border Classes="mseg" Margin="0,0,10,4">
+            <StackPanel Orientation="Horizontal">
+              <ToggleButton IsChecked="{Binding IsAB, Mode=OneWay}" Command="{Binding ShowABCommand}" ToolTip.Tip="A's files against B's" AutomationProperties.Name="A against B" Content="A ↔ B" />
+              <ToggleButton IsChecked="{Binding IsASinceBase, Mode=OneWay}" Command="{Binding ShowASinceBaseCommand}" ToolTip.Tip="What A changed since the two forked" AutomationProperties.Name="A since base" Content="A since base" />
+              <ToggleButton IsChecked="{Binding IsBSinceBase, Mode=OneWay}" Command="{Binding ShowBSinceBaseCommand}" ToolTip.Tip="What B changed since the two forked" AutomationProperties.Name="B since base" Content="B since base" />
+            </StackPanel>
+          </Border>
+          <CheckBox Classes="chk" Margin="0,0,0,4" IsChecked="{Binding Sides.IncludeUncommitted}" IsVisible="{Binding Sides.ShowsUncommittedToggle}" ToolTip.Tip="Compare worktrees as their files are on disk, including untracked files that are not ignored" AutomationProperties.Name="Include uncommitted changes" Content="Include uncommitted changes" />
+        </WrapPanel>
+
+        <DockPanel IsVisible="{Binding Summary.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding ReadAt}" AutomationProperties.Name="Read at" />
+          <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding Summary.Text}" AutomationProperties.Name="Compare summary" />
+        </DockPanel>
+        <TextBlock Classes="dim" Classes.warn="{Binding Summary.HasConflicts}" TextWrapping="Wrap" Text="{Binding Summary.Conflicts}" IsVisible="{Binding Summary.Conflicts, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Conflict check" />
+        <TextBlock Classes="faint" TextWrapping="Wrap" Text="{Binding Summary.Operations}" IsVisible="{Binding Summary.Operations, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Operation note" />
+        <TextBlock Classes="warn" TextWrapping="Wrap" Text="{Binding Sides.Message}" IsVisible="{Binding Sides.Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <DockPanel IsVisible="{Binding IsLoading}">
+          <Button DockPanel.Dock="Right" Classes="sbtn" Command="{Binding CancelCommand}" AutomationProperties.Name="Cancel compare" Content="Cancel" />
+          <TextBlock Classes="faint" VerticalAlignment="Center" Text="Reading both sides…" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBlock DockPanel.Dock="Bottom" Classes="faint" Margin="10,4" FontSize="11" Text="{Binding More}" IsVisible="{Binding More, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock DockPanel.Dock="Top" Classes="dim" Margin="10,8" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Compare message" />
+
+    <ListBox Classes="rows" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" AutomationProperties.Name="Compared files">
+      <ListBox.ContextMenu>
+            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <ContextMenu AutomationProperties.Name="File actions">
+              <MenuItem Header="File history" Command="{Binding FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Current.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" Command="{Binding FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Current.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:CompareFileRowViewModel">
+          <DockPanel>
+            <Border DockPanel.Dock="Right" Classes="pill side" Classes.warn="{Binding IsConflict}" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding HasMarker}" ToolTip.Tip="{Binding MarkerTooltip}">
+              <TextBlock Text="{Binding Marker}" />
+            </Border>
+            <ContentControl Content="{Binding Row}" ContentTemplate="{StaticResource CommitFileRow}" />
+          </DockPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

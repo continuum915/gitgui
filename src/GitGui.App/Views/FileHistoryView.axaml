@@ -1,0 +1,47 @@
+<UserControl
+    x:Class="GitGui.App.Views.FileHistoryView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:v="using:GitGui.App.Views"
+    x:DataType="vm:FileHistoryContent">
+  <!-- The File tab's main pane: the selected revision's short header, then its diff (read-only, Unified/Split as everywhere). -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="16,10" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" AutomationProperties.Name="Revision header">
+      <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="12,0,0,0">
+        <Button Classes="sbtn" IsVisible="{Binding !File.Shown.IsUncommitted, FallbackValue=False}" Command="{Binding File.OpenCommitCommand}" ToolTip.Tip="Show this commit in History" AutomationProperties.Name="Open commit" Content="Open commit" />
+        <Border Classes="mseg">
+          <StackPanel Orientation="Horizontal">
+            <ToggleButton IsChecked="{Binding View.IsDiff, Mode=OneWay}" Command="{Binding View.ShowDiffCommand}" ToolTip.Tip="The file's diff in this revision (Alt+B toggles)" AutomationProperties.Name="Show the diff" Content="Diff" />
+            <ToggleButton IsChecked="{Binding View.IsBlame, Mode=OneWay}" Command="{Binding View.ShowBlameCommand}" ToolTip.Tip="Who last changed each line, as of this revision (Alt+B toggles)" AutomationProperties.Name="Show the blame" Content="Blame" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <StackPanel Spacing="4" DataContext="{Binding File.Shown}" x:DataType="vm:FileRevisionRowViewModel">
+        <SelectableTextBlock FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="40" Text="{Binding Subject}" AutomationProperties.Name="Revision subject" />
+        <WrapPanel Orientation="Horizontal" IsVisible="{Binding !IsUncommitted}">
+          <TextBlock Classes="dim" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip.Tip="{Binding Tooltip}">
+            <Run Text="{Binding Author}" /><Run Text="  ·  " /><Run Text="{Binding Age}" /><Run Text="  ·  " /><Run FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource TextBrush}" Text="{Binding Hash}" />
+          </TextBlock>
+          <ItemsControl ItemsSource="{Binding Refs}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RefPillViewModel">
+                <Border Classes="pill" Classes.local="{Binding IsLocal}" Classes.remote="{Binding IsRemote}" Classes.tag="{Binding IsTag}" Classes.cur="{Binding IsCurrent}">
+                  <TextBlock Text="{Binding Text}" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+        <TextBlock Classes="dim" FontSize="12" IsVisible="{Binding IsUncommitted}" Text="Staged and unstaged changes together, from HEAD to the file on disk" />
+      </StackPanel>
+      </DockPanel>
+    </Border>
+    <Panel>
+      <v:DiffView DataContext="{Binding Diff}" IsVisible="{Binding $parent[UserControl].((vm:FileHistoryContent)DataContext).View.IsDiff, FallbackValue=True}" />
+      <v:BlameView DataContext="{Binding Blame}" IsVisible="{Binding Options.IsBlame}" />
+    </Panel>
+  </DockPanel>
+</UserControl>

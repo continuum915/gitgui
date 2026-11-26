@@ -1,0 +1,121 @@
+<UserControl
+    x:Class="GitGui.App.Views.RebasePlanView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:git="using:GitGui.Domain.Git"
+    x:DataType="vm:RebasePlanForm">
+  <!-- The plan editor, hosted in the shared dialog shell. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.dropped"><Setter Property="TextDecorations" Value="Strikethrough" /><Setter Property="Opacity" Value="0.55" /></Style>
+    <Style Selector="TextBlock.grip"><Setter Property="Cursor" Value="SizeNorthSouth" /><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+    <Style Selector="Border.pill.pushed"><Setter Property="BorderBrush" Value="{DynamicResource ModBrush}" /><Setter Property="BorderThickness" Value="1" /></Style>
+    <Style Selector="Border.pill.pushed > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /><Setter Property="FontSize" Value="10" /></Style>
+    <Style Selector="ComboBox.action"><Setter Property="Height" Value="22" /><Setter Property="MinHeight" Value="22" /><Setter Property="FontSize" Value="11.5" /><Setter Property="Padding" Value="6,0" /></Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="8" Margin="0,0,0,10">
+    <!-- start -->
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Left" Classes="dim" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0" Text="Start after" />
+      <ComboBox x:Name="StartPicker" DockPanel.Dock="Left" Width="380" FontSize="11.5" ItemsSource="{Binding Starts}" SelectedItem="{Binding Start}" AutomationProperties.Name="Start after">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="git:RebaseRangeCommit">
+            <TextBlock FontSize="11.5" TextTrimming="CharacterEllipsis"><Run Classes="mono" Text="{Binding ShortId}" FontFamily="{StaticResource MonoFont}" /><Run Text="  " /><Run Text="{Binding Subject}" /></TextBlock>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+        <TextBlock Classes="faint" FontSize="11" Text="{Binding StartNote}" IsVisible="{Binding StartNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="faint" FontSize="11" Text="{Binding LimitNote}" IsVisible="{Binding LimitNote, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Range limit" />
+      </StackPanel>
+    </DockPanel>
+
+    <!-- rows and the selected commit's files -->
+    <Grid ColumnDefinitions="*,12,250">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+          <Button DockPanel.Dock="Left" Classes="tbtn" Height="22" Padding="6,0" FontSize="11.5" Command="{Binding MoveUpCommand}" Content="Move up" ToolTip.Tip="Move the selected commit up (Alt+Up)" AutomationProperties.Name="Move up" />
+          <Button DockPanel.Dock="Left" Classes="tbtn" Height="22" Padding="6,0" FontSize="11.5" Margin="4,0,0,0" Command="{Binding MoveDownCommand}" Content="Move down" ToolTip.Tip="Move the selected commit down (Alt+Down)" AutomationProperties.Name="Move down" />
+          <TextBlock Classes="faint" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Oldest first. Keys: P pick · R reword · S squash · F fixup · E edit · D drop" />
+        </DockPanel>
+        <ListBox x:Name="PlanList" Classes="rows" Height="250" ItemsSource="{Binding Rows.Rows}" SelectedItem="{Binding Selection.Row}" AutomationProperties.Name="Plan">
+          <ListBox.KeyBindings>
+            <KeyBinding Gesture="Alt+Up" Command="{Binding MoveUpCommand}" />
+            <KeyBinding Gesture="Alt+Down" Command="{Binding MoveDownCommand}" />
+            <KeyBinding Gesture="P" Command="{Binding SetActionCommand}" CommandParameter="P" />
+            <KeyBinding Gesture="R" Command="{Binding SetActionCommand}" CommandParameter="R" />
+            <KeyBinding Gesture="S" Command="{Binding SetActionCommand}" CommandParameter="S" />
+            <KeyBinding Gesture="F" Command="{Binding SetActionCommand}" CommandParameter="F" />
+            <KeyBinding Gesture="E" Command="{Binding SetActionCommand}" CommandParameter="E" />
+            <KeyBinding Gesture="D" Command="{Binding SetActionCommand}" CommandParameter="D" />
+          </ListBox.KeyBindings>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RebasePlanRowViewModel">
+              <DockPanel Height="28" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Subject, StringFormat='Plan row {0}'}">
+                <TextBlock DockPanel.Dock="Left" Classes="grip" Width="14" VerticalAlignment="Center" Text="⠿" PointerPressed="Grip_OnPointerPressed" PointerReleased="Grip_OnPointerReleased" ToolTip.Tip="Drag to reorder" />
+                <ComboBox DockPanel.Dock="Left" Classes="action" Width="92" VerticalAlignment="Center" ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" AutomationProperties.Name="{Binding ShortId, StringFormat='Action for {0}'}" />
+                <TextBlock DockPanel.Dock="Left" Classes="faint" Width="16" Margin="6,0,0,0" VerticalAlignment="Center" Text="↳" IsVisible="{Binding IsFolded}" />
+                <TextBlock DockPanel.Dock="Left" Classes="mono faint" FontSize="11.5" Width="62" Margin="6,0,0,0" VerticalAlignment="Center" Text="{Binding ShortId}" />
+                <Border DockPanel.Dock="Right" Classes="pill pushed" Margin="6,0,0,0" IsVisible="{Binding IsPushed}" ToolTip.Tip="Already on the upstream: rewriting it means a force push"><TextBlock Text="pushed" /></Border>
+                <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Age}" />
+                <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" MaxWidth="110" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Author}" />
+                <TextBlock FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Classes.dropped="{Binding IsDropped}" Text="{Binding Subject}" />
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <Border Grid.Column="2" Classes="cmd" Padding="8,6" AutomationProperties.Name="Files in the selected commit">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="dim" FontSize="11" Margin="0,0,0,4" Text="Files in the selected commit" />
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Selection.Files}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RebasePlanFileRow">
+                  <DockPanel Height="19">
+                    <TextBlock DockPanel.Dock="Left" Classes="mono faint" FontSize="11" Width="14" Text="{Binding Status}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="mono faint" FontSize="10.5" Margin="6,0,0,0" Text="{Binding Counts}" />
+                    <TextBlock Classes="mono" FontSize="11" TextTrimming="PrefixCharacterEllipsis" Text="{Binding Path}" ToolTip.Tip="{Binding Path}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <!-- message -->
+    <TextBlock Classes="dim" FontSize="11.5" Text="{Binding Selection.EditorLabel}" AutomationProperties.Name="Message label" />
+    <TextBox x:Name="MessageBox" Classes="inp" Height="84" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+             Text="{Binding Selection.EditorText}" IsReadOnly="{Binding !Selection.IsEditable}" AutomationProperties.Name="Commit message" />
+
+    <!-- preview -->
+    <Border Classes="cmd" AutomationProperties.Name="Plan preview">
+      <StackPanel Spacing="3">
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Check.Summary}" AutomationProperties.Name="Plan summary" />
+        <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Check.StatusLine}" IsVisible="{Binding Check.StatusLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Check.EditNote}" IsVisible="{Binding Check.EditNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </Border>
+    <Border Classes="callout danger" IsVisible="{Binding Check.ConflictLine, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Plan conflict preview">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Check.ConflictLine}" AutomationProperties.Name="Plan conflict line" />
+        <ToggleButton x:Name="PlanConflictToggle" Classes="tbtn" Height="22" Padding="6,0" HorizontalAlignment="Left" FontSize="11.5" Content="Show conflicting files" AutomationProperties.Name="Show conflicting files" />
+        <ItemsControl ItemsSource="{Binding Check.ConflictPaths}" IsVisible="{Binding #PlanConflictToggle.IsChecked}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String"><TextBlock Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+    <ContentControl Content="{Binding Check.PushedCallout}" IsVisible="{Binding Check.PushedCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Pushed commits warning" />
+    <CheckBox Classes="chk" IsVisible="{Binding ShowsAutostash}" IsChecked="{Binding AutoStash}" Content="Stash my changes first and restore them after" AutomationProperties.Name="Stash my changes first" />
+    <ToggleButton x:Name="TodoToggle" Classes="tbtn" Height="22" Padding="6,0" HorizontalAlignment="Left" FontSize="11.5" Content="Show Git's todo list" AutomationProperties.Name="Show Git's todo list" />
+    <Border Classes="cmd" IsVisible="{Binding #TodoToggle.IsChecked}">
+      <TextBlock Classes="mono" FontSize="11" TextWrapping="Wrap" Text="{Binding Todo}" AutomationProperties.Name="Todo list" />
+    </Border>
+    <ContentControl Content="{Binding ProblemCallout}" IsVisible="{Binding ProblemCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Plan problem" />
+  </StackPanel>
+</UserControl>

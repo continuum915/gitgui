@@ -1,0 +1,576 @@
+<!--
+  Control themes and class styles that reproduce the mockup's CSS classes.
+  CSS class -> Avalonia class is kept 1:1 where possible (.tbtn, .ibtn, .sbtn, .hbtn, .row, .sec-h, .pill ...).
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:GitGui.App.Controls">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <!-- Flat button: no chrome, hover tint. Base for toolbar buttons, list rows and icon buttons. -->
+      <ControlTheme x:Key="FlatButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Background="{TemplateBinding Background}"
+                              BorderBrush="{TemplateBinding BorderBrush}"
+                              BorderThickness="{TemplateBinding BorderThickness}"
+                              CornerRadius="{TemplateBinding CornerRadius}"
+                              Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+          <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Opacity" Value="0.4" />
+          <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+      </ControlTheme>
+
+      <!-- Outlined button (.sbtn in the diff header, .hbtn on hunks and conflicts) -->
+      <ControlTheme x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+        <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="10,0" />
+      </ControlTheme>
+
+      <!-- Primary (accent) button: Commit, Continue, Commit merge -->
+      <ControlTheme x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentFgBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="12,0" />
+        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+          <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+          <Setter Property="Opacity" Value="0.9" />
+        </Style>
+      </ControlTheme>
+
+      <!-- Destructive (danger) button: force push, remove worktree, abort, discard (design §7) -->
+      <ControlTheme x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{DynamicResource DelBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerFgBrush}" />
+        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+          <Setter Property="Background" Value="{DynamicResource DelBrush}" />
+          <Setter Property="Opacity" Value="0.9" />
+        </Style>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- ===== window defaults ===== -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="{StaticResource UiFontSize}" />
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
+  <!-- ===== not-yet-available placeholders =====
+       Shown, disabled, with a "Not yet available: <feature>" tooltip that still appears while disabled. -->
+  <Style Selector=":is(Control).placeholder">
+    <Setter Property="IsEnabled" Value="False" />
+    <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+  </Style>
+
+  <!-- ===== base text ===== -->
+  <Style Selector="TextBlock.dim"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /></Style>
+  <Style Selector="TextBlock.faint"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+  <Style Selector="TextBlock.mono"><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="11" /></Style>
+
+  <!-- ===== icons ===== -->
+  <Style Selector="c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /></Style>
+  <Style Selector="c|GlyphIcon.small"><Setter Property="Size" Value="14" /></Style>
+  <Style Selector="c|GlyphIcon.tiny"><Setter Property="Size" Value="12" /></Style>
+  <Style Selector="c|GlyphIcon.accent"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="c|GlyphIcon.mod"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+
+  <!-- ===== toolbar (.tbtn) ===== -->
+  <Style Selector="Button.tbtn">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Height" Value="28" />
+  </Style>
+  <Style Selector="Button.tbtn.icon"><Setter Property="Width" Value="28" /><Setter Property="Padding" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+  <Style Selector="Button.tbtn.on"><Setter Property="Background" Value="{DynamicResource HoverBrush}" /></Style>
+  <!-- toggles look like their buttons and expose a checked state to assistive technology -->
+  <Style Selector="ToggleButton.tbtn"><Setter Property="Theme" Value="{StaticResource FlatButton}" /><Setter Property="Height" Value="28" /><Setter Property="CornerRadius" Value="5" /></Style>
+  <Style Selector="ToggleButton.tbtn.icon"><Setter Property="Width" Value="28" /><Setter Property="Padding" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+  <Style Selector="ToggleButton.tbtn:checked"><Setter Property="Background" Value="{DynamicResource HoverBrush}" /></Style>
+  <Style Selector="ToggleButton.row">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Height" Value="{StaticResource ListRowHeight}" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.tbtn.picker">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+  </Style>
+  <Style Selector="Border.tsep"><Setter Property="Width" Value="1" /><Setter Property="Height" Value="18" /><Setter Property="Margin" Value="6,0" /><Setter Property="Background" Value="{DynamicResource DividerBrush}" /></Style>
+  <Style Selector="Border.count">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="5,0" />
+  </Style>
+  <Style Selector="Border.count > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- ===== small buttons ===== -->
+  <Style Selector="Button.ibtn">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Width" Value="22" /><Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="4" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.sbtn"><Setter Property="Theme" Value="{StaticResource OutlineButton}" /></Style>
+  <Style Selector="Button.hbtn">
+    <Setter Property="Theme" Value="{StaticResource OutlineButton}" />
+    <Setter Property="Height" Value="20" /><Setter Property="Padding" Value="8,0" /><Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+  </Style>
+  <Style Selector="Button.hbtn:pointerover, Button.hbtn.on">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.primary"><Setter Property="Theme" Value="{StaticResource PrimaryButton}" /></Style>
+  <Style Selector="Button.primary c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource AccentFgBrush}" /></Style>
+  <Style Selector="Button.danger"><Setter Property="Theme" Value="{StaticResource DangerButton}" /></Style>
+  <Style Selector="Button.danger c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource DangerFgBrush}" /></Style>
+
+  <!-- ===== list rows (.row) ===== -->
+  <Style Selector="Button.row">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Height" Value="{StaticResource ListRowHeight}" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.row.sel"><Setter Property="Background" Value="{DynamicResource SelectionBrush}" /></Style>
+  <Style Selector="Button.row.cur TextBlock.name"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="Button.row.cur c|GlyphIcon.lead"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+  <!-- hover-only actions on rows -->
+  <Style Selector="Button.row :is(Control).hov"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector="Button.row:pointerover :is(Control).hov, Button.row.sel :is(Control).hov"><Setter Property="IsVisible" Value="True" /></Style>
+  <Style Selector="Button.row:pointerover :is(Control).hide-on-hover, Button.row.sel :is(Control).hide-on-hover"><Setter Property="IsVisible" Value="False" /></Style>
+  <!-- like .hov, but not kept visible on a selected row (the open worktree's row is always selected) -->
+  <Style Selector="Button.row :is(Control).pointer-only"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector="Button.row:pointerover :is(Control).pointer-only"><Setter Property="IsVisible" Value="True" /></Style>
+
+  <!-- the same rows inside a ListBox (.rows), which keeps keyboard selection -->
+  <Style Selector="ListBox.rows"><Setter Property="Background" Value="Transparent" /></Style>
+  <Style Selector="ListBox.rows ListBoxItem">
+    <Setter Property="Height" Value="{StaticResource ListRowHeight}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.rows ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem :is(Control).hov"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector="ListBox.rows ListBoxItem:pointerover :is(Control).hov, ListBox.rows ListBoxItem:selected :is(Control).hov"><Setter Property="IsVisible" Value="True" /></Style>
+
+  <!-- history rows: 26 px; the first 48 px are the graph column -->
+  <Style Selector="ListBox.history ListBoxItem">
+    <Setter Property="Height" Value="{StaticResource HistoryRowHeight}" />
+    <Setter Property="Padding" Value="0,0,10,0" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" /> <!-- the graph runs edge to edge -->
+  </Style>
+
+  <!-- file history rows (File tab): two lines, subject then author and rename notes -->
+  <Style Selector="ListBox.revs ListBoxItem">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="Padding" Value="10,5,10,5" />
+  </Style>
+
+  <!-- summary length counter: amber past the soft limit, red past the hard one -->
+  <Style Selector="TextBlock.counter.long"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+  <Style Selector="TextBlock.counter.over"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+
+  <Style Selector="TextBlock.note-row">
+    <Setter Property="Foreground" Value="{DynamicResource Text3Brush}" />
+    <Setter Property="Margin" Value="12,4" />
+  </Style>
+
+  <!-- ===== section header (.sec-h) ===== -->
+  <Style Selector="DockPanel.sec-h">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Margin" Value="10,0,8,0" />
+  </Style>
+  <Style Selector="DockPanel.sec-h > TextBlock.title, StackPanel.sec-title > TextBlock.title">
+    <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.7" />
+    <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.n">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="Foreground" Value="{DynamicResource Text3Brush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="6,0,0,0" />
+  </Style>
+  <Style Selector="DockPanel.sec-h.warn TextBlock.title"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+
+  <!-- ===== status letters (.st) ===== -->
+  <Style Selector="TextBlock.st">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.st.M"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+  <Style Selector="TextBlock.st.A"><Setter Property="Foreground" Value="{DynamicResource AddBrush}" /></Style>
+  <Style Selector="TextBlock.st.D"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+  <Style Selector="TextBlock.st.R"><Setter Property="Foreground" Value="{DynamicResource RenBrush}" /></Style>
+  <Style Selector="TextBlock.st.U"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+  <Style Selector="TextBlock.fname.D"><Setter Property="TextDecorations" Value="Strikethrough" /></Style>
+  <Style Selector="TextBlock.plus"><Setter Property="Foreground" Value="{DynamicResource AddBrush}" /></Style>
+  <Style Selector="TextBlock.minus"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+
+  <!-- ===== pills / badges ===== -->
+  <Style Selector="Border.pill">
+    <Setter Property="Height" Value="17" /><Setter Property="Padding" Value="5,0" /><Setter Property="CornerRadius" Value="3" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.pill > TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="Medium" /><Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.pill.local"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
+  <Style Selector="Border.pill.local > TextBlock"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+  <!-- the checked-out branch: solid accent -->
+  <Style Selector="Border.pill.local.cur"><Setter Property="Background" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="Border.pill.local.cur > TextBlock"><Setter Property="Foreground" Value="{DynamicResource AccentFgBrush}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="Border.pill.remote"><Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="1" /></Style>
+  <Style Selector="Border.pill.remote > TextBlock"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /></Style>
+  <Style Selector="Border.pill.tag"><Setter Property="Background" Value="{DynamicResource HunkBgBrush}" /></Style>
+  <Style Selector="Border.pill.tag > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+  <Style Selector="Border.pill.side"><Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="1" /></Style>
+  <Style Selector="Border.pill.side > TextBlock"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /><Setter Property="FontFamily" Value="{StaticResource UiFont}" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontSize" Value="10" /></Style>
+  <Style Selector="Border.pill.side.warn"><Setter Property="BorderBrush" Value="{DynamicResource ModBrush}" /></Style>
+  <Style Selector="Border.pill.side.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+  <Style Selector="Border.wtpill">
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="3" /><Setter Property="Padding" Value="4,0" /><Setter Property="Height" Value="16" />
+  </Style>
+  <Style Selector="Border.wtpill TextBlock"><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="10.5" /><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+
+  <!-- ===== tabs (.tab) ===== -->
+  <Style Selector="Button.tab">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+  </Style>
+  <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+  <Style Selector="Button.tab.on">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <!-- ===== segmented control (.mseg) ===== -->
+  <Style Selector="Border.mseg"><Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="5" /><Setter Property="Padding" Value="1" /></Style>
+  <Style Selector="Border.mseg ToggleButton">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Height" Value="22" /><Setter Property="Padding" Value="8,0" /><Setter Property="MinWidth" Value="0" />
+    <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+    <Setter Property="CornerRadius" Value="4" /><Setter Property="FontSize" Value="12" /><Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Border.mseg Button">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Height" Value="22" /><Setter Property="Padding" Value="8,0" /><Setter Property="MinWidth" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+    <Setter Property="CornerRadius" Value="4" /><Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="Border.mseg ToggleButton:checked"><Setter Property="Background" Value="{DynamicResource HoverBrush}" /><Setter Property="Foreground" Value="{DynamicResource TextBrush}" /></Style>
+  <Style Selector="Border.mseg Button.on">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Border.mseg ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter, Border.mseg ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
+  <!-- ===== inputs ===== -->
+  <Style Selector="TextBox.inp">
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="FontSize" Value="{StaticResource UiFontSize}" />
+  </Style>
+  <Style Selector="TextBox.inp:pointerover /template/ Border#PART_BorderElement, TextBox.inp:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+  </Style>
+  <Style Selector="TextBox.inp:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="CheckBox.chk"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /><Setter Property="MinHeight" Value="20" /></Style>
+  <!-- checked boxes take the app accent, not Fluent's system blue -->
+  <Style Selector="CheckBox.chk:checked /template/ Border#NormalRectangle"><Setter Property="Background" Value="{DynamicResource AccentBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Style>
+  <!-- radio choices (merge mode) match the checkboxes -->
+  <Style Selector="RadioButton.chk"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /><Setter Property="MinHeight" Value="20" /></Style>
+  <Style Selector="RadioButton.chk:checked /template/ Ellipse#CheckOuterEllipse"><Setter Property="Fill" Value="{DynamicResource AccentBrush}" /><Setter Property="Stroke" Value="{DynamicResource AccentBrush}" /></Style>
+
+  <!-- ===== diff (.hunk, .dl) ===== -->
+  <Style Selector="Border.hunk">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Background" Value="{DynamicResource HunkBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,1" />
+    <Setter Property="Padding" Value="12,0" />
+  </Style>
+  <Style Selector="Border.hunk TextBlock.hdr"><Setter Property="Foreground" Value="{DynamicResource RenBrush}" /><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="12" /></Style>
+  <Style Selector="Border.hunk TextBlock.ctx"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="12" /></Style>
+
+  <Style Selector="Grid.dl"><Setter Property="Height" Value="{StaticResource DiffLineHeight}" /></Style>
+  <!-- line tick box in the diff gutter (hunk staging by line) -->
+  <Style Selector="Button.pick">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Width" Value="13" /><Setter Property="Height" Value="13" /><Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="3" /><Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Text3Brush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.pick:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="Button.pick.on /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="Button.pick.on"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="Button.pick c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource AccentFgBrush}" /><Setter Property="Size" Value="10" /></Style>
+  <Style Selector="Grid.dl TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Grid.dl TextBlock.ln"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /><Setter Property="TextAlignment" Value="Right" /><Setter Property="Margin" Value="0,0,10,0" /></Style>
+  <Style Selector="Grid.dl TextBlock.sg"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+  <Style Selector="Grid.dl TextBlock.code"><Setter Property="Margin" Value="0,0,24,0" /></Style>
+  <Style Selector="Grid.dl.add"><Setter Property="Background" Value="{DynamicResource AddBgBrush}" /></Style>
+  <Style Selector="Grid.dl.add TextBlock.sg"><Setter Property="Foreground" Value="{DynamicResource AddBrush}" /></Style>
+  <Style Selector="Grid.dl.del"><Setter Property="Background" Value="{DynamicResource DelBgBrush}" /></Style>
+  <Style Selector="Grid.dl.del TextBlock.sg"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+  <!-- code cells are selectable; numbers, signs and chrome are not -->
+  <Style Selector="Grid.dl SelectableTextBlock.code, Grid.sl SelectableTextBlock.code">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Grid.dl SelectableTextBlock.code"><Setter Property="Margin" Value="0,0,24,0" /></Style>
+  <Style Selector="Grid.dl.note SelectableTextBlock.code"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /><Setter Property="FontStyle" Value="Italic" /></Style>
+  <!-- blame rows (File tab): a gutter band per run, its first line with hash, author and age; one commit lights up on hover -->
+  <Style Selector="Grid.bl Border.gutter"><Setter Property="Background" Value="{DynamicResource Surface1Brush}" /><Setter Property="Margin" Value="0,0,0,0" /></Style>
+  <Style Selector="Grid.bl Border.gutter.start"><Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="0,1,0,0" /></Style>
+  <Style Selector="Grid.bl.hot Border.gutter"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
+  <Style Selector="Grid.bl TextBlock.who, Grid.bl TextBlock.age">
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" /><Setter Property="FontSize" Value="11.5" />
+  </Style>
+  <Style Selector="Grid.bl TextBlock.who"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /></Style>
+  <Style Selector="Grid.bl TextBlock.age"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+  <Style Selector="Button.hash">
+    <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+    <Setter Property="Padding" Value="0" /><Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /><Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.hash:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+  <Style Selector="Button.hash.mod"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+
+  <!-- split rows wrap long lines, so their height follows the text -->
+  <Style Selector="Grid.sl"><Setter Property="MinHeight" Value="{StaticResource DiffLineHeight}" /></Style>
+  <Style Selector="Grid.sl TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+  </Style>
+  <Style Selector="Grid.sl TextBlock.ln"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /><Setter Property="TextAlignment" Value="Right" /><Setter Property="Margin" Value="0,2,10,0" /></Style>
+  <Style Selector="Grid.sl TextBlock.sg"><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+  <Style Selector="Grid.sl SelectableTextBlock.code"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="VerticalAlignment" Value="Top" /><Setter Property="Margin" Value="0,2,10,2" /></Style>
+  <Style Selector="Grid.sl.add"><Setter Property="Background" Value="{DynamicResource AddBgBrush}" /></Style>
+  <Style Selector="Grid.sl.add TextBlock.sg"><Setter Property="Foreground" Value="{DynamicResource AddBrush}" /></Style>
+  <Style Selector="Grid.sl.del"><Setter Property="Background" Value="{DynamicResource DelBgBrush}" /></Style>
+  <Style Selector="Grid.sl.del TextBlock.sg"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+  <!-- hatched filler where one side of a split row has no line -->
+  <Style Selector="Border.filler">
+    <Setter Property="MinHeight" Value="{StaticResource DiffLineHeight}" />
+    <Setter Property="Background">
+      <DrawingBrush TileMode="Tile" DestinationRect="0,0,8,8" Stretch="None">
+        <DrawingBrush.Drawing>
+          <GeometryDrawing Geometry="M0,8 L8,0">
+            <GeometryDrawing.Pen><Pen Brush="{DynamicResource DividerBrush}" Thickness="1" /></GeometryDrawing.Pen>
+          </GeometryDrawing>
+        </DrawingBrush.Drawing>
+      </DrawingBrush>
+    </Setter>
+  </Style>
+  <!-- unified diffs scroll sideways; split diffs wrap instead -->
+  <Style Selector="ScrollViewer.diff"><Setter Property="HorizontalScrollBarVisibility" Value="Auto" /></Style>
+  <Style Selector="ScrollViewer.diff.split"><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" /></Style>
+
+  <!-- ===== diff/conflict header (.dhead) ===== -->
+  <Style Selector="Border.dhead">
+    <Setter Property="MinHeight" Value="40" /><Setter Property="Padding" Value="12,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+  </Style>
+  <Style Selector="Border.dhead TextBlock.path"><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="Medium" /></Style>
+
+  <!-- ===== conflicts (.conf, .cl, .mk, .result, .cline): the built-in merge editor (Views/ConflictEditorView) ===== -->
+  <Style Selector="Grid.cline TextBlock.ln">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="{StaticResource MonoFontSize}" /><Setter Property="LineHeight" Value="20" />
+    <Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /><Setter Property="TextAlignment" Value="Right" /><Setter Property="Margin" Value="0,0,4,0" />
+  </Style>
+  <Style Selector="Border.conf">
+    <Setter Property="Margin" Value="10,8" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ModLineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.conf.done"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="Border.conf-h">
+    <Setter Property="MinHeight" Value="32" /><Setter Property="Padding" Value="8,4" />
+    <Setter Property="Background" Value="{DynamicResource ModSoftBrush}" />
+  </Style>
+  <Style Selector="Border.conf.done Border.conf-h"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
+  <Style Selector="Border.conf-lbl">
+    <Setter Property="Padding" Value="10,4" /><Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.conf-lbl TextBlock.k"><Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="LetterSpacing" Value="0.7" /></Style>
+  <Style Selector="Border.conf-lbl.ours TextBlock.k"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="Border.conf-lbl.theirs TextBlock.k"><Setter Property="Foreground" Value="{DynamicResource RenBrush}" /></Style>
+  <Style Selector="Border.conf-lbl.base TextBlock.k"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /></Style>
+  <Style Selector="SelectableTextBlock.cl">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+    <Setter Property="LineHeight" Value="20" /><Setter Property="Padding" Value="10,0" /><Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="SelectableTextBlock.cl.ours"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
+  <Style Selector="SelectableTextBlock.cl.theirs"><Setter Property="Background" Value="{DynamicResource HunkBgBrush}" /></Style>
+  <Style Selector="SelectableTextBlock.cl.base"><Setter Property="Foreground" Value="{DynamicResource Text2Brush}" /></Style>
+  <Style Selector="TextBlock.mk">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="10,2" /><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" />
+  </Style>
+  <Style Selector="TextBlock.mk.ours"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+  <Style Selector="TextBlock.mk.theirs"><Setter Property="Background" Value="{DynamicResource HunkBgBrush}" /><Setter Property="Foreground" Value="{DynamicResource RenBrush}" /></Style>
+  <!-- Editable merged result (design decision: results are hand-editable in place) -->
+  <Style Selector="TextBox.result">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+    <Setter Property="AcceptsReturn" Value="True" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="MinHeight" Value="28" />
+  </Style>
+  <Style Selector="TextBox.result:pointerover /template/ Border#PART_BorderElement, TextBox.result:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Surface0Brush}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Border.confirm">
+    <Setter Property="Background" Value="{DynamicResource ModSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+
+  <!-- ===== operation bar (.mbar): reserved for merge/rebase in progress (feature plans after phase 2); not used yet ===== -->
+  <Style Selector="Border.mbar">
+    <Setter Property="Background" Value="{DynamicResource ModSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+
+  <!-- ===== splitters ===== -->
+  <Style Selector="GridSplitter">
+    <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+    <Setter Property="MinWidth" Value="1" />
+    <Setter Property="Width" Value="1" />
+  </Style>
+  <Style Selector="GridSplitter:pointerover"><Setter Property="Background" Value="{DynamicResource AccentBrush}" /></Style>
+  <!-- pane splitters (design §15): a 1 px line, accent while hovered or dragged, grabbable 3 px either side -->
+  <Style Selector="GridSplitter.pane">
+    <Setter Property="Width" Value="7" />
+    <Setter Property="MinWidth" Value="7" />
+    <Setter Property="Margin" Value="-3,0" />
+    <Setter Property="ZIndex" Value="1" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Name="PART_Line" Width="1" HorizontalAlignment="Center" Background="{DynamicResource DividerBrush}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="GridSplitter.pane:pointerover /template/ Border#PART_Line, GridSplitter.pane:pressed /template/ Border#PART_Line">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <!-- ===== shared helpers kept from the interim period: .warn text, .callout (and its kinds) and .popup ===== -->
+  <Style Selector="TextBlock.warn"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+  <Style Selector="Border.callout">
+    <Setter Property="Background" Value="{DynamicResource ModSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ModLineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="10,8" />
+  </Style>
+  <!-- callout kinds (design §7): plain .callout is warn; .info, .ok and .danger recolour it -->
+  <Style Selector="Border.callout.info"><Setter Property="Background" Value="{DynamicResource HunkBgBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /></Style>
+  <Style Selector="Border.callout.ok"><Setter Property="Background" Value="{DynamicResource AddBgBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource AddBrush}" /></Style>
+  <Style Selector="Border.callout.danger"><Setter Property="Background" Value="{DynamicResource DelBgBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource DelBrush}" /></Style>
+  <Style Selector="Border.callout c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+  <Style Selector="Border.callout.info c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource RenBrush}" /></Style>
+  <Style Selector="Border.callout.ok c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource AddBrush}" /></Style>
+  <Style Selector="Border.callout.danger c|GlyphIcon"><Setter Property="Foreground" Value="{DynamicResource DelBrush}" /></Style>
+  <Style Selector="Border.popup">
+    <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="10" />
+  </Style>
+</Styles>

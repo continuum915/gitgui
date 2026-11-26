@@ -1,0 +1,74 @@
+<UserControl
+    x:Class="GitGui.App.Views.IdentityPanelView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:IdentityPanelViewModel">
+  <!-- The Identity panel's body, hosted in the shared dialog shell: the author
+       with where each half comes from, then each remote with how it signs in. Values can be selected and copied. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+    <Style Selector="SelectableTextBlock.value"><Setter Property="FontSize" Value="12" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="SelectableTextBlock.value.mono"><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="11.5" /></Style>
+    <Style Selector="SelectableTextBlock.value.warn"><Setter Property="Foreground" Value="{DynamicResource ModBrush}" /></Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:IdentityRow">
+      <Grid ColumnDefinitions="120,*" Margin="0,0,0,6" AutomationProperties.Name="{Binding Label}">
+        <TextBlock Classes="dim" FontSize="11.5" Margin="0,1,0,0" Text="{Binding Label}" />
+        <StackPanel Grid.Column="1" Spacing="1">
+          <DockPanel>
+            <c:GlyphIcon DockPanel.Dock="Left" Classes="small" Margin="0,1,6,0" VerticalAlignment="Top" Foreground="{DynamicResource ModBrush}" Data="{x:Static c:Icons.Warning}" IsVisible="{Binding IsWarning}" />
+            <SelectableTextBlock Classes="value" Classes.mono="{Binding IsMono}" Classes.warn="{Binding IsWarning}" Text="{Binding Value}" AutomationProperties.Name="{Binding Label, StringFormat='{}{0} value'}" />
+          </DockPanel>
+          <TextBlock Classes="faint" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <ScrollViewer MaxHeight="470" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10">
+    <StackPanel Spacing="12">
+      <StackPanel Spacing="6" AutomationProperties.Name="Author">
+        <TextBlock Classes="section" Text="AUTHOR" />
+        <ItemsControl ItemsSource="{Binding Author}" AutomationProperties.Name="Author rows" />
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" Text="REMOTES" />
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding !HasRemotes}" Text="{x:Static vm:IdentityPanelViewModel.NoRemoteText}" AutomationProperties.Name="No remote" />
+        <ItemsControl ItemsSource="{Binding Remotes}" AutomationProperties.Name="Remotes">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:IdentityRemoteSection">
+              <Border Classes="cmd" Margin="0,0,0,8" AutomationProperties.Name="{Binding Name, StringFormat='Identity of remote {0}'}">
+                <StackPanel Spacing="6">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="hbtn" IsVisible="{Binding CanCheck}" Command="{Binding Check.CheckCommand}" Content="{Binding Check.ButtonText}" ToolTip.Tip="Ask the server which account it accepts (uses the network)" AutomationProperties.Name="{Binding Name, StringFormat='Check connection of {0}'}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Remote}" VerticalAlignment="Center" />
+                      <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Name}" />
+                      <Border Classes="pill remote" VerticalAlignment="Center"><TextBlock Text="{Binding Kind}" AutomationProperties.Name="Remote kind" /></Border>
+                    </StackPanel>
+                  </DockPanel>
+                  <SelectableTextBlock Classes="value mono" Foreground="{DynamicResource Text2Brush}" Text="{Binding Url}" AutomationProperties.Name="Remote URL" />
+                  <ItemsControl ItemsSource="{Binding Rows}" Margin="0,2,0,0" />
+                  <StackPanel Spacing="3" IsVisible="{Binding CanCheck}">
+                    <TextBlock Classes="faint" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding Check.HasNote}" Text="{Binding Check.Note}" />
+                    <DockPanel IsVisible="{Binding Check.HasResult}" AutomationProperties.Name="{Binding Name, StringFormat='Connection of {0}'}">
+                      <c:GlyphIcon DockPanel.Dock="Left" Classes="small" Margin="0,1,6,0" VerticalAlignment="Top" Foreground="{DynamicResource AddBrush}" Data="{x:Static c:Icons.Check}" IsVisible="{Binding Check.IsAccepted}" />
+                      <c:GlyphIcon DockPanel.Dock="Left" Classes="small" Margin="0,1,6,0" VerticalAlignment="Top" Foreground="{DynamicResource ModBrush}" Data="{x:Static c:Icons.Warning}" IsVisible="{Binding Check.IsRefused}" />
+                      <SelectableTextBlock Classes="value" Classes.warn="{Binding Check.IsRefused}" Text="{Binding Check.ResultText}" AutomationProperties.Name="Connection result" />
+                    </DockPanel>
+                    <SelectableTextBlock Classes="value mono" FontSize="10.5" Foreground="{DynamicResource Text3Brush}" MaxHeight="90" IsVisible="{Binding Check.HasDetails}" Text="{Binding Check.Details}" AutomationProperties.Name="Connection details" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

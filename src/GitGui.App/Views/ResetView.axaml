@@ -1,0 +1,78 @@
+<UserControl
+    x:Class="GitGui.App.Views.ResetView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:git="using:GitGui.Domain.Git"
+    x:DataType="vm:ResetForm">
+  <!-- The reset dialog, hosted in the shared dialog shell: what leaves the branch, the three
+       modes, and for "Discard everything" the danger form with the files that are lost and the backup tick. -->
+  <UserControl.Styles>
+    <Style Selector="RadioButton.mode"><Setter Property="VerticalContentAlignment" Value="Top" /><Setter Property="Margin" Value="0,0,0,2" /></Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="8" Margin="0,0,0,10">
+    <!-- what leaves, or how far it moves forward -->
+    <Border Classes="cmd" AutomationProperties.Name="Reset preview">
+      <StackPanel Spacing="4">
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding HasLeaving}" Text="{Binding LeavingTitle}" AutomationProperties.Name="Leaving title" />
+        <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasLeaving}">
+          <ItemsControl ItemsSource="{Binding Leaving}" AutomationProperties.Name="Commits leaving the branch">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="git:RebaseCommit">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Left" Classes="mono faint" FontSize="11.5" Width="62" Text="{Binding ShortId}" />
+                  <TextBlock FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding Subject}" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding MoreLeaving, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding MoreLeaving}" />
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding ForwardLine, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding ForwardLine}" AutomationProperties.Name="Forward line" />
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding UniqueLine, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding UniqueLine}" AutomationProperties.Name="Only in the reflog" />
+      </StackPanel>
+    </Border>
+    <ContentControl Content="{Binding PushedCallout}" IsVisible="{Binding PushedCallout, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Pushed commits warning" />
+
+    <!-- modes -->
+    <StackPanel Spacing="4" AutomationProperties.Name="Reset mode">
+      <RadioButton Classes="chk mode" GroupName="ResetMode" IsChecked="{Binding IsSoft}" AutomationProperties.Name="Keep changes staged">
+        <StackPanel>
+          <TextBlock><Run Text="Keep changes staged" FontWeight="SemiBold" /><Run Text="  --soft" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Text3Brush}" /></TextBlock>
+          <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="{Binding SoftDetail}" />
+        </StackPanel>
+      </RadioButton>
+      <RadioButton Classes="chk mode" GroupName="ResetMode" IsChecked="{Binding IsMixed}" AutomationProperties.Name="Keep changes unstaged">
+        <StackPanel>
+          <TextBlock><Run Text="Keep changes unstaged" FontWeight="SemiBold" /><Run Text="  --mixed" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Text3Brush}" /></TextBlock>
+          <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="{Binding MixedDetail}" />
+        </StackPanel>
+      </RadioButton>
+      <RadioButton Classes="chk mode" GroupName="ResetMode" IsChecked="{Binding IsHard}" AutomationProperties.Name="Discard everything">
+        <StackPanel>
+          <TextBlock><Run Text="Discard everything" FontWeight="SemiBold" /><Run Text="  --hard" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Text3Brush}" /></TextBlock>
+          <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="{Binding HardDetail}" />
+        </StackPanel>
+      </RadioButton>
+    </StackPanel>
+    <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding ForwardNote, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding ForwardNote}" AutomationProperties.Name="Forward note" />
+
+    <!-- the danger form -->
+    <StackPanel Spacing="6" IsVisible="{Binding IsHard}" AutomationProperties.Name="What is lost">
+      <ContentControl Content="{Binding LossCallout}" AutomationProperties.Name="Reset loss" />
+      <ItemsControl ItemsSource="{Binding LostPaths}" Margin="2,-4,0,0" AutomationProperties.Name="Files that lose their changes">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String"><TextBlock Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding OverwrittenLine, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding OverwrittenLine}" AutomationProperties.Name="Untracked files replaced" />
+      <ItemsControl ItemsSource="{Binding OverwrittenPaths}" Margin="2,0,0,0" AutomationProperties.Name="Untracked files that are replaced">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String"><TextBlock Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <CheckBox Classes="chk" IsVisible="{Binding CanBackUp}" IsChecked="{Binding BackUp}" Content="Back up my uncommitted changes as a stash first" AutomationProperties.Name="Back up my uncommitted changes" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

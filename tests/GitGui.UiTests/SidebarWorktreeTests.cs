@@ -1,0 +1,75 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Styling;
+using GitGui.UiTests.Support;
+using GitGui.UnitTests.Support;
+
+namespace GitGui.UiTests;
+
+/// <summary>The sidebar lists every worktree of the clone, from Git.</summary>
+public sealed class SidebarWorktreeTests
+{
+    private const string Spike = @"C:\src\ledger-service.spike";
+    private const string Usb = @"E:\ledger-service-usb";
+    private const string Gone = @"C:\src\ledger-service.audit";
+
+    public static TheoryData<string> Themes => new() { "Dark", "Light" };
+
+    private static ThemeVariant Theme(string name) => name == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+
+    private static async Task<UiDriver> StartAsync()
+    {
+        var ui = await UiDriver.StartAsync(git =>
+        {
+            SampleRepository.Arrange(git);
+            git.Worktrees.Worktrees.AddRange([
+                FakeWorktrees.Make(Spike, null),
+                FakeWorktrees.Make(Usb, "release/2.4", locked: true, lockReason: "on a USB drive"),
+                FakeWorktrees.Make(Gone, "audit-log", missing: true)]);
+            git.Worktrees.Counts[@"C:\src\ledger-service.rounding"] = new GitGui.Domain.Git.GitChangeCount(2, 0);
+            git.AddRepository(Spike, SampleRepository.Status());
+        });
+        await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0 && ui.Ui.Worktrees.Rows.Count == 6);
+        await ui.UntilAsync(() => ui.Ui.Worktrees.Rows.Any(row => row.HasChanges));
+        ui.Ui.Overlay.CloseToastCommand.Execute(null);
+        await ui.SettleAsync();
+        return ui;
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Detached_locked_and_missing_worktrees_are_listed_with_pills(string theme)
+    {
+        using var ui = await StartAsync();
+
+        Assert.True(ui.Find<Button>("Worktree spike").IsEffectivelyVisible);
+        Assert.True(ui.Find<Button>("Worktree ledger-service-usb").IsEffectivelyVisible);
+        Assert.True(ui.Find<Button>("Worktree audit").IsEffectivelyVisible);
+        Assert.Equal("Clean up (1)", ui.Find<Button>("Clean up missing worktrees").Content);
+        Assert.Equal("ledger-service", ui.Find<TextBlock>("Clone name").Text);
+        ui.Render("sidebar-worktrees", Theme(theme));
+        BindingErrors.AssertNone();
+    }
+
+    [AvaloniaFact]
+    public async Task Clicking_a_worktree_opens_it()
+    {
+        using var ui = await StartAsync();
+
+        await ui.ClickAsync("Worktree spike");
+
+        await ui.UntilAsync(() => ui.Ui.Bar.ActiveRoot == Spike);
+    }
+
+    [AvaloniaFact]
+    public async Task Clean_up_confirms_then_prunes()
+    {
+        using var ui = await StartAsync();
+
+        await ui.ClickAsync("Clean up missing worktrees");
+        Assert.Equal("Clean up missing worktrees?", ui.Find<TextBlock>("Dialog title").Text);
+        await ui.ClickAsync("Clean up");
+
+        await ui.UntilAsync(() => ui.Git.Worktrees.PruneCalls == 1 && !ui.Ui.Worktrees.HasMissing);
+    }
+}

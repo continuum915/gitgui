@@ -1,0 +1,116 @@
+<UserControl
+    x:Class="GitGui.App.Views.IdentityListView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:IdentityListViewModel">
+  <!-- Settings → "Identities…": the saved list, the suggestions offered while
+       it is empty, and the editor, which takes the list's place while it is open. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>
+    <Style Selector="TextBox.inp"><Setter Property="FontSize" Value="11.5" /></Style>
+  </UserControl.Styles>
+
+  <Panel Margin="0,0,0,10">
+    <!-- The list -->
+    <StackPanel Spacing="10" IsVisible="{Binding IsListing}">
+      <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" Text="{Binding Message}" AutomationProperties.Name="Identities message" />
+
+      <StackPanel Spacing="6" IsVisible="{Binding HasItems}">
+        <TextBlock Classes="section" Text="SAVED" />
+        <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.Name="Saved identities">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:IdentityItem">
+              <Border Classes="cmd" Margin="0,0,0,6" AutomationProperties.Name="{Binding Label, StringFormat='Saved identity {0}'}">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="hbtn" Command="{Binding EditCommand}" Content="Edit" AutomationProperties.Name="{Binding Label, StringFormat='Edit {0}'}" />
+                    <Button Classes="hbtn" Command="{Binding RemoveCommand}" Content="Remove" AutomationProperties.Name="{Binding Label, StringFormat='Remove {0}'}" />
+                  </StackPanel>
+                  <StackPanel Spacing="2" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Identity}" VerticalAlignment="Center" />
+                      <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
+                    </StackPanel>
+                    <TextBlock Classes="dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding Author}" />
+                    <TextBlock Classes="mono faint" FontSize="11" TextWrapping="Wrap" Text="{Binding Routes}" />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="6" IsVisible="{Binding HasSuggestions}">
+        <TextBlock Classes="section" Text="FOUND ON THIS COMPUTER" />
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" Text="From the host aliases in ~/.ssh/config and the authors of your recent repositories. Nothing is saved until you review it." />
+        <ItemsControl ItemsSource="{Binding Suggestions}" AutomationProperties.Name="Suggested identities">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:IdentityItem">
+              <Border Classes="cmd" Margin="0,0,0,6" AutomationProperties.Name="{Binding Label, StringFormat='Suggested identity {0}'}">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="hbtn" Command="{Binding EditCommand}" Content="Review…" AutomationProperties.Name="{Binding Label, StringFormat='Review {0}'}" />
+                    <Button Classes="hbtn" Command="{Binding RemoveCommand}" Content="Dismiss" AutomationProperties.Name="{Binding Label, StringFormat='Dismiss {0}'}" />
+                  </StackPanel>
+                  <StackPanel Spacing="2" Margin="0,0,10,0">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
+                    <TextBlock Classes="dim" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding Author}" />
+                    <TextBlock Classes="mono faint" FontSize="11" TextWrapping="Wrap" Text="{Binding Routes}" />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <TextBlock Classes="dim" FontSize="11.5" IsVisible="{Binding IsDetecting}" Text="Looking for identities on this computer…" AutomationProperties.Name="Detecting identities" />
+      <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" Text="No saved identities. Add one for each account you commit and push as." AutomationProperties.Name="No identities" />
+      <Button Classes="sbtn" HorizontalAlignment="Left" Command="{Binding AddCommand}" Content="Add identity…" AutomationProperties.Name="Add identity" />
+    </StackPanel>
+
+    <!-- The editor -->
+    <ContentControl Content="{Binding Editor}" IsVisible="{Binding IsEditing}">
+      <ContentControl.DataTemplates>
+        <DataTemplate DataType="vm:IdentityEditForm">
+          <StackPanel Spacing="8" AutomationProperties.Name="Identity editor">
+            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+              <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Label" />
+              <TextBox Grid.Column="1" Classes="inp" Text="{Binding Label}" PlaceholderText="hubot" AutomationProperties.Name="Identity label" />
+              <TextBlock Grid.Row="1" Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Author name" />
+              <TextBox Grid.Row="1" Grid.Column="1" Classes="inp" Text="{Binding AuthorName}" AutomationProperties.Name="Author name" />
+              <TextBlock Grid.Row="2" Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="Author email" />
+              <TextBox Grid.Row="2" Grid.Column="1" Classes="inp" Text="{Binding AuthorEmail}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Author email" />
+            </Grid>
+            <TextBlock Classes="section" Margin="0,4,0,0" Text="CONNECTIONS" />
+            <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" Text="For each service: the SSH host alias from ~/.ssh/config that picks this account's key, or the HTTPS user name its URLs or stored login use." />
+            <ItemsControl ItemsSource="{Binding Routes}" AutomationProperties.Name="Connections">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:IdentityRouteForm">
+                  <Grid ColumnDefinitions="140,*,*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                    <TextBox Classes="inp" Text="{Binding Service}" PlaceholderText="Service" ToolTip.Tip="{x:Static vm:IdentityEditForm.ServicesTip}" AutomationProperties.Name="Service" />
+                    <TextBox Grid.Column="1" Classes="inp" Text="{Binding SshHostAlias}" FontFamily="{StaticResource MonoFont}" PlaceholderText="SSH host alias" AutomationProperties.Name="SSH host alias" />
+                    <TextBox Grid.Column="2" Classes="inp" Text="{Binding HttpsUserName}" FontFamily="{StaticResource MonoFont}" PlaceholderText="or HTTPS user name" AutomationProperties.Name="HTTPS user name" />
+                    <Button Grid.Column="3" Classes="ibtn" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this connection" AutomationProperties.Name="Remove connection">
+                      <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="hbtn" HorizontalAlignment="Left" Command="{Binding AddRouteCommand}" Content="Add connection" AutomationProperties.Name="Add connection" />
+            <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Identity problem" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Classes="sbtn" Command="{Binding CancelCommand}" Content="Back" AutomationProperties.Name="Back to identities" />
+              <Button Classes="sbtn primary" Command="{Binding SaveCommand}" Content="Save identity" AutomationProperties.Name="Save identity" />
+            </StackPanel>
+          </StackPanel>
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+  </Panel>
+</UserControl>

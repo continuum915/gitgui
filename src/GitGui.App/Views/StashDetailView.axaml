@@ -1,0 +1,51 @@
+<UserControl
+    x:Class="GitGui.App.Views.StashDetailView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:v="using:GitGui.App.Views"
+    x:DataType="vm:StashDetailContent">
+  <!-- A stash chosen in the sidebar: its header with Apply and keep / Drop, then its files beside the shared diff, like a History commit. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="16,14" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" AutomationProperties.Name="Stash header">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="12,0,0,0">
+          <Button Classes="sbtn" Height="28" Content="Apply and keep" Command="{Binding Details.Actions.ApplyCommand}" CommandParameter="{Binding Details.Stash}" ToolTip.Tip="{Binding Details.Actions.ChangeHint, TargetNullValue='Restore these changes and keep the stash'}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Apply and keep" />
+          <Button Classes="sbtn" Height="28" Content="Drop…" Command="{Binding Details.Actions.DropCommand}" CommandParameter="{Binding Details.Stash}" ToolTip.Tip="{Binding Details.Actions.ChangeHint, TargetNullValue='Delete this stash'}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Drop stash" />
+        </StackPanel>
+        <StackPanel Spacing="8">
+          <SelectableTextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Details.Message}" />
+          <StackPanel Orientation="Horizontal" ToolTip.Tip="{Binding Details.Date}">
+            <Border Classes="wtpill" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding Details.IsBackup}" ToolTip.Tip="Made by GitGui (Discard or a hard reset) before throwing changes away"><TextBlock Text="backup" /></Border>
+            <TextBlock Classes="dim" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding Details.Branch, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <Run Text="{Binding Details.Branch}" /><Run Text="  ·  " />
+            </TextBlock>
+            <TextBlock Classes="dim" FontSize="12" VerticalAlignment="Center">
+              <Run Text="{Binding Details.Age}" /><Run Text="  ·  " /><Run FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource TextBrush}" Text="{Binding Details.Hash}" />
+            </TextBlock>
+          </StackPanel>
+          <TextBlock Classes="faint" TextWrapping="Wrap" Text="{Binding Details.Notice}" IsVisible="{Binding Details.Notice, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Stash notice" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="240,1,*">
+      <DockPanel Background="{DynamicResource Surface1Brush}">
+        <DockPanel DockPanel.Dock="Top" Classes="sec-h">
+          <TextBlock Classes="title" Text="FILES" /><TextBlock Classes="n" Text="{Binding Details.Files.Count}" /><Panel />
+        </DockPanel>
+        <ListBox Classes="rows" ItemsSource="{Binding Details.Files}" SelectedItem="{Binding Details.SelectedFile}" ItemTemplate="{StaticResource CommitFileRow}" AutomationProperties.Name="Files in the stash">
+          <ListBox.ContextMenu>
+            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <ContextMenu AutomationProperties.Name="File actions">
+              <MenuItem Header="File history" Command="{Binding Diff.FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" Command="{Binding Diff.FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+        </ListBox>
+      </DockPanel>
+      <Border Grid.Column="1" Background="{DynamicResource DividerBrush}" />
+      <v:DiffView Grid.Column="2" DataContext="{Binding Diff}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

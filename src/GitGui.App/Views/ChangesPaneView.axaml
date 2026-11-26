@@ -1,0 +1,133 @@
+<UserControl
+    x:Class="GitGui.App.Views.ChangesPaneView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:WorkspaceViewModel">
+  <UserControl.DataTemplates>
+    <!-- a file in the Conflicts, Staged or Changes list -->
+    <DataTemplate DataType="vm:ChangeEntryViewModel">
+      <DockPanel Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="6,0,0,0">
+          <TextBlock Text="◐" Foreground="{DynamicResource ModBrush}" VerticalAlignment="Center" IsVisible="{Binding IsPartial}" ToolTip.Tip="Partly staged: this file is in both lists" />
+          <Ellipse Width="6" Height="6" Fill="{DynamicResource ModBrush}" VerticalAlignment="Center" IsVisible="{Binding ConflictRow.IsUnsaved, FallbackValue=False}" ToolTip.Tip="{Binding ConflictRow.UnsavedTip, FallbackValue=''}" />
+          <TextBlock Classes="faint" FontFamily="{StaticResource MonoFont}" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding ConflictRow.HasProgress, FallbackValue=False}" Text="{Binding ConflictRow.Progress, FallbackValue=''}" ToolTip.Tip="Conflict regions settled in the editor" />
+          <StackPanel Classes="hov" Orientation="Horizontal" Spacing="2">
+            <Button Classes="ibtn" IsVisible="{Binding CanDiscard}" Command="{Binding DiscardCommand}" CommandParameter="{Binding}" ToolTip.Tip="Throw away your changes to this file (a backup is saved first)" AutomationProperties.Name="{Binding Path, StringFormat='Discard changes to {0}'}">
+              <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" />
+            </Button>
+            <Button Classes="ibtn" IsVisible="{Binding !IsConflict}" Command="{Binding Command}" CommandParameter="{Binding}" ToolTip.Tip="{Binding ActionLabel}" AutomationProperties.Name="{Binding ActionName}">
+              <Panel>
+                <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" IsVisible="{Binding IsWorkingSide}" />
+                <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Minus}" IsVisible="{Binding IsStagedSide}" />
+              </Panel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Left" Classes="st" Classes.M="{Binding IsModified}" Classes.A="{Binding IsAdded}" Classes.D="{Binding IsDeleted}" Classes.R="{Binding IsRenamed}" Classes.U="{Binding IsConflict}" Margin="0,0,7,0" Text="{Binding Badge}" />
+        <TextBlock DockPanel.Dock="Left" Classes="fname" Classes.D="{Binding IsDeleted}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+        <TextBlock Classes="faint" Margin="6,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Folder}" />
+      </DockPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <DockPanel>
+    <!-- commit composer -->
+    <Border DockPanel.Dock="Bottom" Padding="10" Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0">
+      <StackPanel Spacing="7">
+        <Panel>
+          <TextBox x:Name="SummaryBox" Classes="inp" Padding="8,5,48,5" Text="{Binding Commit.Summary}" PlaceholderText="Summary (required)" AutomationProperties.Name="Commit summary">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Ctrl+Enter" Command="{Binding Commit.CommitCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Classes="mono faint counter" Classes.long="{Binding Commit.IsSummaryLong}" Classes.over="{Binding Commit.IsSummaryTooLong}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" IsHitTestVisible="False" Text="{Binding Commit.SummaryCounter}" ToolTip.Tip="Keep the summary within 50 characters; Git tools cut it at 72" AutomationProperties.Name="Summary length" />
+        </Panel>
+        <TextBox x:Name="DescriptionBox" Classes="inp" Text="{Binding Commit.Body}" PlaceholderText="Description" AcceptsReturn="True" TextWrapping="Wrap" Height="62" VerticalContentAlignment="Top" AutomationProperties.Name="Commit description">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Ctrl+Enter" Command="{Binding Commit.CommitCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <TextBlock Classes="faint" FontSize="11" TextTrimming="CharacterEllipsis" IsVisible="{Binding Commit.Amend.IsAmending}" Text="{Binding Commit.Amend.Description}" ToolTip.Tip="{Binding Commit.Amend.Description}" AutomationProperties.Name="Amending" />
+        <DockPanel>
+          <CheckBox Classes="chk" Content="Amend" IsChecked="{Binding Commit.Amend.IsAmending}" IsEnabled="{Binding Commit.Amend.CanAmend}" ToolTip.Tip="{Binding Commit.Amend.Tooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Amend" />
+          <Button Classes="primary" HorizontalAlignment="Right" Margin="12,0,0,0" Command="{Binding Commit.CommitCommand}" ToolTip.Tip="{Binding Commit.CommitTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Commit">
+            <DockPanel>
+              <c:GlyphIcon DockPanel.Dock="Left" Margin="0,0,6,0" Data="{x:Static c:Icons.Check}" />
+              <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Commit.CommitLabel}" />
+            </DockPanel>
+          </Button>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <Panel>
+      <StackPanel IsVisible="{Binding Changes.IsClean}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" Margin="24" AutomationProperties.Name="No local changes">
+        <TextBlock Classes="dim" FontWeight="Medium" HorizontalAlignment="Center" Text="No local changes" />
+        <TextBlock Classes="faint" TextWrapping="Wrap" TextAlignment="Center" Text="Edit files in your repository and they will show up here." />
+      </StackPanel>
+
+      <Grid IsVisible="{Binding Changes.HasLists}" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
+        <!-- conflicts (merge or rebase stopped) -->
+        <DockPanel Classes="sec-h warn" IsVisible="{Binding Changes.HasConflicts}">
+          <c:GlyphIcon DockPanel.Dock="Left" Size="13" Classes="mod" Margin="0,0,6,0" VerticalAlignment="Center" Data="{x:Static c:Icons.Warning}" />
+          <TextBlock Classes="title" Text="CONFLICTS" /><TextBlock Classes="n" Text="{Binding Changes.ConflictCount}" /><Panel />
+        </DockPanel>
+        <ListBox Grid.Row="1" Classes="rows" MaxHeight="150" IsVisible="{Binding Changes.HasConflicts}" ItemsSource="{Binding Changes.Conflicts}" SelectedItem="{Binding Changes.SelectedWorking}" AutomationProperties.Name="Conflicted files">
+          <ListBox.ContextMenu>
+            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <ContextMenu AutomationProperties.Name="File actions">
+              <MenuItem Header="File history" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+        </ListBox>
+
+        <!-- staged -->
+        <DockPanel Grid.Row="3" Classes="sec-h">
+          <Button DockPanel.Dock="Right" Classes="ibtn" IsVisible="{Binding Changes.HasStaged}" Command="{Binding Changes.UnstageAllCommand}" ToolTip.Tip="Unstage all" AutomationProperties.Name="Unstage all">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Minus}" />
+          </Button>
+          <TextBlock Classes="title" Text="STAGED" /><TextBlock Classes="n" Text="{Binding Changes.StagedCount}" /><Panel />
+        </DockPanel>
+        <ListBox Grid.Row="4" Classes="rows" MaxHeight="240" IsVisible="{Binding Changes.HasStaged}" ItemsSource="{Binding Changes.Staged}" SelectedItem="{Binding Changes.SelectedStaged}" AutomationProperties.Name="Staged changes">
+          <ListBox.ContextMenu>
+            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <ContextMenu AutomationProperties.Name="File actions">
+              <MenuItem Header="File history" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+          <ListBox.KeyBindings>
+            <KeyBinding Gesture="Space" Command="{Binding Changes.SelectedStaged.Command}" CommandParameter="{Binding Changes.SelectedStaged}" />
+            <KeyBinding Gesture="Enter" Command="{Binding Changes.SelectedStaged.Command}" CommandParameter="{Binding Changes.SelectedStaged}" />
+          </ListBox.KeyBindings>
+        </ListBox>
+        <TextBlock Grid.Row="4" Classes="note-row" IsVisible="{Binding Changes.ShowsStagedNote}" Text="Stage files or hunks to commit them" />
+
+        <!-- unstaged -->
+        <DockPanel Grid.Row="5" Classes="sec-h" Margin="10,4,8,0">
+          <Button DockPanel.Dock="Right" Classes="ibtn" IsVisible="{Binding Changes.HasWorking}" Command="{Binding Changes.StageAllCommand}" ToolTip.Tip="Stage all" AutomationProperties.Name="Stage all">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" />
+          </Button>
+          <TextBlock Classes="title" Text="CHANGES" /><TextBlock Classes="n" Text="{Binding Changes.WorkingCount}" /><Panel />
+        </DockPanel>
+        <TextBlock Grid.Row="6" Classes="note-row" IsVisible="{Binding Changes.ShowsWorkingNote}" Text="Everything is staged" />
+        <ListBox Grid.Row="7" Classes="rows" VerticalAlignment="Top" IsVisible="{Binding Changes.HasWorking}" ItemsSource="{Binding Changes.Working}" SelectedItem="{Binding Changes.SelectedWorking}" AutomationProperties.Name="Unstaged changes">
+          <ListBox.ContextMenu>
+            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <ContextMenu AutomationProperties.Name="File actions">
+              <MenuItem Header="File history" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+          <ListBox.KeyBindings>
+            <KeyBinding Gesture="Space" Command="{Binding Changes.SelectedWorking.Command}" CommandParameter="{Binding Changes.SelectedWorking}" />
+            <KeyBinding Gesture="Enter" Command="{Binding Changes.SelectedWorking.Command}" CommandParameter="{Binding Changes.SelectedWorking}" />
+          </ListBox.KeyBindings>
+        </ListBox>
+      </Grid>
+    </Panel>
+  </DockPanel>
+</UserControl>

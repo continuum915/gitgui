@@ -1,0 +1,367 @@
+<UserControl
+    x:Class="GitGui.App.Views.ToolbarView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:ToolbarViewModel">
+  <!-- The branch popup hosts the branch controls. -->
+  <!-- Four groups, in ToolbarRows' order: place, sync, branch, app, then the three separators ToolbarRows places between
+       them. One row when the groups fit, else the actions (sync and branch) move to a second row. -->
+  <c:ToolbarRows x:Name="Rows">
+    <!-- Without Git nothing here can work; the window shows the "Git missing" state instead. -->
+    <StackPanel Orientation="Horizontal" Spacing="2" IsEnabled="{Binding !Repository.IsGitMissing}">
+      <Panel>
+        <Button x:Name="RepositoryButton" Classes="tbtn picker" Command="{Binding Picker.ToggleCommand}" ToolTip.Tip="{Binding Repository.RepositoryTip}" AutomationProperties.Name="Repository">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Border Width="8" Height="8" CornerRadius="2" Background="{DynamicResource Clone0Brush}" VerticalAlignment="Center" />
+            <TextBlock Classes="faint" FontSize="11" Text="Repository" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Repository.RepositoryName}" MaxWidth="170" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <c:GlyphIcon Data="{x:Static c:Icons.ChevronDown}" />
+          </StackPanel>
+        </Button>
+        <!-- Repository picker (design §2). Groups become clones and their worktrees once worktrees exist. -->
+        <Popup IsOpen="{Binding Picker.IsOpen, Mode=TwoWay}" PlacementTarget="{Binding #RepositoryButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" IsLightDismissEnabled="True">
+          <Border Classes="popup" Width="440" Padding="0,0,0,6" AutomationProperties.Name="Repository picker">
+            <Border.KeyBindings>
+              <KeyBinding Gesture="Escape" Command="{Binding Picker.CloseCommand}" />
+            </Border.KeyBindings>
+            <StackPanel>
+              <!-- header: the open clone, then all its worktrees -->
+              <DockPanel Margin="12,10,12,4">
+                <Border DockPanel.Dock="Left" Width="9" Height="9" CornerRadius="2" Margin="0,0,8,0" Background="{DynamicResource Clone0Brush}" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Left" FontWeight="SemiBold" Text="{Binding Picker.Worktrees.CloneName}" VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.Name="Menu clone name" />
+                <TextBlock Classes="faint" FontSize="11" Text="{Binding Picker.Worktrees.Count, StringFormat='{}{0} worktrees'}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </DockPanel>
+              <ItemsControl x:Name="WorktreeMenu" ItemsSource="{Binding Picker.Worktrees.Rows}" Margin="0,0,0,6" AutomationProperties.Name="Worktrees of this clone">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:WorktreeRow">
+                    <Button Classes="row" Classes.sel="{Binding IsOpen}" Command="{Binding #WorktreeMenu.((vm:ToolbarViewModel)DataContext).Picker.OpenWorktreeCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Menu worktree {0}'}">
+                      <DockPanel>
+                        <Panel DockPanel.Dock="Left" Width="14" Margin="8,0,8,0">
+                          <c:GlyphIcon Classes="small accent" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsOpen}" />
+                          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Worktree}" IsVisible="{Binding !IsOpen}" />
+                        </Panel>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" VerticalAlignment="Center" Margin="0,0,10,0" Classes.faint="{Binding IsMissing}" />
+                        <TextBlock DockPanel.Dock="Left" Classes="mono faint" FontSize="11" Text="{Binding BranchText}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock Classes="mono faint" FontSize="11" Text="{Binding Path}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      </DockPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="row" Margin="0,0,0,6" IsVisible="{Binding Repository.HasRepository}" Command="{Binding Picker.Lists.Groups.Edit.AddOpenCommand}" AutomationProperties.Name="Add this repository to a group">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" />
+                  <TextBlock Text="{Binding Picker.Lists.Groups.Edit.AddOpenLabel}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Border Height="1" Background="{DynamicResource DividerBrush}" />
+
+              <!-- repository groups, then recents, in one scrolling list -->
+              <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                  <ItemsControl x:Name="GroupList" ItemsSource="{Binding Picker.Lists.Groups.Sections}" IsVisible="{Binding Picker.Lists.Groups.HasGroups}" Margin="0,4,0,0" AutomationProperties.Name="Repository groups">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RepositoryGroupSection">
+                        <StackPanel>
+                          <Button Classes="row" Command="{Binding #GroupList.((vm:ToolbarViewModel)DataContext).Picker.Lists.Groups.ToggleCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding Name, StringFormat='Group {0}'}">
+                            <Button.ContextMenu>
+                              <ContextMenu AutomationProperties.Name="{Binding Name, StringFormat='Actions for group {0}'}">
+                                <MenuItem Header="Rename…" Command="{Binding #GroupList.((vm:ToolbarViewModel)DataContext).Picker.Lists.Groups.Edit.RenameCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Rename group" />
+                                <MenuItem Header="Delete group…" Command="{Binding #GroupList.((vm:ToolbarViewModel)DataContext).Picker.Lists.Groups.Edit.DeleteCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Delete group" />
+                              </ContextMenu>
+                            </Button.ContextMenu>
+                            <DockPanel>
+                              <StackPanel DockPanel.Dock="Right" Classes="hov" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                <Button Classes="ibtn" Command="{Binding #GroupList.((vm:ToolbarViewModel)DataContext).Picker.Lists.Groups.Edit.RenameCommand}" CommandParameter="{Binding}" ToolTip.Tip="Rename…" AutomationProperties.Name="{Binding Name, StringFormat='Rename group {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Edit}" /></Button>
+                                <Button Classes="ibtn" Command="{Binding #GroupList.((vm:ToolbarViewModel)DataContext).Picker.Lists.Groups.Edit.DeleteCommand}" CommandParameter="{Binding}" ToolTip.Tip="Delete group…" AutomationProperties.Name="{Binding Name, StringFormat='Delete group {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
+                              </StackPanel>
+                              <Panel DockPanel.Dock="Left" Width="14" Margin="0,0,6,0">
+                                <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronDown}" IsVisible="{Binding IsExpanded}" />
+                                <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronRight}" IsVisible="{Binding Collapsed}" />
+                              </Panel>
+                              <TextBlock DockPanel.Dock="Left" Classes="faint" FontSize="10.5" FontWeight="SemiBold" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Classes="faint" FontSize="10.5" Text="{Binding Count}" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name, StringFormat='Group {0} count'}" />
+                            </DockPanel>
+                          </Button>
+                          <ItemsControl ItemsSource="{Binding Members}" IsVisible="{Binding IsExpanded}" AutomationProperties.Name="{Binding Name, StringFormat='Repositories in {0}'}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:RepositoryGroupMemberRow">
+                                <Button Classes="row" Command="{Binding #GroupList.((vm:ToolbarViewModel)DataContext).Picker.Lists.Groups.OpenCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Grouped {0}'}">
+                                  <Button.ContextMenu>
+                                    <ContextMenu ItemsSource="{Binding Menu}" AutomationProperties.Name="{Binding Name, StringFormat='Group actions for {0}'}">
+                                    <ContextMenu.Styles>
+                                      <Style Selector="MenuItem" x:DataType="vm:RepositoryGroupMenuItem">
+                                        <Setter Property="Header" Value="{Binding Header}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                        <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+                                        <Setter Property="ItemsSource" Value="{Binding Items}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                      </Style>
+                                    </ContextMenu.Styles>
+                                    </ContextMenu>
+                                  </Button.ContextMenu>
+                                  <DockPanel>
+                                    <Panel DockPanel.Dock="Left" Width="14" Margin="0,0,8,0">
+                                      <c:GlyphIcon Classes="small accent" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsOpen}" />
+                                      <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Worktree}" IsVisible="{Binding ShowsFolderIcon}" />
+                                    </Panel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" VerticalAlignment="Center" Margin="0,0,8,0" Classes.faint="{Binding IsMissing}" />
+                                    <Border DockPanel.Dock="Left" Classes="wtpill" Margin="0,0,12,0" VerticalAlignment="Center" IsVisible="{Binding IsMissing}"><TextBlock Text="missing" /></Border>
+                                    <TextBlock Classes="mono faint" Text="{Binding Path}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                  </DockPanel>
+                                </Button>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Classes="faint" FontSize="10.5" FontWeight="SemiBold" Margin="12,9,12,4" Text="RECENT REPOSITORIES" />
+                  <TextBlock Classes="note-row" FontSize="11.5" Text="No other repositories opened yet." IsVisible="{Binding !Picker.Lists.HasRecents}" />
+                  <ItemsControl x:Name="RecentList" ItemsSource="{Binding Picker.Lists.Recents}" IsVisible="{Binding Picker.Lists.HasRecents}" AutomationProperties.Name="Recent repositories">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RecentRepositoryRow">
+                        <Button Classes="row" Command="{Binding #RecentList.((vm:ToolbarViewModel)DataContext).Picker.OpenRecentCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}" AutomationProperties.Name="{Binding Name}">
+                          <Button.ContextMenu>
+                            <ContextMenu ItemsSource="{Binding Menu}" AutomationProperties.Name="{Binding Name, StringFormat='Group actions for {0}'}">
+                                    <ContextMenu.Styles>
+                                      <Style Selector="MenuItem" x:DataType="vm:RepositoryGroupMenuItem">
+                                        <Setter Property="Header" Value="{Binding Header}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                        <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+                                        <Setter Property="ItemsSource" Value="{Binding Items}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                      </Style>
+                                    </ContextMenu.Styles>
+                            </ContextMenu>
+                          </Button.ContextMenu>
+                          <DockPanel>
+                            <c:GlyphIcon DockPanel.Dock="Left" Classes="small" Margin="0,0,8,0" Data="{x:Static c:Icons.Worktree}" />
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Classes="mono faint" Text="{Binding Path}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          </DockPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+
+              <Border Height="1" Margin="0,6" Background="{DynamicResource DividerBrush}" />
+              <!-- footer -->
+              <Button Classes="row" Command="{Binding Picker.ShowOpenDialogCommand}" AutomationProperties.Name="Open repository…">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" />
+                  <TextBlock Text="Open repository…" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="row" Command="{Binding Picker.Create.ShowCloneDialogCommand}" AutomationProperties.Name="Clone repository…">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Down}" />
+                  <TextBlock Text="Clone repository…" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="row" Command="{Binding Picker.Create.ShowNewDialogCommand}" AutomationProperties.Name="New repository…">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" />
+                  <TextBlock Text="New repository…" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="row" Command="{Binding Picker.Worktrees.Actions.Add.ShowCommand}" AutomationProperties.Name="Add worktree to this repository">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Worktree}" />
+                  <TextBlock Text="{Binding Picker.AddWorktreeLabel}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+        </Popup>
+      </Panel>
+
+      <Panel>
+        <Button x:Name="BranchButton" Classes="tbtn picker" Command="{Binding Branches.OpenCommand}" ToolTip.Tip="{Binding Repository.BranchTip}" AutomationProperties.Name="Branches">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <c:GlyphIcon Data="{x:Static c:Icons.Branch}" />
+            <TextBlock Classes="faint" FontSize="11" Text="Branch" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Repository.Branch}" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <c:GlyphIcon Data="{x:Static c:Icons.ChevronDown}" />
+          </StackPanel>
+        </Button>
+        <Popup x:Name="BranchPopup" IsOpen="{Binding Branches.IsOpen, Mode=TwoWay}" PlacementTarget="{Binding #BranchButton}" Placement="BottomEdgeAlignedLeft" IsLightDismissEnabled="True">
+          <!-- design §3: one box filters or names a new branch; ↑/↓ move, Enter activates, Esc closes (code-behind) -->
+          <Border Classes="popup" Width="310" Padding="0" MaxHeight="460">
+            <DockPanel>
+              <Border DockPanel.Dock="Top" Padding="8" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                <TextBox x:Name="BranchFilterBox" Classes="inp" Text="{Binding BranchFilter.Filter}" PlaceholderText="Filter, or type a new branch name" AutomationProperties.Name="Filter branches" />
+              </Border>
+              <StackPanel DockPanel.Dock="Bottom" Margin="10,4,10,8" Spacing="2">
+                <TextBlock Classes="warn" FontSize="11" TextWrapping="Wrap" Text="{Binding Branches.Note}" IsVisible="{Binding Branches.Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="dim" FontSize="11" TextWrapping="Wrap" Text="{Binding Branches.Message}" IsVisible="{Binding Branches.Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,4">
+                  <DockPanel Classes="sec-h" IsVisible="{Binding BranchFilter.HasLocal}"><TextBlock Classes="title" Text="LOCAL" /><Panel /></DockPanel>
+                  <ItemsControl ItemsSource="{Binding BranchFilter.Local}" AutomationProperties.Name="Local branches">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PickerBranchRow">
+                        <Button Classes="row" Classes.sel="{Binding IsHighlighted}" Classes.cur="{Binding IsCurrent}" Command="{Binding $parent[ItemsControl].((vm:ToolbarViewModel)DataContext).BranchFilter.ActivateCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Switch to {0}'}">
+                          <DockPanel>
+                            <Border DockPanel.Dock="Right" Classes="wtpill" Margin="6,0,0,0" IsVisible="{Binding IsHeldElsewhere}">
+                              <StackPanel Orientation="Horizontal" Spacing="3"><c:GlyphIcon Size="11" Data="{x:Static c:Icons.Worktree}" /><TextBlock MaxWidth="110" TextTrimming="CharacterEllipsis" Text="{Binding WorktreeName, StringFormat='open {0}'}" /></StackPanel>
+                            </Border>
+                            <Panel Width="14" Margin="0,0,7,0">
+                              <c:GlyphIcon Classes="small lead" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsCurrent}" />
+                              <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Branch}" IsVisible="{Binding !IsCurrent}" />
+                            </Panel>
+                            <TextBlock Classes="name" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                          </DockPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+
+
+                  <DockPanel Classes="sec-h" Margin="10,4,8,0" IsVisible="{Binding BranchFilter.HasRemote}"><TextBlock Classes="title" Text="REMOTE" /><Panel /></DockPanel>
+                  <ItemsControl ItemsSource="{Binding BranchFilter.Remote}" AutomationProperties.Name="Remote branches">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PickerBranchRow">
+                        <Button Classes="row" Classes.sel="{Binding IsHighlighted}" Command="{Binding $parent[ItemsControl].((vm:ToolbarViewModel)DataContext).BranchFilter.ActivateCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Check out {0}'}">
+                          <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="8,0,0,0" MaxWidth="170" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Hint}" />
+                            <StackPanel Orientation="Horizontal" Spacing="7"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Remote}" /><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" /></StackPanel>
+                          </DockPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Classes="row" Classes.sel="{Binding BranchFilter.IsCreateHighlighted}" IsVisible="{Binding BranchFilter.HasCreate}" Command="{Binding BranchFilter.ActivateCommand}" ToolTip.Tip="Create the branch at the current commit and switch to it. Your uncommitted changes come along." AutomationProperties.Name="Create branch">
+                    <DockPanel>
+                      <c:GlyphIcon DockPanel.Dock="Left" Classes="small accent" Margin="0,0,7,0" Data="{x:Static c:Icons.Plus}" />
+                      <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding BranchFilter.CreateLabel}" ToolTip.Tip="{Binding BranchFilter.CreateLabel}" />
+                    </DockPanel>
+                  </Button>
+
+                  <TextBlock Classes="note-row" TextWrapping="Wrap" IsVisible="{Binding BranchFilter.ShowsNameHint}" Text="Branch names can use letters, digits, - _ . and /" AutomationProperties.Name="Branch name hint" />
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Popup>
+      </Panel>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="2" IsEnabled="{Binding !Repository.IsGitMissing}">
+      <Button Classes="tbtn" Command="{Binding Remote.FetchCommand}" ToolTip.Tip="{Binding Remote.FetchTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Fetch">
+        <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Data="{x:Static c:Icons.Fetch}" /><TextBlock Text="Fetch" /></StackPanel>
+      </Button>
+      <Button Classes="tbtn" Command="{Binding Remote.PullCommand}" ToolTip.Tip="{Binding Remote.PullTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Pull">
+        <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Data="{x:Static c:Icons.Down}" /><TextBlock Text="{Binding Remote.PullLabel}" /></StackPanel>
+      </Button>
+      <Button Classes="tbtn" Command="{Binding Remote.PushCommand}" ToolTip.Tip="{Binding Remote.PushTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Push">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <c:GlyphIcon Data="{x:Static c:Icons.Up}" /><TextBlock Text="{Binding Remote.PushLabel}" />
+          <Border Classes="count" VerticalAlignment="Center" IsVisible="{Binding Remote.HasPushBadge}" AutomationProperties.Name="Commits to push"><TextBlock Text="{Binding Remote.PushBadge}" /></Border>
+        </StackPanel>
+      </Button>
+      <!-- Force push lives behind this menu, never as a button of its own. -->
+      <Button Classes="tbtn icon" Width="16" MinWidth="16" Padding="0" Margin="-4,0,0,0" ToolTip.Tip="More push options" AutomationProperties.Name="More push options">
+        <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronDown}" />
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedLeft">
+            <MenuItem Header="{Binding Remote.ForcePush.Label}" Command="{Binding Remote.ForcePush.ShowCommand}" ToolTip.Tip="{Binding Remote.ForcePush.Hint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Force push…" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+
+      <Border Classes="tsep" />
+      <!-- The stash commands live with the sidebar's STASHES list, which reloads after a save. -->
+      <Button Classes="tbtn" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Sidebar.Lists.Stashes.Actions.SaveCommand}" ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Sidebar.Lists.Stashes.Actions.SaveTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Stash">
+        <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Data="{x:Static c:Icons.Stash}" /><TextBlock Text="Stash" /></StackPanel>
+      </Button>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="2">
+      <Button Classes="tbtn" Command="{Binding Branches.Actions.Merge.ShowCommand}" ToolTip.Tip="{Binding Branches.Actions.Merge.Tooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Merge">
+        <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Data="{x:Static c:Icons.Merge}" /><TextBlock Text="Merge" /></StackPanel>
+      </Button>
+      <Button Classes="tbtn" Command="{Binding Branches.Actions.Rebase.ShowCommand}" ToolTip.Tip="{Binding Branches.Actions.Rebase.Tooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Rebase">
+        <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Data="{x:Static c:Icons.Rebase}" /><TextBlock Text="Rebase" /></StackPanel>
+      </Button>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="2">
+      <Button Classes="tbtn icon" Command="{Binding Repository.RefreshCommand}" ToolTip.Tip="Refresh (F5)" AutomationProperties.Name="Refresh">
+        <c:GlyphIcon Data="{x:Static c:Icons.Refresh}" />
+      </Button>
+      <Panel>
+        <Button x:Name="SettingsButton" Classes="tbtn icon" Click="SettingsButton_OnClick" ToolTip.Tip="Settings" AutomationProperties.Name="Settings">
+          <c:GlyphIcon Data="{x:Static c:Icons.Settings}" />
+        </Button>
+        <Popup x:Name="SettingsPopup" PlacementTarget="{Binding #SettingsButton}" Placement="BottomEdgeAlignedRight" IsLightDismissEnabled="True">
+          <Border Classes="popup" Width="220">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="faint" FontSize="10.5" FontWeight="SemiBold" Text="THEME" />
+              <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Theme.Choices}" SelectedItem="{Binding Theme.Preference}" AutomationProperties.Name="Theme" />
+              <TextBlock Classes="faint" FontSize="10.5" FontWeight="SemiBold" Margin="0,6,0,0" Text="IDENTITIES" />
+              <Button Classes="sbtn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding Identities.OpenCommand}" Click="SettingsItem_OnClick" ToolTip.Tip="Who you commit and push as" AutomationProperties.Name="Identities…" Content="Identities…" />
+            </StackPanel>
+          </Border>
+        </Popup>
+      </Panel>
+      <Panel>
+        <Button x:Name="PaletteButton" Classes="tbtn picker" Width="188" Margin="6,0,0,0" Height="26" HorizontalContentAlignment="Stretch" Command="{Binding Palette.OpenCommand}" ToolTip.Tip="Go to a file, branch or command (Ctrl+K)" AutomationProperties.Name="Command palette">
+          <DockPanel>
+            <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="3" Padding="4,0">
+              <TextBlock Classes="mono faint" FontSize="10.5" Text="Ctrl K" />
+            </Border>
+            <c:GlyphIcon DockPanel.Dock="Left" Margin="0,0,7,0" Data="{x:Static c:Icons.Search}" />
+            <TextBlock Classes="faint" Text="Go to file, branch, command…" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
+          </DockPanel>
+        </Button>
+        <!-- Command palette (phase 3): one filter over commands (and later branches, files, recents); keys in code-behind -->
+        <Popup x:Name="PalettePopup" IsOpen="{Binding Palette.IsOpen, Mode=TwoWay}" PlacementTarget="{Binding #PaletteButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="4" IsLightDismissEnabled="True">
+          <Border Classes="popup" Width="520" Padding="0" MaxHeight="480">
+            <DockPanel>
+              <Border DockPanel.Dock="Top" Padding="8" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                <TextBox x:Name="PaletteFilterBox" Classes="inp" Text="{Binding Palette.Filter}" PlaceholderText="Type a command, branch or file" AutomationProperties.Name="Search commands" />
+              </Border>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,4">
+                  <ItemsControl x:Name="PaletteList" ItemsSource="{Binding Palette.Entries}" AutomationProperties.Name="Palette results">
+                    <ItemsControl.DataTemplates>
+                      <DataTemplate DataType="vm:PaletteHeader">
+                        <DockPanel Classes="sec-h"><TextBlock Classes="title" Text="{Binding Caption}" /><Panel /></DockPanel>
+                      </DataTemplate>
+                      <DataTemplate DataType="vm:PaletteRow">
+                        <Button Classes="row" Classes.sel="{Binding IsHighlighted}" IsEnabled="{Binding IsEnabled}" Command="{Binding #PaletteList.((vm:ToolbarViewModel)DataContext).Palette.RunCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{Binding Label, StringFormat='Palette: {0}'}">
+                          <DockPanel>
+                            <Border DockPanel.Dock="Right" Margin="8,0,0,0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding Item.Shortcut, Converter={x:Static ObjectConverters.IsNotNull}}">
+                              <TextBlock Classes="mono faint" FontSize="10.5" Text="{Binding Item.Shortcut}" />
+                            </Border>
+                            <TextBlock DockPanel.Dock="Left" Classes="mono dim" Width="16" FontSize="11" VerticalAlignment="Center" Text="{Binding Item.Marker}" IsVisible="{Binding Item.Marker, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <c:MatchText DockPanel.Dock="Left" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Label="{Binding Label}" Ranges="{Binding Ranges}" />
+                            <TextBlock Classes="mono faint" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Text="{Binding Item.Detail}" />
+                          </DockPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                  </ItemsControl>
+                  <TextBlock Classes="note-row" TextWrapping="Wrap" IsVisible="{Binding Palette.HasNoMatches}" Text="{Binding Palette.NoMatchesText}" AutomationProperties.Name="No palette matches" />
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Popup>
+      </Panel>
+    </StackPanel>
+
+    <Border Classes="tsep" />
+    <Border Classes="tsep" />
+    <Border Classes="tsep" />
+  </c:ToolbarRows>
+</UserControl>

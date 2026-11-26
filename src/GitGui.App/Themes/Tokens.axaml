@@ -1,0 +1,92 @@
+<!--
+  Design tokens from the layout studies mockup (round 3). Each key maps to a CSS variable in the mockup (names without the leading dashes):
+  Surface0 = s0 (diff/editor), Surface1 = s1 (panes, toolbars), Surface2 = s2 (inputs, menus, dialogs), etc.
+  Dark is the primary theme; Light mirrors the mockup's light tokens.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="PageBrush" Color="#0C0F11" />
+      <SolidColorBrush x:Key="Surface0Brush" Color="#14181B" />
+      <SolidColorBrush x:Key="Surface1Brush" Color="#191E22" />
+      <SolidColorBrush x:Key="Surface2Brush" Color="#20262B" />
+      <SolidColorBrush x:Key="DividerBrush" Color="#2A3238" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#12A0BEC8" />
+      <SolidColorBrush x:Key="SelectionBrush" Color="#294FB3A9" />
+      <SolidColorBrush x:Key="TextBrush" Color="#D3DBE0" />
+      <SolidColorBrush x:Key="Text2Brush" Color="#8B98A0" />
+      <SolidColorBrush x:Key="Text3Brush" Color="#5C6970" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#4FB3A9" />
+      <SolidColorBrush x:Key="AccentFgBrush" Color="#062320" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#244FB3A9" />
+      <SolidColorBrush x:Key="AddBrush" Color="#5CBF7C" />
+      <SolidColorBrush x:Key="AddBgBrush" Color="#1C5CBF7C" />
+      <SolidColorBrush x:Key="DelBrush" Color="#E57373" />
+      <SolidColorBrush x:Key="DelBgBrush" Color="#1CE57373" />
+      <SolidColorBrush x:Key="ModBrush" Color="#D9AD52" />
+      <SolidColorBrush x:Key="ModSoftBrush" Color="#21D9AD52" />
+      <SolidColorBrush x:Key="ModLineBrush" Color="#73D9AD52" />
+      <SolidColorBrush x:Key="RenBrush" Color="#78A6E6" />
+      <SolidColorBrush x:Key="HunkBgBrush" Color="#1478A6E6" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#7304080A" />
+      <!-- Syntax colouring (design §5); comments use Text3 italic -->
+      <SolidColorBrush x:Key="SynKeywordBrush" Color="#C792EA" />
+      <SolidColorBrush x:Key="SynTypeBrush" Color="#7FC8D6" />
+      <SolidColorBrush x:Key="SynStringBrush" Color="#C3D88C" />
+      <!-- Danger buttons: DelBrush background with white text (design §7) -->
+      <SolidColorBrush x:Key="DangerFgBrush" Color="#FFFFFF" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="PageBrush" Color="#E4E9EC" />
+      <SolidColorBrush x:Key="Surface0Brush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Surface1Brush" Color="#F3F5F6" />
+      <SolidColorBrush x:Key="Surface2Brush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="DividerBrush" Color="#D4DBDF" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#0D1E3C46" />
+      <SolidColorBrush x:Key="SelectionBrush" Color="#211F8A80" />
+      <SolidColorBrush x:Key="TextBrush" Color="#1A2226" />
+      <SolidColorBrush x:Key="Text2Brush" Color="#55636B" />
+      <SolidColorBrush x:Key="Text3Brush" Color="#8A979E" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#1D877D" />
+      <SolidColorBrush x:Key="AccentFgBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#1C1D877D" />
+      <SolidColorBrush x:Key="AddBrush" Color="#2A8648" />
+      <SolidColorBrush x:Key="AddBgBrush" Color="#1A2A8648" />
+      <SolidColorBrush x:Key="DelBrush" Color="#C2403C" />
+      <SolidColorBrush x:Key="DelBgBrush" Color="#17C2403C" />
+      <SolidColorBrush x:Key="ModBrush" Color="#9C6F0D" />
+      <SolidColorBrush x:Key="ModSoftBrush" Color="#1F9C6F0D" />
+      <SolidColorBrush x:Key="ModLineBrush" Color="#669C6F0D" />
+      <SolidColorBrush x:Key="RenBrush" Color="#3567B5" />
+      <SolidColorBrush x:Key="HunkBgBrush" Color="#123567B5" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#2E14232D" />
+      <SolidColorBrush x:Key="SynKeywordBrush" Color="#8A3FB8" />
+      <SolidColorBrush x:Key="SynTypeBrush" Color="#1B7B8C" />
+      <SolidColorBrush x:Key="SynStringBrush" Color="#5B7D12" />
+      <SolidColorBrush x:Key="DangerFgBrush" Color="#FFFFFF" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Per-clone colours (design §2): distinct from the accent so a clone stripe never reads as selection.
+       Clone 0 is the primary clone; see Controls/ClonePalette.cs for assignment. -->
+  <SolidColorBrush x:Key="Clone0Brush" Color="#A98BE8" />
+  <SolidColorBrush x:Key="Clone1Brush" Color="#E0895A" />
+  <SolidColorBrush x:Key="Clone2Brush" Color="#4FA9D6" />
+  <SolidColorBrush x:Key="Clone3Brush" Color="#D4B44A" />
+  <SolidColorBrush x:Key="Clone4Brush" Color="#D46F9C" />
+  <SolidColorBrush x:Key="Clone5Brush" Color="#7FB86A" />
+
+  <FontFamily x:Key="UiFont">fonts:Inter#Inter, Segoe UI Variable Text, Segoe UI, $Default</FontFamily>
+  <FontFamily x:Key="MonoFont">JetBrains Mono, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+
+  <!-- Density (mockup "Type and density" panel) -->
+  <x:Double x:Key="UiFontSize">12.5</x:Double>
+  <x:Double x:Key="MonoFontSize">12</x:Double>
+  <x:Double x:Key="LabelFontSize">10.5</x:Double>
+  <x:Double x:Key="ListRowHeight">24</x:Double>
+  <x:Double x:Key="HistoryRowHeight">26</x:Double>
+  <x:Double x:Key="DiffLineHeight">20</x:Double>
+  <x:Double x:Key="ToolbarHeight">40</x:Double>
+  <x:Double x:Key="StatusBarHeight">24</x:Double>
+</ResourceDictionary>

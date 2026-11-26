@@ -1,0 +1,30 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore GitGui.sln
+      - name: Build app
+        run: dotnet build src/GitGui.App/GitGui.App.csproj --no-restore -m:1 -p:UseSharedCompilation=false
+      - name: Test behavior, architecture and UI
+        run: dotnet test GitGui.sln --no-restore -m:1 -p:UseSharedCompilation=false
+      - name: Upload UI snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-snapshots
+          path: artifacts/ui-snapshots/
+          if-no-files-found: ignore

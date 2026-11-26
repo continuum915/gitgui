@@ -1,0 +1,20 @@
+<Application
+    x:Class="GitGui.App.App"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedThemeVariant="Default">
+  <!-- Default follows the OS until the saved System / Dark / Light preference loads (ThemeViewModel). -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://GitGui.App/Themes/Tokens.axaml" />
+        <ResourceInclude Source="avares://GitGui.App/Themes/WindowDecorations.axaml" />
+        <ResourceInclude Source="avares://GitGui.App/Themes/Templates.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://GitGui.App/Themes/Controls.axaml" />
+  </Application.Styles>
+</Application>

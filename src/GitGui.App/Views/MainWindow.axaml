@@ -1,0 +1,204 @@
+<Window
+    x:Class="GitGui.App.Views.MainWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:v="using:GitGui.App.Views"
+    xmlns:c="using:GitGui.App.Controls"
+    xmlns:chrome="using:Avalonia.Controls.Chrome"
+    x:DataType="vm:MainWindowViewModel"
+    Title="{Binding Toolbar.Repository.WindowTitle}"
+    Icon="avares://GitGui.App/Assets/gitgui.ico"
+    ExtendClientAreaToDecorationsHint="True"
+    ExtendClientAreaTitleBarHeightHint="34"
+    WindowDecorationsTheme="{StaticResource AppWindowDecorations}"
+    Width="1280"
+    Height="760"
+    MinWidth="900"
+    MinHeight="520">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="F5" Command="{Binding Shortcuts.Refresh}" />
+    <KeyBinding Gesture="Ctrl+B" Command="{Binding Shortcuts.ToggleSidebar}" />
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding Shortcuts.ShowChanges}" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding Shortcuts.ShowHistory}" />
+    <KeyBinding Gesture="Ctrl+D3" Command="{Binding Shortcuts.ShowCompare}" />
+    <KeyBinding Gesture="Ctrl+D4" Command="{Binding Shortcuts.ShowFile}" />
+    <KeyBinding Gesture="Alt+B" Command="{Binding Shortcuts.ToggleBlame}" />
+    <KeyBinding Gesture="Ctrl+K" Command="{Binding Shortcuts.OpenPalette}" />
+    <KeyBinding Gesture="F8" Command="{Binding Shortcuts.NextConflict}" />
+    <KeyBinding Gesture="Shift+F8" Command="{Binding Shortcuts.PreviousConflict}" />
+    <KeyBinding Gesture="Escape" Command="{Binding Shortcuts.Escape}" />
+  </Window.KeyBindings>
+
+  <Window.DataTemplates>
+    <!-- Main pane content by item type: the merge-tool seam. -->
+    <DataTemplate DataType="vm:DiffViewModel"><v:DiffView /></DataTemplate>
+    <DataTemplate DataType="vm:ConflictedFileViewModel"><v:ConflictView /></DataTemplate>
+    <DataTemplate DataType="vm:ConflictEditorViewModel"><v:ConflictEditorView /></DataTemplate>
+    <DataTemplate DataType="vm:CommitDetailContent"><v:CommitDetailView /></DataTemplate>
+    <DataTemplate DataType="vm:StashDetailContent"><v:StashDetailView /></DataTemplate>
+    <DataTemplate DataType="vm:FileHistoryContent"><v:FileHistoryView /></DataTemplate>
+    <DataTemplate DataType="vm:MainPaneMessage">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" AutomationProperties.Name="{Binding Title}">
+        <TextBlock Classes="dim" FontWeight="Medium" HorizontalAlignment="Center" Text="{Binding Title}" />
+        <TextBlock Classes="faint" HorizontalAlignment="Center" Text="{Binding Subtitle}" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:DialogViewModel"><v:DialogView /></DataTemplate>
+  </Window.DataTemplates>
+
+  <Panel>
+    <DockPanel>
+      <!-- design §18: a 34 px title bar drawn by the app; the OS keeps the caption buttons, resize borders and snap layouts.
+           The TitleBar role makes the strip a native drag area (move, double-click to maximize, snap). -->
+      <Border x:Name="TitleBar" DockPanel.Dock="Top" Height="34" Background="{DynamicResource PageBrush}" chrome:WindowDecorationProperties.ElementRole="TitleBar" AutomationProperties.Name="Title bar">
+        <StackPanel x:Name="TitleContent" Orientation="Horizontal" Spacing="8" Margin="10,0,146,0" VerticalAlignment="Center">
+          <!-- The app icon's small variant (tools/icon/make-icon.cs, 24 px and below) as vectors, so it stays sharp at any scale.
+               Keep the two in step. -->
+          <Viewbox Width="16" Height="16" VerticalAlignment="Center" AutomationProperties.Name="App icon">
+            <Canvas Width="64" Height="64">
+              <Rectangle Canvas.Left="0.5" Canvas.Top="0.5" Width="63" Height="63" RadiusX="12" RadiusY="12">
+                <Rectangle.Fill>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#173B37" />
+                    <GradientStop Offset="1" Color="#0C2220" />
+                  </LinearGradientBrush>
+                </Rectangle.Fill>
+              </Rectangle>
+              <Path Data="M44.02,19.98 A17,17 0 1 0 49,32 L34,32" Stroke="#4FB3A9" StrokeThickness="8" StrokeLineCap="Round" StrokeJoin="Round" />
+              <Ellipse Canvas.Left="25" Canvas.Top="25" Width="14" Height="14" Fill="#8FE0D6" />
+            </Canvas>
+          </Viewbox>
+          <Border Width="8" Height="8" CornerRadius="2" Background="{DynamicResource Clone0Brush}" VerticalAlignment="Center" IsVisible="{Binding Toolbar.Repository.HasRepository}" />
+          <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Toolbar.Repository.TitleName}" AutomationProperties.Name="Window title" />
+          <TextBlock FontSize="12" VerticalAlignment="Center" IsVisible="{Binding Toolbar.Repository.HasRepository}" AutomationProperties.Name="Title branch">
+            <Run Foreground="{DynamicResource Text3Brush}" Text="·  " /><Run FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource Text2Brush}" Text="{Binding Toolbar.Repository.Branch}" />
+          </TextBlock>
+        </StackPanel>
+      </Border>
+
+      <!-- toolbar -->
+      <!-- One row is ToolbarHeight; a narrow window puts the actions on a second row and the strip grows (ToolbarRows). -->
+      <Border DockPanel.Dock="Top" MinHeight="{StaticResource ToolbarHeight}" Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="8,0">
+        <Panel>
+          <!-- Stays with the first row when the toolbar has two; the toolbar keeps room for it on row 1 only, so a second
+               row starts under it at the strip's left edge. -->
+          <Panel x:Name="SidebarToggleStrip" HorizontalAlignment="Left" VerticalAlignment="Top" Height="{x:Static c:ToolbarRows.RowHeight}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <ToggleButton Classes="tbtn icon" IsChecked="{Binding Sidebar.IsVisible, Mode=OneWay}" Command="{Binding Sidebar.ToggleCommand}" ToolTip.Tip="Toggle sidebar (Ctrl+B)" AutomationProperties.Name="Toggle sidebar">
+                <c:GlyphIcon Data="{x:Static c:Icons.Sidebar}" />
+              </ToggleButton>
+              <Border Classes="tsep" />
+            </StackPanel>
+          </Panel>
+          <v:ToolbarView DataContext="{Binding Toolbar}" c:ToolbarRows.FirstRowInset="{Binding #SidebarToggleStrip.Bounds.Width}" />
+        </Panel>
+      </Border>
+
+      <!-- merge / rebase / cherry-pick / revert in progress -->
+      <Border DockPanel.Dock="Top" Classes="mbar" DataContext="{Binding Workspace.Changes.Operation}" IsVisible="{Binding IsVisible}" AutomationProperties.Name="Operation bar">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="sbtn primary" Height="26" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsMerge}" Command="{Binding CommitMergeCommand}" ToolTip.Tip="{Binding CommitMergeTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Commit merge">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Check}" /><TextBlock Text="Commit merge" /></StackPanel>
+          </Button>
+          <!-- rebase / cherry-pick / revert: Continue keeps each commit's message, Skip asks first -->
+          <Button DockPanel.Dock="Right" Classes="sbtn primary" Height="26" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Steps.IsVisible}" Command="{Binding Steps.ContinueCommand}" ToolTip.Tip="{Binding Steps.ContinueTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Continue">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Check}" /><TextBlock Text="Continue" /></StackPanel>
+          </Button>
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Steps.IsVisible}" Command="{Binding Steps.SkipCommand}" ToolTip.Tip="{Binding Steps.SkipTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Skip…" Content="Skip…" />
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" VerticalAlignment="Center" Command="{Binding AbortCommand}" AutomationProperties.Name="{Binding AbortLabel}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" /><TextBlock Text="{Binding AbortLabel}" /></StackPanel>
+          </Button>
+          <TextBlock DockPanel.Dock="Right" Classes="dim" FontSize="12" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Hint}" AutomationProperties.Name="Operation hint" />
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Panel VerticalAlignment="Center">
+              <c:GlyphIcon Classes="mod" Data="{x:Static c:Icons.Merge}" IsVisible="{Binding IsMerge}" />
+              <c:GlyphIcon Classes="mod" Data="{x:Static c:Icons.Rebase}" IsVisible="{Binding IsRebase}" />
+              <c:GlyphIcon Classes="mod" Data="{x:Static c:Icons.Commit}" IsVisible="{Binding IsPick}" />
+            </Panel>
+            <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}" AutomationProperties.Name="Operation title" />
+            <TextBlock Classes="mono" FontSize="11.5" Foreground="{DynamicResource ModBrush}" VerticalAlignment="Center" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" AutomationProperties.Name="Operation detail" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <v:StatusBarView DockPanel.Dock="Bottom" DataContext="{Binding StatusBar}" />
+
+      <!-- panes: sidebar | list | content -->
+      <Grid x:Name="Panes" ColumnDefinitions="230,1,330,1,*">
+        <v:SidebarView Grid.Column="0" DataContext="{Binding Sidebar}" IsVisible="{Binding IsVisible}" />
+        <GridSplitter Grid.Column="1" Classes="pane" ResizeDirection="Columns" IsVisible="{Binding Sidebar.IsVisible}" AutomationProperties.Name="Resize sidebar" />
+
+        <DockPanel Grid.Column="2" Background="{DynamicResource Surface1Brush}">
+          <Border DockPanel.Dock="Top" Height="32" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="6,0">
+            <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="hbtn" VerticalAlignment="Center" IsVisible="{Binding Workspace.IsHistory}" Command="{Binding Toolbar.Branches.Actions.EditCommits.ShowCommand}" ToolTip.Tip="{Binding Toolbar.Branches.Actions.EditCommits.Tooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Edit branch commits" Content="Edit branch commits…" />
+            <!-- tabs; the File tab takes what is left and trims its name, so its close button stays in view -->
+            <DockPanel>
+              <Button DockPanel.Dock="Left" Margin="0,0,2,0" Classes="tab" Classes.on="{Binding Workspace.IsChanges}" Command="{Binding Workspace.ShowChangesCommand}" ToolTip.Tip="Changes (Ctrl+1)" AutomationProperties.Name="Show changes">
+                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Changes" /><TextBlock Classes="n" Margin="0" Text="{Binding Workspace.ChangeCountText}" /></StackPanel>
+              </Button>
+              <Button DockPanel.Dock="Left" Margin="0,0,2,0" Classes="tab" Classes.on="{Binding Workspace.IsHistory}" Command="{Binding Workspace.ShowHistoryCommand}" ToolTip.Tip="History (Ctrl+2)" AutomationProperties.Name="Show history" Content="History" />
+              <Button DockPanel.Dock="Left" Margin="0,0,2,0" Classes="tab" Classes.on="{Binding Workspace.IsCompare}" Command="{Binding Workspace.ShowCompareCommand}" ToolTip.Tip="Compare (Ctrl+3)" AutomationProperties.Name="Show compare" Content="Compare" />
+              <!-- the closable File tab, while a file's history is open -->
+              <DockPanel HorizontalAlignment="Left" IsVisible="{Binding Workspace.FileHistory.IsOpen}">
+                <Button DockPanel.Dock="Right" Classes="ibtn" VerticalAlignment="Center" Command="{Binding Workspace.File.CloseCommand}" ToolTip.Tip="Close file history" AutomationProperties.Name="Close file history">
+                  <c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.Plus}" RenderTransform="rotate(45deg)" />
+                </Button>
+                <Button Classes="tab" Classes.on="{Binding Workspace.IsFile}" Padding="10,0,4,0" Command="{Binding Workspace.File.ShowCommand}" ToolTip.Tip="{Binding Workspace.FileHistory.Request.Path, StringFormat='File history of {0} (Ctrl+4)', FallbackValue=''}" AutomationProperties.Name="Show file history">
+                  <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Workspace.FileHistory.Header.Tab}" />
+                </Button>
+              </DockPanel>
+            </DockPanel>
+            </DockPanel>
+          </Border>
+          <Panel>
+            <v:ChangesPaneView DataContext="{Binding Workspace}" IsVisible="{Binding IsChanges}" />
+            <v:HistoryPaneView DataContext="{Binding Workspace.History}" IsVisible="{Binding IsActive}" />
+            <v:ComparePaneView DataContext="{Binding Workspace.Compare}" IsVisible="{Binding IsActive}" />
+            <v:FileHistoryPaneView DataContext="{Binding Workspace.FileHistory}" IsVisible="{Binding IsActive}" />
+          </Panel>
+        </DockPanel>
+        <GridSplitter Grid.Column="3" Classes="pane" ResizeDirection="Columns" AutomationProperties.Name="Resize list" />
+
+        <ContentControl Grid.Column="4" Background="{DynamicResource Surface0Brush}" Content="{Binding Workspace.MainContent}" AutomationProperties.Name="Main pane" />
+
+        <!-- empty states cover the panes: no repository open yet, or no usable Git -->
+        <Border Grid.ColumnSpan="5" Background="{DynamicResource Surface0Brush}" IsVisible="{Binding Toolbar.Repository.ShowsWelcome}" AutomationProperties.Name="No repository open">
+          <StackPanel MaxWidth="440" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <c:GlyphIcon Size="30" HorizontalAlignment="Center" Data="{x:Static c:Icons.Worktree}" />
+            <TextBlock FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Text="No repository open" />
+            <TextBlock Classes="dim" TextWrapping="Wrap" TextAlignment="Center" Text="Open any folder inside a Git repository to see its changes, history and branches. Recent repositories and groups are in the Repository menu." />
+            <Border Classes="callout" IsVisible="{Binding Toolbar.Repository.GitMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock TextWrapping="Wrap" Text="{Binding Toolbar.Repository.GitMessage}" />
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4,0,0">
+              <Button Classes="primary" Command="{Binding Toolbar.Picker.ShowOpenDialogCommand}" Content="Open repository…" AutomationProperties.Name="Open a repository" />
+              <Button Classes="sbtn" Height="28" Command="{Binding Toolbar.Picker.Create.ShowCloneDialogCommand}" Content="Clone repository…" AutomationProperties.Name="Clone a repository" />
+              <Button Classes="sbtn" Height="28" Command="{Binding Toolbar.Picker.Create.ShowNewDialogCommand}" Content="New repository…" AutomationProperties.Name="Create a new repository" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Grid.ColumnSpan="5" Background="{DynamicResource Surface0Brush}" IsVisible="{Binding Toolbar.Repository.IsGitMissing}" AutomationProperties.Name="Git missing">
+          <StackPanel MaxWidth="520" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <c:GlyphIcon Classes="mod" Size="30" HorizontalAlignment="Center" Data="{x:Static c:Icons.Warning}" />
+            <TextBlock FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Git is not available" />
+            <TextBlock Classes="dim" TextWrapping="Wrap" TextAlignment="Center" Text="{Binding Toolbar.Repository.GitMessage}" />
+            <Border Classes="callout info" IsVisible="{Binding Toolbar.Repository.GitDetails, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <SelectableTextBlock FontFamily="{StaticResource MonoFont}" FontSize="11" TextWrapping="Wrap" Text="{Binding Toolbar.Repository.GitDetails}" AutomationProperties.Name="Git details" />
+            </Border>
+            <Button Classes="primary" HorizontalAlignment="Center" Margin="0,4,0,0" Command="{Binding Toolbar.Repository.CheckGitAgainCommand}" Content="Check again" AutomationProperties.Name="Check again" />
+          </StackPanel>
+        </Border>
+
+        <!-- toasts float above the status bar, over the panes -->
+        <v:ToastView Grid.ColumnSpan="5" ZIndex="10" DataContext="{Binding Overlay}" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+      </Grid>
+    </DockPanel>
+
+    <!-- overlay layer: one dialog at a time over a scrim; clicking the scrim or Esc closes it -->
+    <Panel x:Name="Scrim" Focusable="True" Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Overlay.IsOpen}" PointerPressed="Scrim_OnPointerPressed" AutomationProperties.Name="Scrim">
+      <ContentControl Content="{Binding Overlay.Dialog}" />
+    </Panel>
+  </Panel>
+</Window>

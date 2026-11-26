@@ -1,0 +1,140 @@
+<UserControl
+    x:Class="GitGui.App.Views.DiffView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:DiffViewModel">
+  <UserControl.DataTemplates>
+    <!-- hunk header: its content is kept at the left edge while the code scrolls sideways (code-behind) -->
+    <DataTemplate DataType="vm:DiffHunkRow">
+      <Border Classes="hunk">
+        <StackPanel Classes="hunk-content" Orientation="Horizontal" Spacing="10">
+          <Button Classes="hbtn" IsVisible="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.IsAvailable, FallbackValue=False}" Command="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.ApplyCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.Label, FallbackValue=''}">
+            <Panel>
+              <TextBlock IsVisible="{Binding Picks.HasNone}" Text="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.Label, FallbackValue=''}" />
+              <TextBlock IsVisible="{Binding Picks.HasSelection}" Text="{Binding Picks.Label}" />
+            </Panel>
+          </Button>
+          <Button Classes="hbtn" IsVisible="{Binding Picks.HasSelection}" Command="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.ClearCommand, FallbackValue={x:Null}}" Content="Clear" ToolTip.Tip="Untick the lines (Esc)" AutomationProperties.Name="Clear ticked lines" />
+          <Button Classes="hbtn" IsVisible="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.CanDiscard, FallbackValue=False}" Command="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.DiscardCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" ToolTip.Tip="Throw away this hunk's unstaged lines (a backup is saved first)" AutomationProperties.Name="Discard hunk">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" />
+          </Button>
+          <TextBlock Classes="hdr" VerticalAlignment="Center" Text="{Binding Range}" />
+          <TextBlock Classes="ctx" VerticalAlignment="Center" Text="{Binding Context}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <!-- unified line: old no · new no · sign · code -->
+    <DataTemplate DataType="vm:DiffLineViewModel">
+      <Grid Classes="dl" Classes.add="{Binding IsAdded}" Classes.del="{Binding IsRemoved}" Classes.note="{Binding IsNote}" ColumnDefinitions="22,46,46,20,Auto">
+        <Panel IsVisible="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.IsAvailable, FallbackValue=False}">
+          <Button Classes="pick" Classes.on="{Binding Mark.IsSelected, FallbackValue=False}" IsVisible="{Binding CanPick}" ToolTip.Tip="Tick to stage just this line (Shift+click ticks a range)" AutomationProperties.Name="{Binding PickName}">
+            <c:GlyphIcon Data="{x:Static c:Icons.Check}" IsVisible="{Binding Mark.IsSelected, FallbackValue=False}" />
+          </Button>
+        </Panel>
+        <TextBlock Grid.Column="1" Classes="ln" Text="{Binding OldText}" />
+        <TextBlock Grid.Column="2" Classes="ln" Text="{Binding NewText}" />
+        <TextBlock Grid.Column="3" Classes="sg" Text="{Binding Sign}" />
+        <c:CodeText Grid.Column="4" Classes="code" Code="{Binding Text}" Spans="{Binding Spans}" />
+      </Grid>
+    </DataTemplate>
+
+    <!-- split row: old side · divider · new side; a missing side is hatched filler -->
+    <DataTemplate DataType="vm:DiffSplitRow">
+      <Grid ColumnDefinitions="*,1,*">
+        <Grid Classes="sl" Classes.del="{Binding IsLeftRemoved}" IsVisible="{Binding HasLeft}" ColumnDefinitions="22,46,20,*">
+          <Panel DataContext="{Binding Left}" x:DataType="vm:DiffLineViewModel" IsVisible="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.IsAvailable, FallbackValue=False}">
+            <Button Classes="pick" Classes.on="{Binding Mark.IsSelected, FallbackValue=False}" IsVisible="{Binding CanPick, FallbackValue=False}" ToolTip.Tip="Tick to stage just this line (Shift+click ticks a range)" AutomationProperties.Name="{Binding PickName, FallbackValue=''}">
+              <c:GlyphIcon Data="{x:Static c:Icons.Check}" IsVisible="{Binding Mark.IsSelected, FallbackValue=False}" />
+            </Button>
+          </Panel>
+          <TextBlock Grid.Column="1" Classes="ln" Text="{Binding LeftNumber}" />
+          <TextBlock Grid.Column="2" Classes="sg" Text="{Binding LeftSign}" />
+          <c:CodeText Grid.Column="3" Classes="code" Code="{Binding LeftText}" Spans="{Binding LeftSpans}" />
+        </Grid>
+        <Border Classes="filler" IsVisible="{Binding !HasLeft}" />
+        <Border Grid.Column="1" Background="{DynamicResource DividerBrush}" />
+        <Grid Grid.Column="2" Classes="sl" Classes.add="{Binding IsRightAdded}" IsVisible="{Binding HasRight}" ColumnDefinitions="22,46,20,*">
+          <Panel DataContext="{Binding Right}" x:DataType="vm:DiffLineViewModel" IsVisible="{Binding $parent[ItemsControl].((vm:DiffViewModel)DataContext).Hunks.IsAvailable, FallbackValue=False}">
+            <Button Classes="pick" Classes.on="{Binding Mark.IsSelected, FallbackValue=False}" IsVisible="{Binding CanPick, FallbackValue=False}" ToolTip.Tip="Tick to stage just this line (Shift+click ticks a range)" AutomationProperties.Name="{Binding PickName, FallbackValue=''}">
+              <c:GlyphIcon Data="{x:Static c:Icons.Check}" IsVisible="{Binding Mark.IsSelected, FallbackValue=False}" />
+            </Button>
+          </Panel>
+          <TextBlock Grid.Column="1" Classes="ln" Text="{Binding RightNumber}" />
+          <TextBlock Grid.Column="2" Classes="sg" Text="{Binding RightSign}" />
+          <c:CodeText Grid.Column="3" Classes="code" Code="{Binding RightText}" Spans="{Binding RightSpans}" />
+        </Grid>
+        <Border Grid.Column="2" Classes="filler" IsVisible="{Binding !HasRight}" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Panel>
+    <!-- nothing selected -->
+    <StackPanel IsVisible="{Binding !HasSelection}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" AutomationProperties.Name="Select a file">
+      <TextBlock Classes="dim" FontWeight="Medium" HorizontalAlignment="Center" Text="Select a file" />
+      <TextBlock Classes="faint" HorizontalAlignment="Center" Text="Its changes will appear here." />
+    </StackPanel>
+
+    <DockPanel IsVisible="{Binding HasSelection}">
+      <Border DockPanel.Dock="Top" Classes="dhead">
+        <!-- In a narrow pane the buttons move to a line of their own under the file, rather than covering it. -->
+        <c:SpillRow AutomationProperties.Name="Diff header">
+          <!-- A left-aligned grid: the path takes only the room it needs, and trims (not the pill or counts) when space runs out. -->
+          <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" ClipToBounds="True">
+            <TextBlock Classes="st" Classes.M="{Binding Header.IsModified, FallbackValue=False}" Classes.A="{Binding Header.IsAdded, FallbackValue=False}" Classes.D="{Binding Header.IsDeleted, FallbackValue=False}" Classes.R="{Binding Header.IsRenamed, FallbackValue=False}" Classes.U="{Binding Header.IsConflict, FallbackValue=False}" Text="{Binding Header.Badge}" />
+            <TextBlock Grid.Column="1" Classes="path" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}">
+              <Run Text="{Binding Header.RenamedFrom}" Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding Header.Folder}" Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding Header.Name}" FontWeight="SemiBold" />
+            </TextBlock>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+            <Border Classes="pill side" Classes.warn="{Binding Header.IsConflict, FallbackValue=False}" IsVisible="{Binding Header, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Header.Side}" />
+            </Border>
+            <TextBlock Classes="mono plus" VerticalAlignment="Center" IsVisible="{Binding HasCounts}" Text="{Binding AddedText}" />
+            <TextBlock Classes="mono minus" VerticalAlignment="Center" IsVisible="{Binding HasCounts}" Text="{Binding RemovedText}" />
+            </StackPanel>
+          </Grid>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <!-- the file's history and blame, from this diff's revision -->
+            <Button Classes="ibtn" IsVisible="{Binding Header.HasFileHistory, FallbackValue=False}" Command="{Binding FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Header.HistoryRequest, FallbackValue={x:Null}}" ToolTip.Tip="{Binding Header.HistoryName, FallbackValue=''}" AutomationProperties.Name="{Binding Header.HistoryName, FallbackValue=''}">
+              <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.History}" />
+            </Button>
+            <Button Classes="ibtn" IsVisible="{Binding Header.HasFileHistory, FallbackValue=False}" Command="{Binding FileEntry.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Header.BlameRequest, FallbackValue={x:Null}}" ToolTip.Tip="{Binding Header.BlameName, FallbackValue=''}" AutomationProperties.Name="{Binding Header.BlameName, FallbackValue=''}">
+              <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Blame}" />
+            </Button>
+            <Border Classes="mseg">
+              <StackPanel Orientation="Horizontal">
+                <ToggleButton IsChecked="{Binding Layout.IsUnified, Mode=OneWay}" Command="{Binding Layout.ShowUnifiedCommand}" AutomationProperties.Name="Unified" Content="Unified" />
+                <ToggleButton IsChecked="{Binding Layout.IsSplit, Mode=OneWay}" Command="{Binding Layout.ShowSplitCommand}" AutomationProperties.Name="Split" Content="Split" />
+              </StackPanel>
+            </Border>
+            <Button Classes="sbtn" IsVisible="{Binding Header.CanDiscard, FallbackValue=False}" Command="{Binding Header.DiscardCommand}" CommandParameter="{Binding Header.Entry}" ToolTip.Tip="Throw away your unstaged changes to this file (a backup is saved first)" AutomationProperties.Name="Discard">
+              <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" /><TextBlock Text="Discard" /></StackPanel>
+            </Button>
+            <Button Classes="sbtn" IsVisible="{Binding Header.HasToggle, FallbackValue=False}" Command="{Binding Header.ToggleCommand}" CommandParameter="{Binding Header.Entry}" AutomationProperties.Name="{Binding Header.ToggleLabel}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Panel>
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" IsVisible="{Binding Header.IsWorkingSide, FallbackValue=False}" />
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Minus}" IsVisible="{Binding Header.IsStagedSide, FallbackValue=False}" />
+                </Panel>
+                <TextBlock Text="{Binding Header.ToggleLabel}" />
+              </StackPanel>
+            </Button>
+          </WrapPanel>
+        </c:SpillRow>
+      </Border>
+      <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="2" MinHeight="2" IsVisible="{Binding IsLoading}" AutomationProperties.Name="Loading diff" />
+      <TextBlock DockPanel.Dock="Top" Classes="dim" Margin="16,12" TextWrapping="Wrap" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="Diff notice" />
+
+      <ScrollViewer x:Name="Scroller" Classes="diff" Classes.split="{Binding Layout.IsSplit}">
+        <ItemsControl x:Name="DiffRows" ItemsSource="{Binding Rows}" Margin="0,0,0,12" AutomationProperties.Name="Diff">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Panel>
+</UserControl>

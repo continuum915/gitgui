@@ -1,0 +1,31 @@
+<UserControl
+    x:Class="GitGui.App.Views.ConflictView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:v="using:GitGui.App.Views"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:ConflictedFileViewModel">
+  <!-- Merge-tool seam: the built-in merge editor replaces this view for the same item type. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="callout" Margin="12,10,12,4" AutomationProperties.Name="Open in your merge tool">
+      <DockPanel>
+        <c:GlyphIcon DockPanel.Dock="Left" Classes="mod" Margin="0,1,10,0" VerticalAlignment="Top" Data="{x:Static c:Icons.Warning}" />
+        <StackPanel Spacing="3">
+          <TextBlock FontWeight="SemiBold" Text="{Binding Heading}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding Guidance}" AutomationProperties.Name="Conflict guidance" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+            <Button Classes="sbtn primary" Height="26" IsVisible="{Binding CanMarkResolved}" Command="{Binding Actions.MarkResolvedCommand}" CommandParameter="{Binding Path}" ToolTip.Tip="Stage the file as resolved (git add)" AutomationProperties.Name="Mark resolved">
+              <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Check}" /><TextBlock Text="Mark resolved" /></StackPanel>
+            </Button>
+            <Button Classes="sbtn" Height="26" IsVisible="{Binding CanKeep}" Command="{Binding Actions.KeepCommand}" CommandParameter="{Binding Path}" ToolTip.Tip="Keep the file as it is in your working tree (git add)" AutomationProperties.Name="Keep file" Content="Keep file" />
+            <Button Classes="sbtn" Height="26" IsVisible="{Binding IsDeleteConflict}" Command="{Binding Actions.DeleteCommand}" CommandParameter="{Binding Path}" ToolTip.Tip="Delete the file (git rm)" AutomationProperties.Name="Delete file">
+              <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /><TextBlock Text="Delete file" /></StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <v:DiffView DataContext="{Binding Diff}" />
+  </DockPanel>
+</UserControl>
