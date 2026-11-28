@@ -97,11 +97,12 @@ public sealed partial class WorktreeAddForm : CreateTargetForm
 
     protected override void OnFolderNameTyped(string value) => _nameEdited = value.Trim().Length > 0;
 
+    // The folder holding the main worktree. A drive root keeps its separator ("J:\" for J:\ledger): "J:" alone is the
+    // current folder on J, not its root.
     private static string Parent(string path)
     {
-        var trimmed = path.TrimEnd('\\', '/');
-        var cut = trimmed.LastIndexOfAny(['\\', '/']);
-        return cut > 0 ? trimmed[..cut] : trimmed;
+        var trimmed = Path.TrimEndingDirectorySeparator(path);
+        return Path.GetDirectoryName(trimmed) is { Length: > 0 } parent ? parent : trimmed;
     }
 
     partial void OnFilterChanged(string value) => Refresh();

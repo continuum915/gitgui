@@ -28,7 +28,7 @@ internal sealed class CreateFolder
 
     public static CreateTarget Inspect(string location, string folderName)
     {
-        var parent = location.Trim();
+        var parent = DriveRoot(location.Trim());
         var name = folderName.Trim();
         var raw = parent.Length == 0 ? name : $"{parent.TrimEnd('\\', '/')}{System.IO.Path.DirectorySeparatorChar}{name}";
         if (parent.Length == 0 || name.Length == 0 || name is "." or ".." || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0)
@@ -45,6 +45,13 @@ internal sealed class CreateFolder
             return new CreateTarget(raw, CreateTargetState.Invalid);
         }
     }
+
+    // A Location of just "J:" means the drive's root. Windows reads "J:" as the current folder on J, which is not a full
+    // path, so the target would be refused until a backslash was typed.
+    private static string DriveRoot(string location) =>
+        OperatingSystem.IsWindows() && location.Length == 2 && char.IsAsciiLetter(location[0]) && location[1] == ':'
+            ? location + System.IO.Path.DirectorySeparatorChar
+            : location;
 
     public static CreateTarget Inspect(string path)
     {

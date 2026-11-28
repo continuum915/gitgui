@@ -197,4 +197,25 @@ public sealed class RepositoryCreateServiceTests : IDisposable
     {
         Assert.Equal(expected, _service.InspectTarget(location ?? _parent, name).State);
     }
+
+    [Theory]
+    [InlineData(":")]
+    [InlineData(":\\")]
+    [InlineData(":/")]
+    public void A_drive_letter_alone_means_the_root_of_that_drive(string suffix)
+    {
+        // "J:" on its own is Windows' "current folder on J", but in a Location box it means the drive's root.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var drive = Path.GetPathRoot(_parent)![0];
+        var name = $"gitgui-missing-{Guid.NewGuid():N}";
+
+        var target = _service.InspectTarget($"{drive}{suffix}", name);
+
+        Assert.Equal(CreateTargetState.Missing, target.State);
+        Assert.Equal($@"{drive}:\{name}", target.Path);
+    }
 }

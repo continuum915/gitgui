@@ -52,6 +52,24 @@ public sealed class AddWorktreeTests
     }
 
     [Fact]
+    public async Task A_main_worktree_at_a_drive_root_suggests_the_drive_itself_with_its_backslash()
+    {
+        // J:\ledger's parent is J:\, not "J:" (which Windows reads as the current folder on J).
+        const string main = @"J:\ledger";
+        _ui.H.Git.Branches.AddRange([Local("main", current: true), Local("feature/limits")]);
+        Fake.Arrange(main, "main");
+        _ui.H.Git.AddRepository(main, Harness.Status());
+        _ui.H.Git.State = new AppState(main, [main]);
+        await _ui.Bar.StartCommand.ExecuteAsync(null);
+        await _ui.Branches.EnsureLoadedAsync();
+
+        var (dialog, form) = Add.Dialog();
+
+        Assert.Equal((@"J:\", "ledger.limits"), (form.Location, form.FolderName));
+        Assert.Equal(@"git worktree add -- J:\ledger.limits feature/limits", dialog.Command);
+    }
+
+    [Fact]
     public async Task A_remote_branch_or_a_new_name_creates_a_branch()
     {
         await StartAsync();
