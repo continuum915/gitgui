@@ -19,6 +19,7 @@
   <Window.KeyBindings>
     <KeyBinding Gesture="F5" Command="{Binding Shortcuts.Refresh}" />
     <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding Shortcuts.OpenInExplorer}" />
+    <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding Shortcuts.OpenInTerminal}" />
     <KeyBinding Gesture="Ctrl+B" Command="{Binding Shortcuts.ToggleSidebar}" />
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding Shortcuts.ShowChanges}" />
     <KeyBinding Gesture="Ctrl+D2" Command="{Binding Shortcuts.ShowHistory}" />

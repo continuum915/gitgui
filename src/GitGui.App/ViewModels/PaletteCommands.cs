@@ -56,6 +56,8 @@ public static class PaletteCommands
     {
         yield return Item("Open in Explorer", toolbar.Repository.Folder.OpenInExplorerCommand, () => toolbar.Repository.HasRepository ? null : NoRepository, "Ctrl Shift E",
             ["reveal", "show in explorer", "file manager", "open folder", "browse folder"]);
+        yield return Item("Open in Terminal", toolbar.Repository.Folder.OpenInTerminalCommand, () => toolbar.Repository.HasRepository ? null : NoRepository, "Ctrl Shift T",
+            ["shell", "console", "command line", "command prompt", "powershell", "cmd", "bash"]);
     }
 
     // Repository groups: the open repository into a group, or into a new one (an empty group without a repository).

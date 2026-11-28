@@ -35,6 +35,7 @@ internal sealed class Harness
 
         Git = new FakeGit();
         Explorer = new FakeFileExplorer();
+        Terminal = new FakeTerminalLauncher();
         Stash = new FakeStash();
         Merge = new FakeMerge();
         Rebase = new FakeRebase();
@@ -100,6 +101,8 @@ internal sealed class Harness
     public FakeGit Git { get; }
 
     public FakeFileExplorer Explorer { get; }
+
+    public FakeTerminalLauncher Terminal { get; }
 
     public FakeStash Stash { get; }
 

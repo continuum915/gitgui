@@ -25,6 +25,7 @@
     <Compile Include="..\GitGui.UnitTests\Support\FakeGit.cs" Link="Support\FakeGit.cs" />
     <Compile Include="..\GitGui.UnitTests\Support\Harness.cs" Link="Support\Harness.cs" />
     <Compile Include="..\GitGui.UnitTests\Support\FakeFileExplorer.cs" Link="Support\FakeFileExplorer.cs" />
+    <Compile Include="..\GitGui.UnitTests\Support\FakeTerminalLauncher.cs" Link="Support\FakeTerminalLauncher.cs" />
     <Compile Include="..\GitGui.UnitTests\Support\FakeStash.cs" Link="Support\FakeStash.cs" />
     <Compile Include="..\GitGui.UnitTests\Support\FakeMerge.cs" Link="Support\FakeMerge.cs" />
     <Compile Include="..\GitGui.UnitTests\Support\FakeRebase.cs" Link="Support\FakeRebase.cs" />

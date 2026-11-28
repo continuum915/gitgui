@@ -1,9 +1,13 @@
 using GitGui.App.Commands;
+using GitGui.Application.Operations;
 using GitGui.Application.Sessions;
 
 namespace GitGui.App.ViewModels;
 
-/// <summary>The open repository's folder on disk: Open in Explorer (toolbar button, palette, Ctrl+Shift+E).</summary>
+/// <summary>
+/// The open repository's folder on disk: Open in Explorer (Ctrl+Shift+E) and Open in Terminal (Ctrl+Shift+T), from the
+/// repository picker, the palette and the shortcuts.
+/// </summary>
 public sealed class RepositoryFolderViewModel : ViewModelBase
 {
     private readonly IRepositoryFolderWorkflow _folder;
@@ -17,15 +21,18 @@ public sealed class RepositoryFolderViewModel : ViewModelBase
         _state = state;
         _sessions.SnapshotChanged += OnSnapshotChanged;
 
-        // Not gated on busy: it reads nothing and runs no Git, so it is safe during a fetch or rebase.
-        OpenInExplorerCommand = new AsyncActionCommand(_ => OpenInExplorer(), state.Report, _ => _sessions.Current is not null);
+        // Not gated on busy: they read nothing and run no Git, so they are safe during a fetch or rebase.
+        OpenInExplorerCommand = new AsyncActionCommand(_ => Run(_folder.OpenInExplorer), state.Report, _ => _sessions.Current is not null);
+        OpenInTerminalCommand = new AsyncActionCommand(_ => Run(_folder.OpenInTerminal), state.Report, _ => _sessions.Current is not null);
     }
 
     public AsyncActionCommand OpenInExplorerCommand { get; }
 
-    private Task OpenInExplorer()
+    public AsyncActionCommand OpenInTerminalCommand { get; }
+
+    private Task Run(Func<OperationOutcome?> open)
     {
-        if (_folder.OpenInExplorer() is { } outcome)
+        if (open() is { } outcome)
         {
             _state.Show(outcome);
         }
@@ -33,7 +40,11 @@ public sealed class RepositoryFolderViewModel : ViewModelBase
         return Task.CompletedTask;
     }
 
-    private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot) => OpenInExplorerCommand.RaiseCanExecuteChanged();
+    private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot)
+    {
+        OpenInExplorerCommand.RaiseCanExecuteChanged();
+        OpenInTerminalCommand.RaiseCanExecuteChanged();
+    }
 
     protected override void OnDisposed() => _sessions.SnapshotChanged -= OnSnapshotChanged;
 }

@@ -40,6 +40,7 @@ public static class Icons
     public static Geometry PullRequest { get; } = G(C(4.5, 3.5, 1.5) + C(4.5, 12.5, 1.5) + C(11.5, 12.5, 1.5) + "M4.5 5 V11 M11.5 11 V6.5 A2 2 0 0 0 9.5 4.5 H7 M8.5 3 L7 4.5 L8.5 6");
     public static Geometry Sidebar { get; } = G(R(2, 3, 12, 10) + "M6 3 V13");
     public static Geometry Folder { get; } = G("M2 4 H6 L7.2 5.2 H14 V12.5 H2 Z");
+    public static Geometry Terminal { get; } = G(R(2, 3, 12, 10) + "M4.5 6 L6.5 8 L4.5 10 M8 10 H11");
     public static Geometry Worktree { get; } = G("M2 4 H6 L7.2 5.2 H14 V12.5 H2 Z M5 8.5 H11 M8 8.5 V11");
     public static Geometry Warning { get; } = G("M8 2.5 L14 13 H2 Z M8 6.5 V9.5 M8 11.2 V11.3");
     public static Geometry Compare { get; } = G(R(2, 3, 5, 10) + R(9, 3, 5, 10));

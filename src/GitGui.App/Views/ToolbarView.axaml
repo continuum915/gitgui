@@ -183,6 +183,12 @@
                   <TextBlock Text="Open in Explorer" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
+              <Button Classes="row" Command="{Binding Repository.Folder.OpenInTerminalCommand}" Click="PickerRow_OnClick" ToolTip.Tip="Ctrl+Shift+T" AutomationProperties.Name="Open in Terminal">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Terminal}" />
+                  <TextBlock Text="Open in Terminal" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
           </Border>
         </Popup>

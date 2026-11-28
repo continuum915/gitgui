@@ -10,6 +10,7 @@ public sealed class WindowShortcuts
     {
         Refresh = overlay.Gate(toolbar.Repository.RefreshCommand);
         OpenInExplorer = overlay.Gate(toolbar.Repository.Folder.OpenInExplorerCommand);
+        OpenInTerminal = overlay.Gate(toolbar.Repository.Folder.OpenInTerminalCommand);
         ToggleSidebar = overlay.Gate(sidebar.ToggleCommand);
         ShowChanges = overlay.Gate(workspace.ShowChangesCommand);
         ShowHistory = overlay.Gate(workspace.ShowHistoryCommand);
@@ -39,6 +40,8 @@ public sealed class WindowShortcuts
     public ICommand Refresh { get; }
 
     public ICommand OpenInExplorer { get; }
+
+    public ICommand OpenInTerminal { get; }
 
     public ICommand ToggleSidebar { get; }
 
