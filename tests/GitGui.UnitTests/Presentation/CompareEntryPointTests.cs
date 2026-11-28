@@ -97,7 +97,7 @@ public sealed class CompareEntryPointTests
     public async Task The_sidebar_row_is_selected_in_compare_mode_and_ctrl_3_shows_it()
     {
         await OpenAsync();
-        var shortcuts = new WindowShortcuts(_ui.Overlay, _ui.Toolbar, _ui.Sidebar, _ui.Workspace);
+        var shortcuts = _ui.Shell.Shortcuts;
 
         shortcuts.ShowCompare.Execute(null);
 

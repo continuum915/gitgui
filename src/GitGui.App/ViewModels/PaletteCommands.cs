@@ -190,7 +190,7 @@ public static class PaletteCommands
         }
     }
 
-    private static ICommand FocusComposer(WorkspaceViewModel workspace, RepositoryBarViewModel repository) => new RelayCommand(
+    internal static ICommand FocusComposer(WorkspaceViewModel workspace, RepositoryBarViewModel repository) => new RelayCommand(
         () =>
         {
             workspace.ShowChangesCommand.Execute(null);
@@ -199,7 +199,7 @@ public static class PaletteCommands
         () => repository.HasRepository);
 
     // Ticks Amend (which loads the last commit's message) and puts the cursor in the summary.
-    private static ICommand AmendLast(WorkspaceViewModel workspace) => new RelayCommand(
+    internal static ICommand AmendLast(WorkspaceViewModel workspace) => new RelayCommand(
         () =>
         {
             workspace.ShowChangesCommand.Execute(null);

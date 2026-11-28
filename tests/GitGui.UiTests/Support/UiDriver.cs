@@ -143,6 +143,7 @@ internal sealed class UiDriver : IDisposable
     {
         Key.Enter => PhysicalKey.Enter,
         Key.Escape => PhysicalKey.Escape,
+        Key.F1 => PhysicalKey.F1,
         Key.F5 => PhysicalKey.F5,
         Key.F8 => PhysicalKey.F8,
         Key.F10 => PhysicalKey.F10,

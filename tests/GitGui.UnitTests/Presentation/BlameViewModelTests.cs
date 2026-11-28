@@ -192,7 +192,7 @@ public sealed class BlameViewModelTests
     public async Task Alt_b_toggles_only_in_the_file_tab()
     {
         await OpenAsync();
-        var shortcuts = new WindowShortcuts(_ui.Overlay, _ui.Toolbar, _ui.Sidebar, _ui.Workspace);
+        var shortcuts = _ui.Shell.Shortcuts;
 
         shortcuts.ToggleBlame.Execute(null);
         await Ui.UntilAsync(() => Blame.Options.IsDiff);

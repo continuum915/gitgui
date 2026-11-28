@@ -62,7 +62,7 @@ public sealed class RepositoryBarViewModel : ViewModelBase
     /// <summary>Run when the window regains focus: picks up edits made in other tools without any prompt.</summary>
     public AsyncActionCommand FocusRefreshCommand { get; }
 
-    /// <summary>The open repository's folder on disk (Open in Explorer).</summary>
+    /// <summary>The open repository's folder on disk (Open in Explorer, Open in Terminal).</summary>
     public RepositoryFolderViewModel Folder { get; }
 
     /// <summary>Editable input only. It never decides what an action targets; opening validates it first.</summary>
@@ -99,6 +99,9 @@ public sealed class RepositoryBarViewModel : ViewModelBase
     public string Note => BranchPresentation.Note(_snapshot);
 
     public bool HasRepository => _snapshot is not null;
+
+    /// <summary>The Git in use, for Help → About: "2.47.1 (C:\Program Files\Git\cmd\git.exe)"; null until a repository is open.</summary>
+    public string? GitDescription => _snapshot?.Session.Executable is { } git ? $"{git.Version} ({git.ExecutablePath})" : null;
 
     /// <summary>No usable Git: the window shows the "Git missing" state and the repository actions are off.</summary>
     public bool IsGitMissing => _git?.IsMissing == true;

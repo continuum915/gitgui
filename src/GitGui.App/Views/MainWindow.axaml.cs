@@ -39,6 +39,10 @@ public partial class MainWindow : Window
             TitleContent.Margin = new Avalonia.Thickness(78, 0, 10, 0);
         }
 
+        _viewModel.Menu.TextEditor = new FocusedTextEditor(this);
+        _viewModel.Menu.ExitRequested += (_, _) => Close();
+        MainMenu.AddHandler(MenuItem.SubmenuOpenedEvent, OnSubmenuOpened);
+
         _panes = new PaneSizer(Panes, _viewModel);
         _panes.Apply();
         _viewModel.Toolbar.Theme.PropertyChanged += (_, e) =>
@@ -53,12 +57,24 @@ public partial class MainWindow : Window
     // Opening a dialog closes any popup (design §7) and takes focus off the panes, so typing goes nowhere behind it.
     private void OnDialogOpened()
     {
+        MainMenu.Close();
         foreach (var popup in this.GetVisualDescendants().OfType<Popup>())
         {
-            popup.IsOpen = false;
+            // SetCurrentValue, not IsOpen = false: a local value would replace the popup's binding (a menu item's
+            // submenu, a view model's IsOpen), and that popup would never open again.
+            popup.SetCurrentValue(Popup.IsOpenProperty, false);
         }
 
         Scrim.Focus();
+    }
+
+    // A menu reads its labels, check marks, disabled reasons and lists (recent repositories) again as it opens.
+    private static void OnSubmenuOpened(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (e.Source is MenuItem { DataContext: MenuEntry entry })
+        {
+            entry.Refresh();
+        }
     }
 
     private void Scrim_OnPointerPressed(object? sender, PointerPressedEventArgs e)

@@ -18,9 +18,11 @@ public sealed class MainWindowViewModel : ViewModelBase
         Workspace = workspace;
         Overlay = overlay;
         StatusBar = statusBar;
-        Shortcuts = new WindowShortcuts(overlay, toolbar, sidebar, workspace);
+        Help = new HelpViewModel(overlay, toolbar.Repository);
+        Shortcuts = new WindowShortcuts(overlay, toolbar, sidebar, workspace, Help);
         toolbar.Identities = statusBar.Identity.Identities;
-        PaletteSources.Attach(toolbar.Palette, toolbar, sidebar, workspace, statusBar.Identity);
+        Menu = new MainMenuViewModel(toolbar, sidebar, workspace, overlay, Help);
+        PaletteSources.Attach(toolbar.Palette, toolbar, sidebar, workspace, statusBar.Identity, Help);
         workspace.AttachStashDetail(sidebar.Lists.Stashes.Detail);
         FollowUps.Attach(toolbar, workspace);
     }
@@ -39,6 +41,12 @@ public sealed class MainWindowViewModel : ViewModelBase
     public OperationStateViewModel Status => StatusBar.State;
 
     public WindowShortcuts Shortcuts { get; }
+
+    /// <summary>The menu bar in the title bar.</summary>
+    public MainMenuViewModel Menu { get; }
+
+    /// <summary>Help: Keyboard shortcuts (F1) and About.</summary>
+    public HelpViewModel Help { get; }
 
     /// <summary>
     /// The window came to the front: refresh the status quietly, and read the identity again (a status that has not changed

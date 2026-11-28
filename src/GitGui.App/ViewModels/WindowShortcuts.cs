@@ -6,8 +6,9 @@ namespace GitGui.App.ViewModels;
 /// <summary>The window's global key bindings, each ignored while a dialog is open (Esc is not gated).</summary>
 public sealed class WindowShortcuts
 {
-    public WindowShortcuts(OverlayViewModel overlay, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace)
+    public WindowShortcuts(OverlayViewModel overlay, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace, HelpViewModel help)
     {
+        ShowShortcuts = overlay.Gate(help.ShowShortcutsCommand);
         Refresh = overlay.Gate(toolbar.Repository.RefreshCommand);
         OpenInExplorer = overlay.Gate(toolbar.Repository.Folder.OpenInExplorerCommand);
         OpenInTerminal = overlay.Gate(toolbar.Repository.Folder.OpenInTerminalCommand);
@@ -38,6 +39,9 @@ public sealed class WindowShortcuts
     }
 
     public ICommand Refresh { get; }
+
+    /// <summary>F1: the Keyboard shortcuts dialog.</summary>
+    public ICommand ShowShortcuts { get; }
 
     public ICommand OpenInExplorer { get; }
 

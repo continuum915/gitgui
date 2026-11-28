@@ -15,9 +15,9 @@ public static class PaletteSources
     /// <summary>With an empty filter, the Commands section shows at most this many rows, so the sections after it are in view.</summary>
     public const int CommandsEmptyFilterLimit = 8;
 
-    public static void Attach(CommandPaletteViewModel palette, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace, IdentityChipViewModel identity)
+    public static void Attach(CommandPaletteViewModel palette, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace, IdentityChipViewModel identity, HelpViewModel help)
     {
-        IEnumerable<PaletteItem> Commands() => PaletteCommands.From(toolbar, sidebar, workspace).Concat(PaletteFiles.Commands(workspace)).Append(Identity(identity)).Append(SwitchIdentity(identity)).Append(Identities(identity.Identities));
+        IEnumerable<PaletteItem> Commands() => PaletteCommands.From(toolbar, sidebar, workspace).Concat(PaletteFiles.Commands(workspace)).Append(Identity(identity)).Append(SwitchIdentity(identity)).Append(Identities(identity.Identities)).Concat(Help(help));
         palette.AddSource(new PaletteSource(() => Recent(palette.Recents, Commands())) { OnlyWhenEmpty = true });
         palette.AddSource(new PaletteSource(Commands) { EmptyFilterLimit = CommandsEmptyFilterLimit });
         palette.AddSource(new PaletteSource(() => Branches(toolbar))
@@ -63,6 +63,22 @@ public static class PaletteSources
             Aliases = ["saved identities", "accounts", "ssh keys", "settings"],
             RecentKey = "Identities…",
         };
+
+    /// <summary>Help: the Keyboard shortcuts and About dialogs.</summary>
+    public static IEnumerable<PaletteItem> Help(HelpViewModel help)
+    {
+        yield return new(PaletteCommands.Section, "Keyboard shortcuts", help.ShowShortcutsCommand)
+        {
+            Shortcut = "F1",
+            Aliases = ["keys", "hotkeys", "keybindings", "help"],
+            RecentKey = "Keyboard shortcuts",
+        };
+        yield return new(PaletteCommands.Section, $"About {HelpViewModel.AppName}", help.ShowAboutCommand)
+        {
+            Aliases = ["version", "help", "info"],
+            RecentKey = "About",
+        };
+    }
 
     /// <summary>The commands last run from the palette, newest first, as they are now (an unavailable one is dimmed).</summary>
     public static IEnumerable<PaletteItem> Recent(PaletteRecentsViewModel recents, IEnumerable<PaletteItem> commands)

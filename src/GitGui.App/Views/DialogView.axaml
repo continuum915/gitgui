@@ -41,6 +41,45 @@
         </DockPanel>
       </Border>
     </DataTemplate>
+    <!-- Help → Keyboard shortcuts: groups of "keys — action" rows, scrolling when the window is short. -->
+    <DataTemplate DataType="vm:ShortcutsBody">
+      <ScrollViewer MaxHeight="440" Margin="0,0,0,8" AutomationProperties.Name="Keyboard shortcuts list">
+        <ItemsControl ItemsSource="{Binding Groups}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:ShortcutGroup">
+              <StackPanel Spacing="4" Margin="0,0,0,12">
+                <TextBlock Classes="dim" FontSize="11.5" FontWeight="SemiBold" Text="{Binding Title}" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:ShortcutRow">
+                      <Grid ColumnDefinitions="150,*" Margin="0,2" AutomationProperties.Name="{Binding Keys, StringFormat='Shortcut {0}'}">
+                        <Border Classes="cmd" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Top">
+                          <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="11" Text="{Binding Keys}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Action}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DataTemplate>
+    <!-- Help → About: label / value rows; values are selectable so they can be pasted into a bug report. -->
+    <DataTemplate DataType="vm:AboutBody">
+      <ItemsControl ItemsSource="{Binding Rows}" Margin="0,0,0,8" AutomationProperties.Name="About details">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:AboutRow">
+            <Grid ColumnDefinitions="90,*" Margin="0,3">
+              <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Top" Text="{Binding Label}" />
+              <SelectableTextBlock Grid.Column="1" FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Value}" AutomationProperties.Name="{Binding Label, StringFormat='About {0}'}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
     <DataTemplate DataType="vm:DetailsBody">
       <StackPanel Spacing="6" Margin="0,0,0,8">
         <TextBox Classes="inp" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="300" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Text="{Binding Text, Mode=OneWay}" AutomationProperties.Name="Details text" />
