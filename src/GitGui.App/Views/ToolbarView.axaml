@@ -177,6 +177,12 @@
                   <TextBlock Text="{Binding Picker.AddWorktreeLabel}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
+              <Button Classes="row" Command="{Binding Repository.Folder.OpenInExplorerCommand}" Click="PickerRow_OnClick" ToolTip.Tip="Ctrl+Shift+E" AutomationProperties.Name="Open in Explorer">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Folder}" />
+                  <TextBlock Text="Open in Explorer" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
           </Border>
         </Popup>

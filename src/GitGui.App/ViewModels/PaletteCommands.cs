@@ -45,10 +45,17 @@ public static class PaletteCommands
             yield return Item(label, new RelayCommand(() => toolbar.Theme.Preference = theme), null, aliases: [theme.ToString(), "appearance"]);
         }
 
-        foreach (var item in Repositories(toolbar, NeedsRepository).Concat(RepositoryGroups(toolbar)).Concat(EditCommits(toolbar, workspace)).Concat(CommitActions(workspace)).Concat(Conflicts(workspace)))
+        foreach (var item in Repositories(toolbar, NeedsRepository).Concat(Folder(toolbar)).Concat(RepositoryGroups(toolbar)).Concat(EditCommits(toolbar, workspace)).Concat(CommitActions(workspace)).Concat(Conflicts(workspace)))
         {
             yield return item;
         }
+    }
+
+    // The open repository's folder on disk.
+    private static IEnumerable<PaletteItem> Folder(ToolbarViewModel toolbar)
+    {
+        yield return Item("Open in Explorer", toolbar.Repository.Folder.OpenInExplorerCommand, () => toolbar.Repository.HasRepository ? null : NoRepository, "Ctrl Shift E",
+            ["reveal", "show in explorer", "file manager", "open folder", "browse folder"]);
     }
 
     // Repository groups: the open repository into a group, or into a new one (an empty group without a repository).

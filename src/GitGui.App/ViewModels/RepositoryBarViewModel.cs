@@ -22,8 +22,10 @@ public sealed class RepositoryBarViewModel : ViewModelBase
     public RepositoryBarViewModel(
         IRepositoryOpenWorkflow open,
         IRepositorySessionService sessions,
-        OperationStateViewModel state)
+        OperationStateViewModel state,
+        RepositoryFolderViewModel folder)
     {
+        Folder = folder;
         _open = open;
         _sessions = sessions;
         _state = state;
@@ -59,6 +61,9 @@ public sealed class RepositoryBarViewModel : ViewModelBase
 
     /// <summary>Run when the window regains focus: picks up edits made in other tools without any prompt.</summary>
     public AsyncActionCommand FocusRefreshCommand { get; }
+
+    /// <summary>The open repository's folder on disk (Open in Explorer).</summary>
+    public RepositoryFolderViewModel Folder { get; }
 
     /// <summary>Editable input only. It never decides what an action targets; opening validates it first.</summary>
     public string PendingPath
@@ -241,5 +246,6 @@ public sealed class RepositoryBarViewModel : ViewModelBase
     {
         _sessions.SnapshotChanged -= OnSnapshotChanged;
         _state.IsBusyChanged -= OnBusyChanged;
+        Folder.Dispose();
     }
 }

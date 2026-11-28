@@ -34,6 +34,7 @@ internal sealed class Harness
         }
 
         Git = new FakeGit();
+        Explorer = new FakeFileExplorer();
         Stash = new FakeStash();
         Merge = new FakeMerge();
         Rebase = new FakeRebase();
@@ -97,6 +98,8 @@ internal sealed class Harness
     public CompareWorkflow Compares { get; }
 
     public FakeGit Git { get; }
+
+    public FakeFileExplorer Explorer { get; }
 
     public FakeStash Stash { get; }
 

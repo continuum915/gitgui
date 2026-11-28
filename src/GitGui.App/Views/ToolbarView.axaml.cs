@@ -93,4 +93,13 @@ public partial class ToolbarView : UserControl
 
     // A settings entry that opens a dialog closes the popup first.
     private void SettingsItem_OnClick(object? sender, RoutedEventArgs e) => SettingsPopup.IsOpen = false;
+
+    // Opening Explorer moves focus to another app, so the picker closes first instead of staying open behind it.
+    private void PickerRow_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ToolbarViewModel toolbar)
+        {
+            toolbar.Picker.CloseCommand.Execute(null);
+        }
+    }
 }

@@ -47,7 +47,7 @@ internal static class CompositionRoot
         var overlay = new OverlayViewModel(state);
         var open = new RepositoryOpenWorkflow(sessions, preferences);
         var create = new RepositoryCreateWorkflow(coordinator, new GitRepositoryCreateService(runner), installation, open);
-        var repository = new RepositoryBarViewModel(open, sessions, state);
+        var repository = new RepositoryBarViewModel(open, sessions, state, new RepositoryFolderViewModel(new RepositoryFolderWorkflow(sessions, new SystemFileExplorer()), sessions, state));
         var branches = Branches(runner, mutations, preferences, (sessions, state, overlay));
         var stashes = Stashes(runner, sessions, mutations, state, overlay);
         var worktrees = Worktrees(new GitWorktreeService(runner), mutations, open, branches, (sessions, state, overlay, repository));
