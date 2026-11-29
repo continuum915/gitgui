@@ -6,6 +6,7 @@
     xmlns:c="using:GitGui.App.Controls"
     xmlns:v="using:GitGui.App.Views"
     xmlns:git="using:GitGui.Domain.Git"
+    xmlns:hosting="using:GitGui.Domain.Hosting"
     x:DataType="vm:DialogViewModel">
   <!-- The shared dialog shell (design §7). Feature dialogs put their own view model in Body and add a DataTemplate. -->
   <UserControl.Styles>
@@ -97,7 +98,56 @@
       </Grid>
     </DataTemplate>
     <DataTemplate DataType="vm:CloneForm">
-      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8" Margin="0,0,0,10">
+      <StackPanel Spacing="10" Margin="0,0,0,10">
+      <!-- Browse: pick one of an account's repositories instead of typing its URL; opening it is what reads the list. -->
+      <ToggleButton Classes="tbtn" HorizontalAlignment="Left" Padding="8,0" IsVisible="{Binding CanBrowse}" IsChecked="{Binding IsBrowsing}" ToolTip.Tip="Pick one of your GitHub repositories instead of typing its URL" AutomationProperties.Name="Browse my repositories">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Remote}" />
+          <TextBlock VerticalAlignment="Center" FontSize="11.5" Text="Browse my repositories" />
+        </StackPanel>
+      </ToggleButton>
+      <Panel IsVisible="{Binding IsBrowsing}">
+      <StackPanel Spacing="6" DataContext="{Binding Browser}" x:DataType="vm:RemoteRepositoryPickerViewModel" AutomationProperties.Name="Browse repositories">
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding ShowsNoAccounts}" Text="To browse, give a saved identity a GitHub route (an SSH host alias or an HTTPS user name) under Settings → Identities…" />
+        <DockPanel IsVisible="{Binding HasAccounts}">
+          <Button DockPanel.Dock="Right" Classes="ibtn" Margin="6,0,0,0" VerticalAlignment="Center" Command="{Binding RefreshCommand}" ToolTip.Tip="Read the list again" AutomationProperties.Name="Refresh repositories">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Refresh}" />
+          </Button>
+          <ComboBox DockPanel.Dock="Left" Width="250" Margin="0,0,6,0" FontSize="11.5" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" AutomationProperties.Name="Account">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="hosting:HostingAccount">
+                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Description}" ToolTip.Tip="{Binding Description}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBox Classes="inp" FontSize="11.5" Text="{Binding Filter}" PlaceholderText="Filter by name or description" AutomationProperties.Name="Filter repositories" />
+        </DockPanel>
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding IsLoading}" Text="Reading repositories… Git Credential Manager may ask you to sign in to GitHub." AutomationProperties.Name="Reading repositories" />
+        <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Browse problem" />
+        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="5" IsVisible="{Binding HasAccounts}">
+          <ListBox Classes="rows revs" Height="230" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Repositories">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:RemoteRepositoryRow">
+                <StackPanel Spacing="2" ToolTip.Tip="{Binding CloneUrl}" AutomationProperties.Name="{Binding FullName}">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="faint" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center" Text="{Binding Updated}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding FullName}" />
+                      <Border Classes="pill remote" VerticalAlignment="Center" IsVisible="{Binding IsPrivate}"><TextBlock Text="private" /></Border>
+                      <Border Classes="pill remote" VerticalAlignment="Center" IsVisible="{Binding IsFork}"><TextBlock Text="fork" /></Border>
+                      <Border Classes="pill tag" VerticalAlignment="Center" IsVisible="{Binding IsArchived}"><TextBlock Text="archived" /></Border>
+                    </StackPanel>
+                  </DockPanel>
+                  <TextBlock Classes="dim" FontSize="11.5" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasDescription}" Text="{Binding Description}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <TextBlock Classes="faint" FontSize="11" Text="{Binding Status}" AutomationProperties.Name="Repository count" />
+      </StackPanel>
+      </Panel>
+      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
         <!-- The hint sits in the URL row so the rows keep their spacing when it is hidden; the label stays level with the box. -->
         <Panel VerticalAlignment="Top" Height="{Binding #CloneUrlBox.Bounds.Height}">
           <TextBlock Classes="dim" FontSize="11.5" VerticalAlignment="Center" Text="URL" />
@@ -124,6 +174,7 @@
         </TextBox>
         <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Clone problem" />
       </Grid>
+      </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="vm:WorktreeAddForm">
       <StackPanel Spacing="8" Margin="0,0,0,10">

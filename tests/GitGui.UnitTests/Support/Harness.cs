@@ -14,6 +14,7 @@ using GitGui.Application.Rebase;
 using GitGui.Application.Remote;
 using GitGui.Application.Sessions;
 using GitGui.Application.Worktrees;
+using GitGui.Application.Hosting;
 using GitGui.Application.Identity;
 using GitGui.Domain.Git;
 
@@ -75,6 +76,7 @@ internal sealed class Harness
         WorktreeReads = new WorktreeWorkflow(Sessions, Worktrees);
         Identities = new IdentityWorkflow(Sessions, Identity, Mutations, Coordinator);
         SavedIdentities = new SavedIdentitiesWorkflow(Open, Preferences, Identity, SshConfig, Git);
+        RemoteRepositories = new RemoteRepositoryWorkflow(SavedIdentities, Identity, Git, Credentials, HostingApi);
         WorktreeChanges = new WorktreeChangeWorkflow(Mutations, Worktrees, Open, Sessions, Create);
         Merges = new MergeWorkflow(Mutations, Sessions, Merge, Git);
         Rebases = new RebaseWorkflow(Mutations, Sessions, Rebase, Git);
@@ -151,6 +153,13 @@ internal sealed class Harness
 
     /// <summary>Saved identities, over <see cref="Identity"/> and <see cref="SshConfig"/>.</summary>
     public SavedIdentitiesWorkflow SavedIdentities { get; }
+
+    /// <summary>Remote repositories for the Clone dialog, over <see cref="Credentials"/> and <see cref="HostingApi"/>.</summary>
+    public RemoteRepositoryWorkflow RemoteRepositories { get; }
+
+    public FakeCredentials Credentials { get; } = new();
+
+    public FakeHostingApi HostingApi { get; } = new();
 
     public FakeSshConfig SshConfig { get; } = new();
 

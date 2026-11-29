@@ -13,7 +13,10 @@ internal static class ArchitecturePolicy
             ["GitGui.Application"] = ["GitGui.Domain"],
             ["GitGui.Infrastructure.Git"] = ["GitGui.Domain", "GitGui.Application"],
             ["GitGui.Infrastructure.Platform"] = ["GitGui.Domain", "GitGui.Application"],
-            ["GitGui.App"] = ["GitGui.Domain", "GitGui.Application", "GitGui.Infrastructure.Git", "GitGui.Infrastructure.Platform"]
+            // Hosting services' web APIs (GitHub; Azure DevOps next), added 2026-11-29 for browsing remote repositories:
+            // network code stays out of the Git and platform adapters.
+            ["GitGui.Infrastructure.Hosting"] = ["GitGui.Domain", "GitGui.Application"],
+            ["GitGui.App"] = ["GitGui.Domain", "GitGui.Application", "GitGui.Infrastructure.Git", "GitGui.Infrastructure.Platform", "GitGui.Infrastructure.Hosting"]
         };
 
     // Packages are reviewed per project. App gained CommunityToolkit.Mvvm (source-generated observable

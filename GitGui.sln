@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GitGui.IntegrationTests", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GitGui.UiTests", "tests\GitGui.UiTests\GitGui.UiTests.csproj", "{0E5F4241-F0DF-4716-9F14-901E283F0E21}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GitGui.Infrastructure.Hosting", "src\GitGui.Infrastructure.Hosting\GitGui.Infrastructure.Hosting.csproj", "{A6B70A17-C386-48AA-876A-D255082C0390}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -129,6 +131,18 @@ Global
 		{0E5F4241-F0DF-4716-9F14-901E283F0E21}.Release|x64.Build.0 = Release|Any CPU
 		{0E5F4241-F0DF-4716-9F14-901E283F0E21}.Release|x86.ActiveCfg = Release|Any CPU
 		{0E5F4241-F0DF-4716-9F14-901E283F0E21}.Release|x86.Build.0 = Release|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Debug|x64.Build.0 = Debug|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Debug|x86.Build.0 = Debug|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Release|x64.ActiveCfg = Release|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Release|x64.Build.0 = Release|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Release|x86.ActiveCfg = Release|Any CPU
+		{A6B70A17-C386-48AA-876A-D255082C0390}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -142,5 +156,6 @@ Global
 		{F1371F92-CAB7-4A40-A5EE-85FB98169C2A} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{C97D1890-6070-4150-BF89-105BE3BD6D81} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{0E5F4241-F0DF-4716-9F14-901E283F0E21} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{A6B70A17-C386-48AA-876A-D255082C0390} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

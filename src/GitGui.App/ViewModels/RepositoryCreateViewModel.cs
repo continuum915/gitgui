@@ -1,4 +1,5 @@
 using GitGui.App.Commands;
+using GitGui.Application.Hosting;
 using GitGui.Application.Operations;
 using GitGui.Application.Sessions;
 using GitGui.Domain.Git;
@@ -12,13 +13,15 @@ namespace GitGui.App.ViewModels;
 public sealed class RepositoryCreateViewModel : ViewModelBase
 {
     private readonly IRepositoryCreateWorkflow _workflow;
+    private readonly IRemoteRepositoryWorkflow _remote;
     private readonly RepositoryBarViewModel _repository;
     private readonly OverlayViewModel _overlay;
     private readonly OperationStateViewModel _state;
 
-    public RepositoryCreateViewModel(IRepositoryCreateWorkflow workflow, RepositoryBarViewModel repository, OverlayViewModel overlay, OperationStateViewModel state)
+    public RepositoryCreateViewModel(IRepositoryCreateWorkflow workflow, IRemoteRepositoryWorkflow remote, RepositoryBarViewModel repository, OverlayViewModel overlay, OperationStateViewModel state)
     {
         _workflow = workflow;
+        _remote = remote;
         _repository = repository;
         _overlay = overlay;
         _state = state;
@@ -52,7 +55,9 @@ public sealed class RepositoryCreateViewModel : ViewModelBase
     {
         Showing?.Invoke(this, EventArgs.Empty);
         var (dialog, form) = CloneDialog();
-        if (await _overlay.ShowAsync(dialog) != DialogViewModel.Confirmed || !form.CanSubmit)
+        var answer = await _overlay.ShowAsync(dialog);
+        form.Browser?.Dispose(); // stops a read still running
+        if (answer != DialogViewModel.Confirmed || !form.CanSubmit)
         {
             return;
         }
@@ -73,13 +78,22 @@ public sealed class RepositoryCreateViewModel : ViewModelBase
 
     public (DialogViewModel Dialog, CloneForm Form) CloneDialog() =>
         Dialog("Clone repository", "Copy a repository from a URL (or a folder on this computer) and open it here.", "Clone",
-            (submit, location) => new CloneForm(location, _workflow.InspectTarget, submit, _state.Report));
+            (submit, location) =>
+            {
+                CloneForm? form = null;
+                form = new CloneForm(location, _workflow.InspectTarget, submit, _state.Report)
+                {
+                    Browser = new RemoteRepositoryPickerViewModel(_remote, url => form!.Url = url, _state.Report)
+                };
+                return form;
+            },
+            width: 640);
 
     public (DialogViewModel Dialog, NewRepositoryForm Form) NewDialog() =>
         Dialog("New repository", "Create an empty Git repository in a folder and open it. Its first branch is main.", "Create",
             (submit, location) => new NewRepositoryForm(location, _workflow.InspectTarget, submit, _state.Report));
 
-    private (DialogViewModel Dialog, TForm Form) Dialog<TForm>(string title, string subtitle, string action, Func<Action, string, TForm> make)
+    private (DialogViewModel Dialog, TForm Form) Dialog<TForm>(string title, string subtitle, string action, Func<Action, string, TForm> make, double width = 560)
         where TForm : CreateTargetForm
     {
         DialogViewModel? dialog = null;
@@ -91,7 +105,7 @@ public sealed class RepositoryCreateViewModel : ViewModelBase
                 dialog?.Close(DialogViewModel.Confirmed);
             }
         }, DefaultLocation());
-        dialog = new DialogViewModel(title) { Subtitle = subtitle, Body = form, Command = form.Command };
+        dialog = new DialogViewModel(title) { Subtitle = subtitle, Body = form, Command = form.Command, Width = width };
         form.PropertyChanged += (_, _) =>
         {
             dialog.Command = form.Command;

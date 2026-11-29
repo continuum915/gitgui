@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\GitGui.Application\GitGui.Application.csproj" />
     <ProjectReference Include="..\..\src\GitGui.Infrastructure.Git\GitGui.Infrastructure.Git.csproj" />
     <ProjectReference Include="..\..\src\GitGui.Infrastructure.Platform\GitGui.Infrastructure.Platform.csproj" />
+    <ProjectReference Include="..\..\src\GitGui.Infrastructure.Hosting\GitGui.Infrastructure.Hosting.csproj" />
     <ProjectReference Include="..\..\src\GitGui.App\GitGui.App.csproj" />
   </ItemGroup>
 

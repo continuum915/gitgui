@@ -40,7 +40,7 @@ internal sealed class Ui
         Revert = new RevertViewModel(H.Reverts, H.Sessions, State, Overlay);
         Reset = new ResetViewModel(H.Resets, H.Sessions, State, Overlay);
         Workspace = new WorkspaceViewModel(Changes, Commit, new WorkspaceModes(History, Compare, new CommitActionDialogs(Revert, Reset), FileHistory, Blame), Diff, new PaneLayoutViewModel(H.Preferences, State));
-        Create = new RepositoryCreateViewModel(H.CreateWorkflow, Bar, Overlay, State);
+        Create = new RepositoryCreateViewModel(H.CreateWorkflow, H.RemoteRepositories, Bar, Overlay, State);
         WorktreeAdd = new WorktreeAddViewModel(H.WorktreeChanges, H.Sessions, Branches, State, Overlay);
         WorktreeActions = new WorktreeActionsViewModel(H.WorktreeChanges, H.Sessions, State, Overlay, WorktreeAdd);
         Worktrees = new WorktreeListViewModel(H.WorktreeReads, H.Sessions, State, Bar, WorktreeActions);

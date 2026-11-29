@@ -26,5 +26,6 @@
     <ProjectReference Include="..\GitGui.Domain\GitGui.Domain.csproj" />
     <ProjectReference Include="..\GitGui.Infrastructure.Git\GitGui.Infrastructure.Git.csproj" />
     <ProjectReference Include="..\GitGui.Infrastructure.Platform\GitGui.Infrastructure.Platform.csproj" />
+    <ProjectReference Include="..\GitGui.Infrastructure.Hosting\GitGui.Infrastructure.Hosting.csproj" />
   </ItemGroup>
 </Project>

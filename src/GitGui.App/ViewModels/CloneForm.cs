@@ -15,11 +15,19 @@ public sealed partial class CloneForm : CreateTargetForm
     [ObservableProperty]
     private string _url = string.Empty;
 
+    [ObservableProperty]
+    private bool _isBrowsing;
+
     public CloneForm(string location, Func<string, string, CreateTarget> inspect, Action submit, Action<Exception> report)
         : base(location, inspect, submit, report)
     {
         UseHintCommand = new RelayCommand(() => Url = Hint?.Suggested ?? Url);
     }
+
+    /// <summary>The Browse panel: an account's repositories to pick from instead of typing a URL. Null where it is not offered.</summary>
+    public RemoteRepositoryPickerViewModel? Browser { get; init; }
+
+    public bool CanBrowse => Browser is not null;
 
     /// <summary>Set when the URL is an Azure DevOps browser page: what it is and the clone URL to use. Clone stays enabled.</summary>
     public CloneUrlHint? Hint { get; private set; }
@@ -66,6 +74,15 @@ public sealed partial class CloneForm : CreateTargetForm
         var trimmed = url.Trim().TrimEnd('/', '\\');
         var name = trimmed[(trimmed.LastIndexOfAny(['/', '\\', ':']) + 1)..];
         return name.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+    }
+
+    // Opening the panel is what reads the first account's repositories; the dialog alone never touches the network.
+    partial void OnIsBrowsingChanged(bool value)
+    {
+        if (value)
+        {
+            Browser?.Open();
+        }
     }
 
     protected override void OnFolderNameTyped(string value) => _nameEdited = value.Trim().Length > 0;

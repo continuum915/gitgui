@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using GitGui.App.ViewModels;
 using GitGui.Domain.Git;
 using GitGui.UiTests.Support;
@@ -49,6 +50,40 @@ public sealed class CloneDialogTests
 
         Assert.Equal([(Url, Target)], ui.Ui.H.Create.CloneCalls);
         await ui.UntilAsync(() => ui.Ui.Overlay.Toast?.Message == "Cloned ledger · on main");
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Browse_lists_the_accounts_repositories_and_choosing_one_clones_it_over_the_identitys_ssh_alias(string theme)
+    {
+        var ui = await UiDriver.StartAsync(git =>
+        {
+            SampleRepository.Arrange(git);
+            git.State = git.State with { Identities = [new("continuum", "continuum915", "continuum915@users.noreply.github.com", [new("GitHub", "github.com-continuum", null)])] };
+        });
+        using var _ = ui;
+        await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0);
+        ui.Ui.Overlay.CloseToastCommand.Execute(null);
+        ui.Ui.H.Identity.Check = new GitGui.Domain.Identity.ConnectionCheck(true, "continuum915", "Authenticated as continuum915");
+        await ui.ClickAsync("Repository");
+        await ui.ClickAsync("Clone repository…");
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog is { Body: CloneForm });
+        Assert.Empty(ui.Ui.H.HostingApi.Tokens); // nothing is read until Browse opens
+
+        await ui.ClickAsync("Browse my repositories");
+        await ui.UntilAsync(() => ui.Find<TextBlock>("Repository count").Text == "4 repositories");
+        var list = ui.Find<ListBox>("Repositories");
+        await ui.HoverAsync(list); // away from the toggle, so its tooltip is not in the picture
+        ui.Render("clone-browse", Theme(theme));
+
+        await ui.ClickAsync(list.GetVisualDescendants().OfType<ListBoxItem>().Single(item => item.DataContext is RemoteRepositoryRow { FullName: "continuum915/ledger" }));
+
+        Assert.Equal("git@github.com-continuum:continuum915/ledger.git", ui.Find<TextBox>("Repository URL").Text);
+        Assert.Equal("ledger", ui.Find<TextBox>("Folder name").Text);
+        BindingErrors.AssertNone();
+        await ui.ClickAsync("Clone");
+        await ui.UntilAsync(() => ui.Ui.H.Create.CloneCalls.Count == 1);
+        Assert.Equal(("git@github.com-continuum:continuum915/ledger.git", Target), ui.Ui.H.Create.CloneCalls[0]);
     }
 
     [AvaloniaTheory]

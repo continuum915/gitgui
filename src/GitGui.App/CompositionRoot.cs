@@ -2,6 +2,7 @@ using GitGui.App.ViewModels;
 using GitGui.Application.Branches;
 using GitGui.Application.Changes;
 using GitGui.Application.History;
+using GitGui.Application.Hosting;
 using GitGui.Application.Identity;
 using GitGui.Application.Commit;
 using GitGui.Application.CommitActions;
@@ -18,6 +19,7 @@ using GitGui.Application.Sessions;
 using GitGui.Application.Stashes;
 using GitGui.Application.Worktrees;
 using GitGui.Infrastructure.Git;
+using GitGui.Infrastructure.Hosting;
 using GitGui.Infrastructure.Platform;
 
 namespace GitGui.App;
@@ -46,7 +48,7 @@ internal static class CompositionRoot
         var state = new OperationStateViewModel(coordinator, log);
         var overlay = new OverlayViewModel(state);
         var open = new RepositoryOpenWorkflow(sessions, preferences);
-        var create = new RepositoryCreateWorkflow(coordinator, new GitRepositoryCreateService(runner), installation, open);
+        var identities = Identities(runner, open, preferences, installation);
         var repository = new RepositoryBarViewModel(open, sessions, state, new RepositoryFolderViewModel(new RepositoryFolderWorkflow(sessions, new SystemFileExplorer(), new SystemTerminalLauncher()), sessions, state));
         var branches = Branches(runner, mutations, preferences, (sessions, state, overlay));
         var stashes = Stashes(runner, sessions, mutations, state, overlay);
@@ -56,23 +58,44 @@ internal static class CompositionRoot
         var workspace = Workspace(runner, mutations, preferences, (stashes.Reads, repository), (sessions, state, overlay));
 
         return new MainWindowViewModel(
-            new ToolbarViewModel(new RepositoryPickerViewModel(repository, overlay, state, new RepositoryCreateViewModel(create, repository, overlay, state), lists), new BranchFilterViewModel(branches, repository, state), remote, new ThemeViewModel(preferences, state), new CommandPaletteViewModel(new PaletteRecentsViewModel(preferences, state), state.Report)),
+            new ToolbarViewModel(Picker(runner, (coordinator, installation, open, identities.Remote), lists, (repository, overlay, state)), new BranchFilterViewModel(branches, repository, state), remote, new ThemeViewModel(preferences, state), new CommandPaletteViewModel(new PaletteRecentsViewModel(preferences, state), state.Report)),
             new SidebarViewModel(repository, workspace, new SidebarListsViewModel(sessions, state, branches, repository, new SidebarSections(stashes.List, worktrees)), preferences, state),
             workspace,
             overlay,
             new StatusBarViewModel(sessions, state, remote, new OperationProgressViewModel(coordinator, state, overlay),
-                Identity(runner, (open, preferences, installation, mutations, coordinator), (sessions, state, overlay))));
+                Identity(identities, (mutations, coordinator), (sessions, state, overlay))));
     }
 
-    // Repository identity: the status bar chip and Settings → "Identities…", over one identity reader.
-    private static IdentityChipViewModel Identity(
+    // The repository menu: recents, groups and worktrees (lists), and Clone (with Browse) / New repository.
+    private static RepositoryPickerViewModel Picker(
         GitProcessRunner runner,
-        (RepositoryOpenWorkflow Open, RepositoryPreferencesService Preferences, GitInstallationService Installation, MutationRunner Mutations, OperationCoordinator Coordinator) app,
+        (OperationCoordinator Coordinator, GitInstallationService Installation, RepositoryOpenWorkflow Open, RemoteRepositoryWorkflow Remote) app,
+        RepositoryMenuListsViewModel lists,
+        (RepositoryBarViewModel Repository, OverlayViewModel Overlay, OperationStateViewModel State) ui)
+    {
+        var (repository, overlay, state) = ui;
+        var create = new RepositoryCreateWorkflow(app.Coordinator, new GitRepositoryCreateService(runner), app.Installation, app.Open);
+        return new RepositoryPickerViewModel(repository, overlay, state, new RepositoryCreateViewModel(create, app.Remote, repository, overlay, state), lists);
+    }
+
+    // One identity reader and one list of saved identities, shared by the identity chip and the Clone dialog's Browse,
+    // which lists the saved GitHub accounts' repositories.
+    private static (GitIdentityService Reader, SavedIdentitiesWorkflow Saved, RemoteRepositoryWorkflow Remote) Identities(
+        GitProcessRunner runner, RepositoryOpenWorkflow open, RepositoryPreferencesService preferences, GitInstallationService installation)
+    {
+        var identity = new GitIdentityService(runner, new StoredLoginReader());
+        var saved = new SavedIdentitiesWorkflow(open, preferences, identity, new SshConfigReader(), installation);
+        return (identity, saved, new RemoteRepositoryWorkflow(saved, identity, installation, new GitCredentialStore(runner), new GitHubRepositoryApi()));
+    }
+
+    // Repository identity: the status bar chip and Settings → "Identities…".
+    private static IdentityChipViewModel Identity(
+        (GitIdentityService Reader, SavedIdentitiesWorkflow Saved, RemoteRepositoryWorkflow Remote) identities,
+        (MutationRunner Mutations, OperationCoordinator Coordinator) app,
         (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
     {
         var (sessions, state, overlay) = shared;
-        var identity = new GitIdentityService(runner, new StoredLoginReader());
-        var saved = new SavedIdentitiesWorkflow(app.Open, app.Preferences, identity, new SshConfigReader(), app.Installation);
+        var (identity, saved, _) = identities;
         return new IdentityChipViewModel(new IdentityWorkflow(sessions, identity, app.Mutations, app.Coordinator), sessions, state, overlay, new IdentitiesViewModel(saved, state, overlay));
     }
 
