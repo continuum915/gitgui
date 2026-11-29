@@ -19,7 +19,7 @@ public sealed class RemoteRepositoryTests
 
     private async Task StartAsync(params SavedIdentity[] saved)
     {
-        _ui.H.Git.State = new AppState(null, []) { Identities = saved };
+        _ui.H.Git.State = new AppState(null, _recents) { Identities = saved };
         await _ui.H.Open.StartAsync();
         _ui.H.Identity.Check = new ConnectionCheck(true, "continuum915", "Authenticated as continuum915");
     }
@@ -137,7 +137,7 @@ public sealed class RemoteRepositoryTests
         var browser = form.Browser!;
         await Ui.UntilAsync(() => browser.Rows.Count == 4);
 
-        Assert.Equal(_ui.H.RemoteRepositories.Accounts[0], browser.Account);
+        Assert.Equal(_ui.H.RemoteRepositories.Accounts[0], browser.Accounts.Account);
         Assert.Equal("4 repositories", browser.Status);
         browser.Selected = browser.Rows[1];
         Assert.Equal("git@github.com-continuum:continuum915/ledger.git", form.Url);
@@ -199,7 +199,7 @@ public sealed class RemoteRepositoryTests
         await Ui.UntilAsync(() => _ui.H.HostingApi.Tokens.Count == 1);
         Assert.True(browser.IsLoading);
 
-        browser.Account = browser.Accounts[1];
+        browser.Accounts.Account = browser.Accounts.List[1];
         await Ui.UntilAsync(() => cancelled && _ui.H.HostingApi.Tokens.Count == 2);
         Assert.True(browser.IsLoading);
 
@@ -210,16 +210,70 @@ public sealed class RemoteRepositoryTests
     }
 
     [Fact]
-    public async Task Without_a_github_route_the_panel_explains_how_to_add_one_and_reads_nothing()
+    public async Task Without_a_saved_or_detected_github_account_the_panel_explains_how_to_add_one_and_reads_nothing()
     {
         await StartAsync(new SavedIdentity("azure", "A", "a@example.com", [new IdentityRoute("Azure DevOps", null, "a")]));
 
         var browser = OpenBrowse().Browser!;
+        await Ui.UntilAsync(() => browser.Accounts.ShowsNoAccounts);
 
-        Assert.True(browser.ShowsNoAccounts);
-        Assert.Null(browser.Account);
+        Assert.Null(browser.Accounts.Account);
         Assert.Empty(_ui.H.Credentials.Filled);
     }
+
+    [Fact]
+    public async Task With_none_saved_browse_lists_the_detected_accounts_repositories_and_saving_keeps_the_list()
+    {
+        DetectContinuum();
+        await StartAsync();
+        var browser = OpenBrowse().Browser!;
+        await Ui.UntilAsync(() => browser.Rows.Count == 4);
+
+        var account = browser.Accounts.Account!;
+        Assert.Equal("continuum915 (detected) · GitHub via github.com-continuum", account.Description);
+        Assert.True(browser.Accounts.CanSave);
+        Assert.Empty(_ui.H.SavedIdentities.Identities); // detection saves nothing
+
+        await browser.Accounts.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(_ui.H.SavedIdentities.Identities);
+        Assert.Equal(("continuum915", "continuum915@users.noreply.github.com"), (saved.Label, saved.AuthorEmail));
+        Assert.False(browser.Accounts.Account!.IsDetected);
+        Assert.False(browser.Accounts.CanSave);
+        Assert.Equal("Saved continuum915 as an identity.", browser.Accounts.Message);
+        Assert.Equal(4, browser.Rows.Count); // the repositories were not read again
+        Assert.Single(_ui.H.HostingApi.Tokens);
+    }
+
+    [Fact]
+    public async Task A_detected_account_the_identity_rules_refuse_says_why_it_was_not_saved()
+    {
+        _ui.H.SshConfig.Hosts.Add(new SshConfigHost("github.com-nobody", ["~/.ssh/id_ed25519_nobody"])); // no repository names its author
+        await StartAsync();
+        var browser = OpenBrowse().Browser!;
+        await Ui.UntilAsync(() => browser.Accounts.Account is not null);
+
+        await browser.Accounts.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("Not saved: Enter the email this identity commits with.", browser.Accounts.Message);
+        Assert.True(browser.Accounts.Account!.IsDetected);
+        Assert.Empty(_ui.H.SavedIdentities.Identities);
+    }
+
+    // ~/.ssh/config has the continuum alias, and a recent repository pushes through it as continuum915.
+    private void DetectContinuum()
+    {
+        const string recent = @"C:\src\gitapp-public";
+        _ui.H.SshConfig.Hosts.Add(new SshConfigHost("github.com-continuum", ["~/.ssh/id_ed25519_continuum"]));
+        _ui.H.Git.AddRepository(recent, Harness.Status());
+        _ui.H.Identity.ByPath[recent] = new RepositoryIdentity(
+            new GitAuthor(FakeIdentity.Global("continuum915"), FakeIdentity.Global("continuum915@users.noreply.github.com")),
+            [FakeIdentity.Ssh("origin", "git@github.com-continuum:continuum915/gitapp-public.git", "github.com-continuum", "ssh.github.com", 443, "~/.ssh/id_ed25519_continuum")],
+            FakeIdentity.GitSsh);
+        _recents = [recent];
+    }
+
+    private string[] _recents = [];
 
     [Fact]
     public void A_credential_never_shows_its_secret_when_printed() =>

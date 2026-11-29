@@ -108,12 +108,14 @@
       </ToggleButton>
       <Panel IsVisible="{Binding IsBrowsing}">
       <StackPanel Spacing="6" DataContext="{Binding Browser}" x:DataType="vm:RemoteRepositoryPickerViewModel" AutomationProperties.Name="Browse repositories">
-        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding ShowsNoAccounts}" Text="To browse, give a saved identity a GitHub route (an SSH host alias or an HTTPS user name) under Settings → Identities…" />
-        <DockPanel IsVisible="{Binding HasAccounts}">
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding Accounts.IsDetecting}" Text="Looking for GitHub accounts in ~/.ssh/config and your recent repositories…" AutomationProperties.Name="Looking for accounts" />
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding Accounts.ShowsNoAccounts}" Text="No GitHub account found. Add an identity with a GitHub route (an SSH host alias or an HTTPS user name) under Settings → Identities…" AutomationProperties.Name="No accounts" />
+        <DockPanel IsVisible="{Binding Accounts.HasAccounts}">
           <Button DockPanel.Dock="Right" Classes="ibtn" Margin="6,0,0,0" VerticalAlignment="Center" Command="{Binding RefreshCommand}" ToolTip.Tip="Read the list again" AutomationProperties.Name="Refresh repositories">
             <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Refresh}" />
           </Button>
-          <ComboBox DockPanel.Dock="Left" Width="250" Margin="0,0,6,0" FontSize="11.5" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" AutomationProperties.Name="Account">
+          <Button DockPanel.Dock="Right" Classes="sbtn" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Accounts.CanSave}" Command="{Binding Accounts.SaveCommand}" Content="Save identity" ToolTip.Tip="Keep this detected account as a saved identity (Settings → Identities…)" AutomationProperties.Name="Save identity" />
+          <ComboBox DockPanel.Dock="Left" Width="250" Margin="0,0,6,0" FontSize="11.5" ItemsSource="{Binding Accounts.List}" SelectedItem="{Binding Accounts.Account}" AutomationProperties.Name="Account">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="hosting:HostingAccount">
                 <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Description}" ToolTip.Tip="{Binding Description}" />
@@ -122,9 +124,10 @@
           </ComboBox>
           <TextBox Classes="inp" FontSize="11.5" Text="{Binding Filter}" PlaceholderText="Filter by name or description" AutomationProperties.Name="Filter repositories" />
         </DockPanel>
+        <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding Accounts.HasMessage}" Text="{Binding Accounts.Message}" AutomationProperties.Name="Save identity result" />
         <TextBlock Classes="dim" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding IsLoading}" Text="Reading repositories… Git Credential Manager may ask you to sign in to GitHub." AutomationProperties.Name="Reading repositories" />
         <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Browse problem" />
-        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="5" IsVisible="{Binding HasAccounts}">
+        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="5" IsVisible="{Binding Accounts.HasAccounts}">
           <ListBox Classes="rows revs" Height="230" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Repositories">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:RemoteRepositoryRow">

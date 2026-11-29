@@ -86,6 +86,35 @@ public sealed class CloneDialogTests
         Assert.Equal(("git@github.com-continuum:continuum915/ledger.git", Target), ui.Ui.H.Create.CloneCalls[0]);
     }
 
+    [AvaloniaFact]
+    public async Task With_no_saved_identity_browse_offers_the_detected_account_and_saving_it_keeps_the_list()
+    {
+        var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        using var _ = ui;
+        await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0);
+        ui.Ui.Overlay.CloseToastCommand.Execute(null);
+        ui.Ui.H.SshConfig.Hosts.Add(new GitGui.Domain.Identity.SshConfigHost("github.com", ["~/.ssh/id_ed25519"])); // the sample repository pushes through it
+        ui.Ui.H.Identity.Check = new GitGui.Domain.Identity.ConnectionCheck(true, "continuum915", "Authenticated as continuum915");
+        await ui.ClickAsync("Repository");
+        await ui.ClickAsync("Clone repository…");
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog is { Body: CloneForm });
+
+        await ui.ClickAsync("Browse my repositories");
+        await ui.UntilAsync(() => ui.FindAll<TextBlock>("Repository count").SingleOrDefault()?.Text == "4 repositories");
+
+        Assert.StartsWith("Test User (detected) · ", Assert.IsType<GitGui.Domain.Hosting.HostingAccount>(ui.Find<ComboBox>("Account").SelectedItem).Description);
+        await ui.HoverAsync(ui.Find<ListBox>("Repositories"));
+        ui.Render("clone-browse-detected", ThemeVariant.Dark);
+
+        await ui.ClickAsync("Save identity");
+        await ui.UntilAsync(() => ui.FindAll<TextBlock>("Save identity result").SingleOrDefault()?.Text == "Saved Test User as an identity.");
+
+        Assert.Empty(ui.FindAll<Button>("Save identity"));
+        Assert.Equal("Test User", Assert.Single(ui.Ui.H.SavedIdentities.Identities).Label);
+        Assert.Equal("4 repositories", ui.Find<TextBlock>("Repository count").Text);
+        BindingErrors.AssertNone();
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Themes))]
     public async Task An_azure_devops_project_page_shows_the_clone_url_to_use_and_the_button_takes_it(string theme)

@@ -21,6 +21,15 @@ public interface IRemoteRepositoryWorkflow
     /// <summary>The saved identities' routes to services the app can list.</summary>
     IReadOnlyList<HostingAccount> Accounts { get; }
 
+    /// <summary>
+    /// Accounts the Identities page's detection suggests (<c>~/.ssh/config</c> aliases with keys, paired with the recent
+    /// repositories' authors), for when none is saved. Reads only; nothing is saved.
+    /// </summary>
+    Task<IReadOnlyList<HostingAccount>> DetectAccountsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Saves a detected account's identity (with all its routes). Returns why it was not saved, or null.</summary>
+    Task<string?> SaveAsync(HostingAccount account, CancellationToken cancellationToken = default);
+
     /// <summary>The repositories the account owns. Problems come back on the list; cancellation throws.</summary>
     Task<RemoteRepositoryList> ListAsync(HostingAccount account, CancellationToken cancellationToken = default);
 }
@@ -47,6 +56,12 @@ public sealed class RemoteRepositoryWorkflow : IRemoteRepositoryWorkflow
     }
 
     public IReadOnlyList<HostingAccount> Accounts => HostingAccount.From(_identities.Identities);
+
+    public async Task<IReadOnlyList<HostingAccount>> DetectAccountsAsync(CancellationToken cancellationToken = default) =>
+        HostingAccount.From(await _identities.DetectAsync(cancellationToken), detected: true);
+
+    public async Task<string?> SaveAsync(HostingAccount account, CancellationToken cancellationToken = default) =>
+        (await _identities.SaveAsync(null, account.Identity, cancellationToken)).Warning;
 
     public async Task<RemoteRepositoryList> ListAsync(HostingAccount account, CancellationToken cancellationToken = default)
     {

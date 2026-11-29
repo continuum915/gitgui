@@ -32,15 +32,16 @@ public sealed record RemoteRepositoryRow(RemoteRepository Remote)
 }
 
 /// <summary>
-/// The Clone dialog's Browse panel: a saved identity's GitHub account, its repositories (read when the panel opens or the
-/// account changes, never before), a filter, and choosing one, which fills the clone URL with the account's route.
+/// The Clone dialog's Browse panel: an identity's GitHub account (<see cref="Accounts"/>), its repositories (read when the
+/// panel opens or the account changes, never before), a filter, and choosing one, which fills the clone URL with the
+/// account's route.
 /// </summary>
 public sealed class RemoteRepositoryPickerViewModel : ViewModelBase
 {
     private readonly IRemoteRepositoryWorkflow _workflow;
     private readonly Action<string> _choose;
+    private readonly Action<Exception> _report;
     private CancellationTokenSource? _loading;
-    private HostingAccount? _account;
     private IReadOnlyList<RemoteRepositoryRow> _all = [];
     private IReadOnlyList<RemoteRepositoryRow> _rows = [];
     private RemoteRepositoryRow? _selected;
@@ -53,29 +54,14 @@ public sealed class RemoteRepositoryPickerViewModel : ViewModelBase
     {
         _workflow = workflow;
         _choose = choose;
-        Accounts = workflow.Accounts;
-        RefreshCommand = new AsyncActionCommand(_ => LoadAsync(), report, _ => _account is not null && !_isLoading);
+        _report = report;
+        Accounts = new HostingAccountsViewModel(workflow, report);
+        Accounts.AccountChanged += OnAccountChanged;
+        RefreshCommand = new AsyncActionCommand(_ => LoadAsync(), report, _ => Accounts.Account is not null && !_isLoading);
     }
 
-    public IReadOnlyList<HostingAccount> Accounts { get; }
-
-    public bool HasAccounts => Accounts.Count > 0;
-
-    /// <summary>"Add a GitHub route to a saved identity…" when there is no account to browse.</summary>
-    public bool ShowsNoAccounts => !HasAccounts;
-
-    /// <summary>Choosing another account reads its repositories.</summary>
-    public HostingAccount? Account
-    {
-        get => _account;
-        set
-        {
-            if (SetField(ref _account, value))
-            {
-                _ = LoadAndReportAsync();
-            }
-        }
-    }
+    /// <summary>Which account to browse; choosing another reads its repositories.</summary>
+    public HostingAccountsViewModel Accounts { get; }
 
     public string Filter
     {
@@ -111,7 +97,7 @@ public sealed class RemoteRepositoryPickerViewModel : ViewModelBase
     public bool HasProblem => _problem is not null;
 
     /// <summary>"12 repositories", "3 of 12 repositories", "No repositories", or nothing while loading or failed.</summary>
-    public string Status => _isLoading || _problem is not null || _account is null ? string.Empty
+    public string Status => _isLoading || _problem is not null || Accounts.Account is null ? string.Empty
         : _all.Count == 0 ? "This account owns no repositories."
         : _rows.Count == _all.Count ? Count(_all.Count)
         : $"{_rows.Count} of {Count(_all.Count)}";
@@ -119,14 +105,22 @@ public sealed class RemoteRepositoryPickerViewModel : ViewModelBase
     /// <summary>Reads the account's repositories again (after signing in, or to pick up a new one).</summary>
     public AsyncActionCommand RefreshCommand { get; }
 
-    /// <summary>The panel opened: the first account's repositories are read, once.</summary>
-    public void Open()
+    /// <summary>The panel opened: accounts are found (detected when none is saved) and the first one's repositories read.</summary>
+    public void Open() => _ = OpenAndReportAsync();
+
+    private async Task OpenAndReportAsync()
     {
-        if (_account is null && HasAccounts)
+        try
         {
-            Account = Accounts[0];
+            await Accounts.OpenAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _report(exception);
         }
     }
+
+    private void OnAccountChanged(object? sender, EventArgs e) => _ = LoadAndReportAsync();
 
     private static string Count(int count) => count == 1 ? "1 repository" : $"{count} repositories";
 
@@ -145,7 +139,7 @@ public sealed class RemoteRepositoryPickerViewModel : ViewModelBase
     // A newer read (another account, Refresh) cancels the one before; only the newest result is shown.
     private async Task LoadAsync()
     {
-        if (_account is not { } account)
+        if (Accounts.Account is not { } account)
         {
             return;
         }
@@ -206,6 +200,8 @@ public sealed class RemoteRepositoryPickerViewModel : ViewModelBase
 
     protected override void OnDisposed()
     {
+        Accounts.AccountChanged -= OnAccountChanged;
+        Accounts.Dispose();
         _loading?.Cancel();
         _loading = null;
     }
