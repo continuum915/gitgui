@@ -90,6 +90,6 @@ public partial class DialogView : UserControl
     {
         var folders = await storage.OpenFolderPickerAsync(
             new FolderPickerOpenOptions { Title = title, AllowMultiple = false });
-        return folders.FirstOrDefault()?.Path.LocalPath;
+        return PickedFolder.LocalPath(folders.FirstOrDefault()?.Path);
     }
 }
