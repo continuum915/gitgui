@@ -152,6 +152,8 @@ internal sealed class UiDriver : IDisposable
         Key.Space => PhysicalKey.Space,
         Key.Up => PhysicalKey.ArrowUp,
         Key.Down => PhysicalKey.ArrowDown,
+        Key.Left => PhysicalKey.ArrowLeft,
+        Key.Right => PhysicalKey.ArrowRight,
         >= Key.A and <= Key.Z => PhysicalKey.A + (key - Key.A),
         >= Key.D0 and <= Key.D9 => PhysicalKey.Digit0 + (key - Key.D0),
         _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Add a mapping for this key."),

@@ -180,7 +180,8 @@ internal static class CompositionRoot
             new OperationBarViewModel(new AbortWorkflow(mutations, new GitMergeService(runner)), sessions, state, overlay,
                 new OperationStepsViewModel(new ContinueWorkflow(mutations, new GitRebaseService(runner)), sessions, state, overlay)),
             new ConflictActionsViewModel(new ConflictWorkflow(mutations, sessions, index), sessions, state, overlay),
-            new ConflictEditorHost(new ConflictEditorWorkflow(mutations, sessions, new GitConflictService(runner), index), sessions, state, overlay, new ConflictLayoutViewModel(preferences, state)));
+            new ConflictEditorHost(new ConflictEditorWorkflow(mutations, sessions, new GitConflictService(runner), index), sessions, state, overlay, new ConflictLayoutViewModel(preferences, state)),
+            new ChangeListOptionsViewModel(state.Report));
         return new ChangesViewModel(sessions, new RepositoryChangesWorkflow(mutations, index), state, actions);
     }
 

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Styling;
@@ -152,6 +153,73 @@ public sealed class ChangesPaneTests
         ui.Find<TextBox>("Commit description").Focus();
         await ui.PressAsync(Key.Enter, RawInputModifiers.Control);
         await ui.UntilAsync(() => ui.Git.CommitCalls.Count == 1);
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Typing_a_filter_narrows_the_lists_shows_what_is_hidden_and_escape_clears_it(string theme)
+    {
+        using var ui = await StartAsync();
+
+        await ui.TypeAsync(ui.Find<TextBox>("Filter changed files"), "*.cs");
+
+        Assert.Equal(["src/Ledger/Accounts/AccountService.cs", "src/Ledger/Import/LegacyCsvImporter.cs"], ui.Find<ListBox>("Unstaged changes").Items.Cast<App.ViewModels.ChangeEntryViewModel>().Select(entry => entry.Path));
+        Assert.Contains(ui.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "2 of 3" && text.IsEffectivelyVisible);
+        Assert.Equal("Stage the 2 shown files", ToolTip.GetTip(ui.Find<Button>("Stage all")));
+        Assert.True(ui.Find<Button>("Clear filter").IsEffectivelyVisible);
+        ui.Render("changes-filtered", Theme(theme));
+
+        await ui.PressAsync(Key.Escape);
+
+        Assert.Equal(string.Empty, ui.Ui.Changes.Options.FilterText);
+        Assert.Empty(ui.FindAll<Button>("Clear filter"));
+        Assert.Equal(3, ui.Find<ListBox>("Unstaged changes").ItemCount);
+        BindingErrors.AssertNone();
+    }
+
+    [AvaloniaFact]
+    public async Task A_filter_that_hides_every_file_in_a_section_says_so()
+    {
+        using var ui = await StartAsync();
+
+        await ui.TypeAsync(ui.Find<TextBox>("Filter changed files"), "is:untracked");
+
+        Assert.Empty(ui.FindAll<ListBox>("Unstaged changes"));
+        Assert.Empty(ui.FindAll<Button>("Stage all"));
+        var notes = ui.Window.GetVisualDescendants().OfType<App.Views.ChangesPaneView>().Single().GetVisualDescendants().OfType<TextBlock>().Where(text => text.Classes.Contains("note-row") && text.IsEffectivelyVisible).Select(text => text.Text);
+        Assert.Equal(["No staged files match the filter", "No changed files match the filter"], notes);
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Group_by_folder_shows_folder_rows_that_stage_their_files_and_open_and_close_with_the_arrow_keys(string theme)
+    {
+        using var ui = await StartAsync();
+
+        await ui.ClickAsync("Group by folder");
+
+        Assert.True(ui.Find<ToggleButton>("Group by folder").IsChecked);
+        var folder = ui.Find<ListBox>("Unstaged changes").GetVisualDescendants().OfType<ListBoxItem>()
+            .Single(item => item.DataContext is App.ViewModels.ChangeFolderViewModel { Path: "src/Ledger" });
+        await ui.HoverAsync(folder);
+        ui.Render("changes-tree", Theme(theme));
+
+        await ui.ClickAsync("Stage folder src/Ledger");
+        await ui.UntilAsync(() => ui.Git.IndexCalls.Count > 0);
+        Assert.Equal(["src/Ledger/Accounts/AccountService.cs", "src/Ledger/Import/LegacyCsvImporter.cs", "src/Ledger/appsettings.Development.json"], ui.Git.IndexCalls[^1].Paths);
+
+        var rows = ui.Find<ListBox>("Unstaged changes");
+        await ui.ClickAsync(rows.GetVisualDescendants().OfType<ListBoxItem>().Single(item => item.DataContext is App.ViewModels.ChangeFolderViewModel { Path: "src/Ledger" }));
+        Assert.Equal("src/Ledger", ui.Ui.Changes.Selection.Folder?.Path);
+        await ui.PressAsync(Key.Left);
+        Assert.Equal(1, rows.ItemCount);
+        Assert.Same(ui.Ui.Changes.Selection.WorkingRow, rows.SelectedItem); // the closed folder stays selected in the list
+        await ui.PressAsync(Key.Right); // the list kept the keyboard
+        Assert.Equal(6, rows.ItemCount);
+        Assert.Equal("src/Ledger", ui.Ui.Changes.Selection.Folder?.Path);
+        await ui.PressAsync(Key.Down); // Up and Down still move through the rows
+        Assert.Equal("Accounts", Assert.IsType<App.ViewModels.ChangeFolderViewModel>(rows.SelectedItem).Name);
+        BindingErrors.AssertNone();
     }
 
     [AvaloniaFact]

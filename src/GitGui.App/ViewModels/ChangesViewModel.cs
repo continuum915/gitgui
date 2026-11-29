@@ -2,25 +2,22 @@ using System.Windows.Input;
 using GitGui.App.Commands;
 using GitGui.Application.Changes;
 using GitGui.Application.Sessions;
-using GitGui.Domain.Git;
 
 namespace GitGui.App.ViewModels;
 
-/// <summary>Working-tree, staged, and conflict lists with selection and stage/unstage intents.</summary>
+/// <summary>
+/// Working-tree, staged, and conflict lists; <see cref="Selection"/> holds the selected row and <see cref="Staging"/>
+/// stages and unstages. <see cref="WorkingList"/> and <see cref="StagedList"/> apply the filter and the tree view
+/// (<see cref="Options"/>); conflicts are never filtered.
+/// </summary>
 public sealed class ChangesViewModel : ViewModelBase
 {
     private readonly IRepositorySessionService _sessions;
-    private readonly IRepositoryChangesWorkflow _workflow;
     private readonly OperationStateViewModel _state;
-    private readonly AsyncActionCommand _stage;
-    private readonly AsyncActionCommand _unstage;
     private RepositorySnapshot? _snapshot;
-    private IReadOnlyList<ChangeEntryViewModel> _working = [];
-    private IReadOnlyList<ChangeEntryViewModel> _staged = [];
+    private ChangeListView _workingList = ChangeListView.Empty(ChangeSection.Working);
+    private ChangeListView _stagedList = ChangeListView.Empty(ChangeSection.Staged);
     private IReadOnlyList<ChangeEntryViewModel> _conflicts = [];
-    private ChangeEntryViewModel? _selectedWorking;
-    private ChangeEntryViewModel? _selectedStaged;
-    private bool _rebuilding;
 
     public ChangesViewModel(
         IRepositorySessionService sessions,
@@ -29,7 +26,6 @@ public sealed class ChangesViewModel : ViewModelBase
         ChangeActions actions)
     {
         _sessions = sessions;
-        _workflow = workflow;
         _state = state;
         Discard = actions.Discard;
         Operation = actions.Operation;
@@ -38,14 +34,13 @@ public sealed class ChangesViewModel : ViewModelBase
         ConflictEditor = actions.Editor;
         ConflictEditor.Resolved += OnConflictResolved;
         ConflictEditor.MoveRequested += OnMoveRequested;
-
-        _stage = new AsyncActionCommand(entry => ApplyAsync(FileAction.Stage, [((ChangeEntryViewModel)entry!).Path]), state.Report, _ => CanAct);
-        _unstage = new AsyncActionCommand(entry => ApplyAsync(FileAction.Unstage, [((ChangeEntryViewModel)entry!).Path]), state.Report, _ => CanAct);
-        StageAllCommand = new AsyncActionCommand(_ => ApplyAsync(FileAction.Stage, PathsOf(Working)), state.Report, _ => CanAct && Working.Count > 0);
-        UnstageAllCommand = new AsyncActionCommand(_ => ApplyAsync(FileAction.Unstage, PathsOf(Staged)), state.Report, _ => CanAct && Staged.Count > 0);
+        Options = actions.List;
+        Options.Changed += OnOptionsChanged;
+        Selection.Selected += OnSelected;
+        Staging = new ChangeStagingCommands(workflow, state, this);
 
         _sessions.SnapshotChanged += OnSnapshotChanged;
-        _state.IsBusyChanged += OnCommandStateChanged;
+        _state.IsBusyChanged += OnBusyChanged;
         Rebuild(sessions.Current);
     }
 
@@ -63,19 +58,39 @@ public sealed class ChangesViewModel : ViewModelBase
     /// <summary>The built-in conflict editor for the selected conflicted file.</summary>
     public ConflictEditorHost ConflictEditor { get; }
 
-    public AsyncActionCommand StageAllCommand { get; }
+    /// <summary>The filter box, the list/tree switch and the closed folders.</summary>
+    public ChangeListOptionsViewModel Options { get; }
 
-    public AsyncActionCommand UnstageAllCommand { get; }
+    /// <summary>The selected file or folder row.</summary>
+    public ChangeSelectionViewModel Selection { get; } = new();
 
-    public IReadOnlyList<ChangeEntryViewModel> Working => _working;
+    /// <summary>Stage and Unstage for files, folders, everything shown, and the selected row.</summary>
+    public ChangeStagingCommands Staging { get; }
 
-    public IReadOnlyList<ChangeEntryViewModel> Staged => _staged;
+    public AsyncActionCommand StageAllCommand => Staging.StageAll;
+
+    public AsyncActionCommand UnstageAllCommand => Staging.UnstageAll;
+
+    /// <summary>The snapshot the lists show; staging acts on it.</summary>
+    public RepositorySnapshot? Snapshot => _snapshot;
+
+    /// <summary>What the Changes section shows.</summary>
+    public ChangeListView WorkingList => _workingList;
+
+    /// <summary>What the Staged section shows.</summary>
+    public ChangeListView StagedList => _stagedList;
+
+    /// <summary>Every unstaged file, filtered or not.</summary>
+    public IReadOnlyList<ChangeEntryViewModel> Working => _workingList.All;
+
+    /// <summary>Every staged file, filtered or not: what a commit takes.</summary>
+    public IReadOnlyList<ChangeEntryViewModel> Staged => _stagedList.All;
 
     public IReadOnlyList<ChangeEntryViewModel> Conflicts => _conflicts;
 
-    public int WorkingCount => _working.Count;
+    public int WorkingCount => Working.Count;
 
-    public int StagedCount => _staged.Count;
+    public int StagedCount => Staged.Count;
 
     public int ConflictCount => _conflicts.Count;
 
@@ -84,9 +99,9 @@ public sealed class ChangesViewModel : ViewModelBase
 
     public bool HasLists => !IsClean;
 
-    public bool HasStaged => _staged.Count > 0;
+    public bool HasStaged => Staged.Count > 0;
 
-    public bool HasWorking => _working.Count > 0;
+    public bool HasWorking => Working.Count > 0;
 
     /// <summary>"Stage files or hunks to commit them" under an empty Staged section.</summary>
     public bool ShowsStagedNote => !HasStaged && HasLists;
@@ -96,40 +111,18 @@ public sealed class ChangesViewModel : ViewModelBase
 
     public bool HasConflicts => _conflicts.Count > 0;
 
+    /// <summary>The selected conflicted or unstaged file (see <see cref="Selection"/>).</summary>
     public ChangeEntryViewModel? SelectedWorking
     {
-        get => _selectedWorking;
-        set
-        {
-            if (_rebuilding)
-            {
-                _selectedWorking = value;
-            }
-            else if (SetField(ref _selectedWorking, value) && value is not null)
-            {
-                _selectedStaged = null;
-                Raise(nameof(SelectedStaged));
-                ComparisonSelected?.Invoke(this, value.Comparison);
-            }
-        }
+        get => Selection.Working;
+        set => Selection.Working = value;
     }
 
+    /// <summary>The selected staged file (see <see cref="Selection"/>).</summary>
     public ChangeEntryViewModel? SelectedStaged
     {
-        get => _selectedStaged;
-        set
-        {
-            if (_rebuilding)
-            {
-                _selectedStaged = value;
-            }
-            else if (SetField(ref _selectedStaged, value) && value is not null)
-            {
-                _selectedWorking = null;
-                Raise(nameof(SelectedWorking));
-                ComparisonSelected?.Invoke(this, value.Comparison);
-            }
-        }
+        get => Selection.Staged;
+        set => Selection.Staged = value;
     }
 
     /// <summary>After a commit: select the first listed file (conflicts, then staged, then changes), or nothing.</summary>
@@ -140,11 +133,8 @@ public sealed class ChangesViewModel : ViewModelBase
             Rebuild(_sessions.Current);
         }
 
-        var first = _conflicts.Concat(_staged).Concat(_working).FirstOrDefault();
-        _selectedStaged = first is { Section: ChangeSection.Staged } ? first : null;
-        _selectedWorking = first is { Section: not ChangeSection.Staged } ? first : null;
-        Raise(nameof(SelectedWorking));
-        Raise(nameof(SelectedStaged));
+        var first = _conflicts.Concat(_stagedList.Files).Concat(_workingList.Files).FirstOrDefault();
+        Selection.Reset(first);
         ComparisonSelected?.Invoke(this, first?.Comparison);
     }
 
@@ -152,98 +142,77 @@ public sealed class ChangesViewModel : ViewModelBase
     private void OnConflictResolved(object? sender, EventArgs e) => RunOnUiContext(SelectFirst);
 
     // F8 / Shift+F8 past the last (or first) open region: the next (or previous) conflicted file, wrapping around.
-    private void OnMoveRequested(object? sender, bool forward) => SelectedWorking = ChangeSections.NextConflict(_conflicts, _selectedWorking, forward) ?? _selectedWorking;
+    private void OnMoveRequested(object? sender, bool forward) => SelectedWorking = ChangeSections.NextConflict(_conflicts, SelectedWorking, forward) ?? SelectedWorking;
 
-    private bool CanAct => !_state.IsBusy && _snapshot is { IsStale: false };
+    private void OnSelected(object? sender, ComparisonSelection comparison) => ComparisonSelected?.Invoke(this, comparison);
 
-    private static string[] PathsOf(IReadOnlyList<ChangeEntryViewModel> entries) =>
-        entries.Select(entry => entry.Path).ToArray();
-
-    private async Task ApplyAsync(FileAction action, IReadOnlyList<string> paths)
-    {
-        // Identity comes from the snapshot the user is looking at, never from editable input.
-        if (_snapshot is not { } snapshot)
-        {
-            return;
-        }
-
-        var outcome = await _workflow.ApplyAsync(new FileActionRequest(snapshot.Session.Id, snapshot.Revision, action, paths));
-        _state.Show(outcome);
-    }
+    private void OnBusyChanged(object? sender, EventArgs e) => Staging.Refresh();
 
     private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot) =>
         RunOnUiContext(() =>
         {
             Rebuild(snapshot);
-            ComparisonSelected?.Invoke(this, (_selectedWorking ?? _selectedStaged)?.Comparison);
+            ComparisonSelected?.Invoke(this, Selection.File?.Comparison);
         });
 
+    // The filter, the view or a folder changed: the diff stays, unless the file it shows is no longer listed.
+    private void OnOptionsChanged(object? sender, EventArgs e)
+    {
+        var before = Selection.File;
+        Rebuild(_snapshot);
+        if (before is not null && Selection.File is null)
+        {
+            ComparisonSelected?.Invoke(this, null);
+        }
+    }
+
     // Selection is restored by path (and section) after the lists are replaced, because the list control
-    // clears its selection whenever its items change.
+    // clears its selection whenever its items change. Rows are rebuilt from fresh entries so the tree layout binds anew.
     private void Rebuild(RepositorySnapshot? snapshot)
     {
-        _rebuilding = true;
-        try
-        {
-            var previous = _selectedWorking ?? _selectedStaged;
-            _snapshot = snapshot;
-
-            _working = Build(snapshot, ChangeSections.Working(snapshot), ChangeSection.Working, _stage, Discard.RequestCommand);
-            _staged = Build(snapshot, ChangeSections.Staged(snapshot), ChangeSection.Staged, _unstage);
-            _conflicts = Build(snapshot, ChangeSections.Conflicts(snapshot), ChangeSection.Conflict, null);
-            ConflictEditor.Rows.Attach(_conflicts);
-            RaiseLists();
-
-            var follow = ChangeSections.Reselect(previous, _working, _staged, _conflicts);
-            _selectedWorking = follow is { Section: not ChangeSection.Staged } ? follow : null;
-            _selectedStaged = follow is { Section: ChangeSection.Staged } ? follow : null;
-            Raise(nameof(SelectedWorking));
-            Raise(nameof(SelectedStaged));
-        }
-        finally
-        {
-            _rebuilding = false;
-        }
-
-        OnCommandStateChanged(this, EventArgs.Empty);
+        Selection.Rebuild(
+            () =>
+            {
+                _snapshot = snapshot;
+                _workingList = ChangeListView.Build(ChangeSection.Working, Build(snapshot, ChangeSection.Working, Staging.Stage, Discard.RequestCommand), Options, Staging.StageFolder);
+                _stagedList = ChangeListView.Build(ChangeSection.Staged, Build(snapshot, ChangeSection.Staged, Staging.Unstage), Options, Staging.UnstageFolder);
+                _conflicts = Build(snapshot, ChangeSection.Conflict, null);
+                ConflictEditor.Rows.Attach(_conflicts);
+                foreach (var name in new[] { nameof(WorkingList), nameof(StagedList), nameof(Working), nameof(Staged), nameof(Conflicts), nameof(WorkingCount), nameof(StagedCount), nameof(ConflictCount), nameof(IsClean), nameof(HasLists), nameof(HasStaged), nameof(HasWorking), nameof(ShowsStagedNote), nameof(ShowsWorkingNote), nameof(HasConflicts) })
+                {
+                    Raise(name);
+                }
+            },
+            previous => ChangeSections.Reselect(previous, [.. _workingList.Files], [.. _stagedList.Files], _conflicts),
+            folder => (folder.Section == ChangeSection.Staged ? _stagedList : _workingList).Folder(folder.Path));
+        Staging.Refresh();
     }
 
-    private void RaiseLists()
+    private static IReadOnlyList<ChangeEntryViewModel> Build(RepositorySnapshot? snapshot, ChangeSection section, ICommand? command, ICommand? discard = null)
     {
-        foreach (var name in new[] { nameof(Working), nameof(Staged), nameof(Conflicts), nameof(WorkingCount), nameof(StagedCount), nameof(ConflictCount), nameof(IsClean), nameof(HasLists), nameof(HasStaged), nameof(HasWorking), nameof(ShowsStagedNote), nameof(ShowsWorkingNote), nameof(HasConflicts) })
+        var files = section switch
         {
-            Raise(name);
-        }
-    }
-
-    private static IReadOnlyList<ChangeEntryViewModel> Build(
-        RepositorySnapshot? snapshot,
-        IReadOnlyList<GitFileStatus> files,
-        ChangeSection section,
-        AsyncActionCommand? command,
-        ICommand? discard = null) =>
-        snapshot is null
-            ? []
-            : files.Select(file => new ChangeEntryViewModel(file, section, snapshot, command, discard)).ToArray();
-
-    private void OnCommandStateChanged(object? sender, EventArgs e)
-    {
-        _stage.RaiseCanExecuteChanged();
-        _unstage.RaiseCanExecuteChanged();
-        StageAllCommand.RaiseCanExecuteChanged();
-        UnstageAllCommand.RaiseCanExecuteChanged();
+            ChangeSection.Staged => ChangeSections.Staged(snapshot),
+            ChangeSection.Conflict => ChangeSections.Conflicts(snapshot),
+            _ => ChangeSections.Working(snapshot)
+        };
+        return snapshot is null ? [] : files.Select(file => new ChangeEntryViewModel(file, section, snapshot, command, discard)).ToArray();
     }
 
     protected override void OnDisposed()
     {
         _sessions.SnapshotChanged -= OnSnapshotChanged;
-        _state.IsBusyChanged -= OnCommandStateChanged;
+        _state.IsBusyChanged -= OnBusyChanged;
         ConflictActions.Resolved -= OnConflictResolved;
         ConflictEditor.Resolved -= OnConflictResolved;
         ConflictEditor.MoveRequested -= OnMoveRequested;
+        Options.Changed -= OnOptionsChanged;
+        Selection.Selected -= OnSelected;
         ConflictEditor.Dispose();
         Discard.Dispose();
         Operation.Dispose();
         ConflictActions.Dispose();
+        Options.Dispose();
+        Selection.Dispose();
     }
 }

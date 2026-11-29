@@ -25,9 +25,36 @@
             </Button>
           </StackPanel>
         </StackPanel>
+        <Panel DockPanel.Dock="Left" Width="{Binding Indent}" />
         <TextBlock DockPanel.Dock="Left" Classes="st" Classes.M="{Binding IsModified}" Classes.A="{Binding IsAdded}" Classes.D="{Binding IsDeleted}" Classes.R="{Binding IsRenamed}" Classes.U="{Binding IsConflict}" Margin="0,0,7,0" Text="{Binding Badge}" />
         <TextBlock DockPanel.Dock="Left" Classes="fname" Classes.D="{Binding IsDeleted}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
-        <TextBlock Classes="faint" Margin="6,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Folder}" />
+        <TextBlock Classes="faint" Margin="6,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding ShowsFolder}" Text="{Binding Folder}" />
+      </DockPanel>
+    </DataTemplate>
+
+    <!-- a folder in the tree view: expand arrow, name, file count, and Stage / Unstage for everything shown inside -->
+    <DataTemplate DataType="vm:ChangeFolderViewModel">
+      <DockPanel Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="6,0,0,0">
+          <TextBlock Classes="faint" FontFamily="{StaticResource MonoFont}" FontSize="11" VerticalAlignment="Center" Text="{Binding Count}" />
+          <StackPanel Classes="hov" Orientation="Horizontal">
+            <Button Classes="ibtn" Command="{Binding Command}" CommandParameter="{Binding}" ToolTip.Tip="{Binding ActionLabel}" AutomationProperties.Name="{Binding ActionName}">
+              <Panel>
+                <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" IsVisible="{Binding IsWorkingSide}" />
+                <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Minus}" IsVisible="{Binding IsStagedSide}" />
+              </Panel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <Panel DockPanel.Dock="Left" Width="{Binding Indent}" />
+        <Button DockPanel.Dock="Left" Classes="ibtn" Width="16" Height="16" Command="{Binding ToggleCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding ToggleName}">
+          <Panel>
+            <c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.ChevronDown}" IsVisible="{Binding IsExpanded}" />
+            <c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.ChevronRight}" IsVisible="{Binding IsCollapsed}" />
+          </Panel>
+        </Button>
+        <c:GlyphIcon DockPanel.Dock="Left" Classes="tiny" Margin="2,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.Folder}" />
+        <TextBlock Classes="dim" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
       </DockPanel>
     </DataTemplate>
   </UserControl.DataTemplates>
@@ -68,66 +95,91 @@
         <TextBlock Classes="faint" TextWrapping="Wrap" TextAlignment="Center" Text="Edit files in your repository and they will show up here." />
       </StackPanel>
 
-      <Grid IsVisible="{Binding Changes.HasLists}" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
+      <DockPanel IsVisible="{Binding Changes.HasLists}">
+      <!-- filter (hover for the syntax; Esc clears) and the list / folder tree switch -->
+      <DockPanel DockPanel.Dock="Top" Margin="10,8,8,2">
+        <ToggleButton DockPanel.Dock="Right" Classes="tbtn icon" Margin="4,0,0,0" IsChecked="{Binding Changes.Options.IsTree, Mode=OneWay}" Command="{Binding Changes.Options.ToggleTreeCommand}" ToolTip.Tip="{Binding Changes.Options.ViewTooltip}" AutomationProperties.Name="Group by folder">
+          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.TreeView}" />
+        </ToggleButton>
+        <Panel>
+          <TextBox x:Name="FilterBox" Classes="inp" Padding="26,5,28,5" Text="{Binding Changes.Options.FilterText}" PlaceholderText="Filter: text, *.cs, is:untracked" AutomationProperties.Name="Filter changed files">
+            <ToolTip.Tip>
+              <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="11.5" Text="{x:Static vm:ChangeFilter.Usage}" />
+            </ToolTip.Tip>
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Escape" Command="{Binding Changes.Options.ClearFilterCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <c:GlyphIcon Classes="small" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.Search}" />
+          <Button Classes="ibtn" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0" IsVisible="{Binding Changes.Options.IsFilterTyped}" Command="{Binding Changes.Options.ClearFilterCommand}" ToolTip.Tip="Clear the filter (Esc)" AutomationProperties.Name="Clear filter">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Close}" />
+          </Button>
+        </Panel>
+      </DockPanel>
+
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
         <!-- conflicts (merge or rebase stopped) -->
         <DockPanel Classes="sec-h warn" IsVisible="{Binding Changes.HasConflicts}">
           <c:GlyphIcon DockPanel.Dock="Left" Size="13" Classes="mod" Margin="0,0,6,0" VerticalAlignment="Center" Data="{x:Static c:Icons.Warning}" />
           <TextBlock Classes="title" Text="CONFLICTS" /><TextBlock Classes="n" Text="{Binding Changes.ConflictCount}" /><Panel />
         </DockPanel>
-        <ListBox Grid.Row="1" Classes="rows" MaxHeight="150" IsVisible="{Binding Changes.HasConflicts}" ItemsSource="{Binding Changes.Conflicts}" SelectedItem="{Binding Changes.SelectedWorking}" AutomationProperties.Name="Conflicted files">
+        <ListBox Grid.Row="1" Classes="rows" MaxHeight="150" IsVisible="{Binding Changes.HasConflicts}" ItemsSource="{Binding Changes.Conflicts}" SelectedItem="{Binding Changes.Selection.Working}" AutomationProperties.Name="Conflicted files">
           <ListBox.ContextMenu>
             <!-- The row's file history or blame (a right-click selects the row first) -->
             <ContextMenu AutomationProperties.Name="File actions">
-              <MenuItem Header="File history" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
-              <MenuItem Header="Blame" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+              <MenuItem Header="File history" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
             </ContextMenu>
           </ListBox.ContextMenu>
         </ListBox>
 
         <!-- staged -->
         <DockPanel Grid.Row="3" Classes="sec-h">
-          <Button DockPanel.Dock="Right" Classes="ibtn" IsVisible="{Binding Changes.HasStaged}" Command="{Binding Changes.UnstageAllCommand}" ToolTip.Tip="Unstage all" AutomationProperties.Name="Unstage all">
+          <Button DockPanel.Dock="Right" Classes="ibtn" IsVisible="{Binding Changes.StagedList.HasShown}" Command="{Binding Changes.UnstageAllCommand}" ToolTip.Tip="{Binding Changes.StagedList.AllTooltip}" AutomationProperties.Name="Unstage all">
             <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Minus}" />
           </Button>
-          <TextBlock Classes="title" Text="STAGED" /><TextBlock Classes="n" Text="{Binding Changes.StagedCount}" /><Panel />
+          <TextBlock Classes="title" Text="STAGED" /><TextBlock Classes="n" Text="{Binding Changes.StagedList.CountText}" /><Panel />
         </DockPanel>
-        <ListBox Grid.Row="4" Classes="rows" MaxHeight="240" IsVisible="{Binding Changes.HasStaged}" ItemsSource="{Binding Changes.Staged}" SelectedItem="{Binding Changes.SelectedStaged}" AutomationProperties.Name="Staged changes">
+        <ListBox x:Name="StagedRows" Grid.Row="4" Classes="rows" MaxHeight="240" IsVisible="{Binding Changes.StagedList.HasShown}" ItemsSource="{Binding Changes.StagedList.Rows}" SelectedItem="{Binding Changes.Selection.StagedRow}" AutomationProperties.Name="Staged changes">
           <ListBox.ContextMenu>
             <!-- The row's file history or blame (a right-click selects the row first) -->
             <ContextMenu AutomationProperties.Name="File actions">
-              <MenuItem Header="File history" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
-              <MenuItem Header="Blame" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+              <MenuItem Header="File history" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
             </ContextMenu>
           </ListBox.ContextMenu>
           <ListBox.KeyBindings>
-            <KeyBinding Gesture="Space" Command="{Binding Changes.SelectedStaged.Command}" CommandParameter="{Binding Changes.SelectedStaged}" />
-            <KeyBinding Gesture="Enter" Command="{Binding Changes.SelectedStaged.Command}" CommandParameter="{Binding Changes.SelectedStaged}" />
+            <KeyBinding Gesture="Space" Command="{Binding Changes.Staging.ActOnStaged}" />
+            <KeyBinding Gesture="Enter" Command="{Binding Changes.Staging.ActOnStaged}" />
           </ListBox.KeyBindings>
         </ListBox>
         <TextBlock Grid.Row="4" Classes="note-row" IsVisible="{Binding Changes.ShowsStagedNote}" Text="Stage files or hunks to commit them" />
+        <TextBlock Grid.Row="4" Classes="note-row" IsVisible="{Binding Changes.StagedList.ShowsFilterNote}" Text="No staged files match the filter" />
 
         <!-- unstaged -->
         <DockPanel Grid.Row="5" Classes="sec-h" Margin="10,4,8,0">
-          <Button DockPanel.Dock="Right" Classes="ibtn" IsVisible="{Binding Changes.HasWorking}" Command="{Binding Changes.StageAllCommand}" ToolTip.Tip="Stage all" AutomationProperties.Name="Stage all">
+          <Button DockPanel.Dock="Right" Classes="ibtn" IsVisible="{Binding Changes.WorkingList.HasShown}" Command="{Binding Changes.StageAllCommand}" ToolTip.Tip="{Binding Changes.WorkingList.AllTooltip}" AutomationProperties.Name="Stage all">
             <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" />
           </Button>
-          <TextBlock Classes="title" Text="CHANGES" /><TextBlock Classes="n" Text="{Binding Changes.WorkingCount}" /><Panel />
+          <TextBlock Classes="title" Text="CHANGES" /><TextBlock Classes="n" Text="{Binding Changes.WorkingList.CountText}" /><Panel />
         </DockPanel>
         <TextBlock Grid.Row="6" Classes="note-row" IsVisible="{Binding Changes.ShowsWorkingNote}" Text="Everything is staged" />
-        <ListBox Grid.Row="7" Classes="rows" VerticalAlignment="Top" IsVisible="{Binding Changes.HasWorking}" ItemsSource="{Binding Changes.Working}" SelectedItem="{Binding Changes.SelectedWorking}" AutomationProperties.Name="Unstaged changes">
+        <TextBlock Grid.Row="6" Classes="note-row" IsVisible="{Binding Changes.WorkingList.ShowsFilterNote}" Text="No changed files match the filter" />
+        <ListBox x:Name="WorkingRows" Grid.Row="7" Classes="rows" VerticalAlignment="Top" IsVisible="{Binding Changes.WorkingList.HasShown}" ItemsSource="{Binding Changes.WorkingList.Rows}" SelectedItem="{Binding Changes.Selection.WorkingRow}" AutomationProperties.Name="Unstaged changes">
           <ListBox.ContextMenu>
             <!-- The row's file history or blame (a right-click selects the row first) -->
             <ContextMenu AutomationProperties.Name="File actions">
-              <MenuItem Header="File history" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
-              <MenuItem Header="Blame" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+              <MenuItem Header="File history" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
             </ContextMenu>
           </ListBox.ContextMenu>
           <ListBox.KeyBindings>
-            <KeyBinding Gesture="Space" Command="{Binding Changes.SelectedWorking.Command}" CommandParameter="{Binding Changes.SelectedWorking}" />
-            <KeyBinding Gesture="Enter" Command="{Binding Changes.SelectedWorking.Command}" CommandParameter="{Binding Changes.SelectedWorking}" />
+            <KeyBinding Gesture="Space" Command="{Binding Changes.Staging.ActOnWorking}" />
+            <KeyBinding Gesture="Enter" Command="{Binding Changes.Staging.ActOnWorking}" />
           </ListBox.KeyBindings>
         </ListBox>
       </Grid>
+      </DockPanel>
     </Panel>
   </DockPanel>
 </UserControl>

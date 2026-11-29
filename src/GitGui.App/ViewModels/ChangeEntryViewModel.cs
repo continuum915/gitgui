@@ -54,6 +54,17 @@ public sealed class ChangeEntryViewModel
 
     public string Folder => Path.LastIndexOf('/') is var slash and >= 0 ? Path[..slash] : string.Empty;
 
+    /// <summary>True when the row is listed under its folder in the tree view, so <see cref="Folder"/> is not repeated.</summary>
+    public bool InTree { get; set; }
+
+    /// <summary>How deep the row sits in the tree view (set while the rows are laid out); 0 in the flat list.</summary>
+    public int Depth { get; set; }
+
+    /// <summary>The tree view's indent; files line up with the names of sibling folders.</summary>
+    public double Indent => InTree ? (Depth * ChangeTree.IndentStep) + ChangeTree.FileOffset : 0;
+
+    public bool ShowsFolder => !InTree;
+
     /// <summary>The full path, or "old → new" for a staged rename.</summary>
     public string Tooltip => _file.OriginalPath is { } original && IsStagedSide ? $"{original} → {Path}" : Path;
 
