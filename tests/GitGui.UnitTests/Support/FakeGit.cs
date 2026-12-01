@@ -248,6 +248,15 @@ internal sealed class FakeGit :
         return DiscardFailure is not null ? throw DiscardFailure : Task.FromResult("abc1234def");
     }
 
+    /// <summary>Each Discard all: whether untracked files went too.</summary>
+    public List<bool> DiscardAllCalls { get; } = new();
+
+    public Task<string?> DiscardAllAsync(string repositoryPath, bool includeUntracked, string message, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        DiscardAllCalls.Add(includeUntracked);
+        return DiscardFailure is not null ? throw DiscardFailure : Task.FromResult<string?>("abc1234def");
+    }
+
     public int BackupCalls => BackupMessages.Count;
 
     public List<string> BackupMessages { get; } = new();

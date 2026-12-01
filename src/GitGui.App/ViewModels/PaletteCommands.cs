@@ -122,8 +122,8 @@ public static class PaletteCommands
         }
 
         yield return Item("Mark resolved", editor.MarkResolvedCommand, () => editor.CanMarkResolved ? null : "Resolve every conflict first", aliases: ["git add", "conflict"]);
-        yield return Item(editor.Panel.UseOursForAllLabel, editor.UseOursForAllCommand, null, aliases: ["ours", "conflict"]) with { RecentKey = "Use current for all" };
-        yield return Item(editor.Panel.UseTheirsForAllLabel, editor.UseTheirsForAllCommand, null, aliases: ["theirs", "conflict"]) with { RecentKey = "Use incoming for all" };
+        yield return Item(editor.Panel.UseOursForAllLabel, editor.UseOursForAllCommand, null, aliases: ["ours", "current", "conflict", "for all"]) with { RecentKey = "Use the left side in this file" };
+        yield return Item(editor.Panel.UseTheirsForAllLabel, editor.UseTheirsForAllCommand, null, aliases: ["theirs", "incoming", "conflict", "for all"]) with { RecentKey = "Use the right side in this file" };
         yield return Item("Next conflict", workspace.Changes.ConflictEditor.NextCommand, null, "F8", ["merge conflict"]);
         yield return Item("Save file", editor.SaveCommand, null, "Ctrl S", ["conflict"]);
     }
@@ -144,8 +144,17 @@ public static class PaletteCommands
         yield return Item("Unstage all", workspace.Changes.UnstageAllCommand, needsRepository, aliases: ["reset"]);
         yield return Item("Commit…", FocusComposer(workspace, repository), needsRepository, aliases: ["message"]);
         yield return Item("Amend last commit", AmendLast(workspace), () => workspace.Commit.Amend.Unavailable, aliases: ["reword", "commit --amend"]);
+        var discard = workspace.Changes.Discard;
+        yield return Item("Discard all changes…", discard.DiscardAllCommand, () => discard.AllHint, aliases: ["reset --hard", "throw away"]);
         var operation = workspace.Changes.Operation;
-        if (operation.IsVisible)
+        var all = operation.AllFiles;
+        if (all.IsVisible)
+        {
+            yield return Item(all.UseOursLabel, all.UseOursCommand, () => all.Hint, aliases: ["ours", "resolve all"]) with { RecentKey = "Use the left side in all files…" };
+            yield return Item(all.UseTheirsLabel, all.UseTheirsCommand, () => all.Hint, aliases: ["theirs", "resolve all"]) with { RecentKey = "Use the right side in all files…" };
+        }
+
+        if (operation.IsOperation)
         {
             yield return Item(operation.AbortLabel, operation.AbortCommand, () => operation.AbortHint, aliases: ["abort", "cancel", "stop"]);
             var steps = operation.Steps;

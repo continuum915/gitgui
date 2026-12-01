@@ -42,11 +42,11 @@
           <Border Classes="conf-h" ToolTip.Tip="F8 / Shift+F8: next or previous conflict · Alt+1…4: quick picks">
             <DockPanel>
               <WrapPanel DockPanel.Dock="Right" ItemSpacing="6" LineSpacing="4" VerticalAlignment="Center">
-                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Current}" Content="{Binding UseOursLabel}" AutomationProperties.Name="{Binding Names.UseOurs}" />
-                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Incoming}" Content="{Binding UseTheirsLabel}" AutomationProperties.Name="{Binding Names.UseTheirs}" />
-                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Both}" Content="Use both" AutomationProperties.Name="{Binding Names.UseBoth}" />
+                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Current}" Content="{Binding UseOursLabel}" ToolTip.Tip="{Binding UseOursTip}" AutomationProperties.Name="{Binding Names.UseOurs}" />
+                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Incoming}" Content="{Binding UseTheirsLabel}" ToolTip.Tip="{Binding UseTheirsTip}" AutomationProperties.Name="{Binding Names.UseTheirs}" />
+                <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.Both}" Content="Use both" ToolTip.Tip="{Binding UseBothTip}" AutomationProperties.Name="{Binding Names.UseBoth}" />
                 <Button Classes="hbtn" Command="{Binding PickCommand}" CommandParameter="{x:Static g:RegionChoice.BothIncomingFirst}" Content="{Binding BothTheirsFirstLabel}" AutomationProperties.Name="{Binding Names.UseBothTheirsFirst}" />
-                <Button Classes="hbtn" IsVisible="{Binding IsOpen}" Command="{Binding EditCommand}" ToolTip.Tip="Start from the current side and edit the result by hand" AutomationProperties.Name="{Binding Names.Edit}">
+                <Button Classes="hbtn" IsVisible="{Binding IsOpen}" Command="{Binding EditCommand}" ToolTip.Tip="{Binding EditTip}" AutomationProperties.Name="{Binding Names.Edit}">
                   <StackPanel Orientation="Horizontal" Spacing="4"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Edit}" /><TextBlock Text="Edit" /></StackPanel>
                 </Button>
                 <Button Classes="hbtn" IsVisible="{Binding IsResolved}" Command="{Binding UndoCommand}" ToolTip.Tip="Back to unresolved" AutomationProperties.Name="{Binding Names.Undo}">
@@ -107,12 +107,12 @@
           <Border Classes="confirm" IsVisible="{Binding HasPending}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                <Button Classes="hbtn" Command="{Binding KeepEditsCommand}" Content="Keep my edits" AutomationProperties.Name="{Binding Names.KeepEdits}" />
+                <Button Classes="hbtn" Command="{Binding KeepEditsCommand}" Content="Keep what I typed" AutomationProperties.Name="{Binding Names.KeepEdits}" />
                 <Button Classes="hbtn on" Command="{Binding ReplaceCommand}" Content="Replace" AutomationProperties.Name="{Binding Names.Replace}" />
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <c:GlyphIcon Classes="small mod" Data="{x:Static c:Icons.Warning}" />
-                <TextBlock VerticalAlignment="Center" Text="This replaces the text you edited by hand." />
+                <TextBlock VerticalAlignment="Center" Text="This replaces the text you typed in the result." />
               </StackPanel>
             </DockPanel>
           </Border>
@@ -129,8 +129,8 @@
       <Border DockPanel.Dock="Top" Classes="callout" Margin="12,10,12,0" IsVisible="{Binding Panel.HasFallbackReason}" AutomationProperties.Name="Why the editor is not shown">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" IsVisible="{Binding CanTakeSide}">
-            <Button Classes="sbtn" Height="26" Command="{Binding TakeOursCommand}" Content="{Binding Panel.TakeOursLabel}" ToolTip.Tip="Keep this side's whole file and mark it resolved" AutomationProperties.Name="Use the current side for the whole file" />
-            <Button Classes="sbtn" Height="26" Command="{Binding TakeTheirsCommand}" Content="{Binding Panel.TakeTheirsLabel}" ToolTip.Tip="Keep this side's whole file and mark it resolved" AutomationProperties.Name="Use the incoming side for the whole file" />
+            <Button Classes="sbtn" Height="26" Command="{Binding TakeOursCommand}" Content="{Binding Panel.TakeOursLabel}" ToolTip.Tip="{Binding Panel.TakeOursTip}" AutomationProperties.Name="{Binding Panel.TakeOursName}" />
+            <Button Classes="sbtn" Height="26" Command="{Binding TakeTheirsCommand}" Content="{Binding Panel.TakeTheirsLabel}" ToolTip.Tip="{Binding Panel.TakeTheirsTip}" AutomationProperties.Name="{Binding Panel.TakeTheirsName}" />
           </StackPanel>
           <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Panel.FallbackReason}" />
         </DockPanel>

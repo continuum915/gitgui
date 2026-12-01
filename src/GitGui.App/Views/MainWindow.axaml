@@ -130,7 +130,7 @@
         </Panel>
       </Border>
 
-      <!-- merge / rebase / cherry-pick / revert in progress -->
+      <!-- merge / rebase / cherry-pick / revert in progress, or restored uncommitted changes in conflict -->
       <Border DockPanel.Dock="Top" Classes="mbar" DataContext="{Binding Workspace.Changes.Operation}" IsVisible="{Binding IsVisible}" AutomationProperties.Name="Operation bar">
         <DockPanel>
           <Button DockPanel.Dock="Right" Classes="sbtn primary" Height="26" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsMerge}" Command="{Binding CommitMergeCommand}" ToolTip.Tip="{Binding CommitMergeTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Commit merge">
@@ -141,8 +141,27 @@
             <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Check}" /><TextBlock Text="Continue" /></StackPanel>
           </Button>
           <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Steps.IsVisible}" Command="{Binding Steps.SkipCommand}" ToolTip.Tip="{Binding Steps.SkipTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Skip…" Content="Skip…" />
-          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" VerticalAlignment="Center" Command="{Binding AbortCommand}" AutomationProperties.Name="{Binding AbortLabel}">
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" VerticalAlignment="Center" IsVisible="{Binding IsOperation}" Command="{Binding AbortCommand}" AutomationProperties.Name="{Binding AbortLabel}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" /><TextBlock Text="{Binding AbortLabel}" /></StackPanel>
+          </Button>
+          <!-- restored uncommitted changes conflict: no operation to abort, so Discard all (a backup is made first) -->
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" VerticalAlignment="Center" IsVisible="{Binding IsUncommitted}" Command="{Binding Discard.DiscardAllCommand}" ToolTip.Tip="{Binding Discard.AllTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Discard all changes">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" /><TextBlock Text="Discard all changes…" /></StackPanel>
+          </Button>
+          <!-- a pull's stash, fully resolved: Git still keeps it -->
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsKept}" Command="{Binding KeepStashCommand}" ToolTip.Tip="Keep the stash and hide this bar" AutomationProperties.Name="Keep stash" Content="Keep stash" />
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" VerticalAlignment="Center" IsVisible="{Binding IsKept}" Command="{Binding DropKeptCommand}" ToolTip.Tip="Delete the stash Git kept (asks first)" AutomationProperties.Name="Drop stash">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /><TextBlock Text="Drop stash…" /></StackPanel>
+          </Button>
+          <!-- one side for every conflicted file -->
+          <Button DockPanel.Dock="Right" Classes="sbtn" Height="26" Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding AllFiles.IsVisible}" ToolTip.Tip="Take one side of every conflicted file and mark them resolved (asks first)" AutomationProperties.Name="All files">
+            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding AllFiles.MenuLabel}" /><c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.ChevronDown}" /></StackPanel>
+            <Button.Flyout>
+              <MenuFlyout>
+                <MenuItem Header="{Binding AllFiles.UseOursLabel}" Command="{Binding AllFiles.UseOursCommand}" ToolTip.Tip="{Binding Labels.OursFull, StringFormat='Every file becomes the version from {0}'}" AutomationProperties.Name="Use the left side in all files" />
+                <MenuItem Header="{Binding AllFiles.UseTheirsLabel}" Command="{Binding AllFiles.UseTheirsCommand}" ToolTip.Tip="{Binding Labels.TheirsFull, StringFormat='Every file becomes the version from {0}'}" AutomationProperties.Name="Use the right side in all files" />
+              </MenuFlyout>
+            </Button.Flyout>
           </Button>
           <TextBlock DockPanel.Dock="Right" Classes="dim" FontSize="12" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Hint}" AutomationProperties.Name="Operation hint" />
           <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -150,6 +169,8 @@
               <c:GlyphIcon Classes="mod" Data="{x:Static c:Icons.Merge}" IsVisible="{Binding IsMerge}" />
               <c:GlyphIcon Classes="mod" Data="{x:Static c:Icons.Rebase}" IsVisible="{Binding IsRebase}" />
               <c:GlyphIcon Classes="mod" Data="{x:Static c:Icons.Commit}" IsVisible="{Binding IsPick}" />
+              <c:GlyphIcon Classes="mod" Data="{x:Static c:Icons.Stash}" IsVisible="{Binding IsUncommitted}" />
+              <c:GlyphIcon Classes="accent" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsKept}" />
             </Panel>
             <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}" AutomationProperties.Name="Operation title" />
             <TextBlock Classes="mono" FontSize="11.5" Foreground="{DynamicResource ModBrush}" VerticalAlignment="Center" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" AutomationProperties.Name="Operation detail" />

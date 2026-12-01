@@ -3,12 +3,26 @@ using GitGui.Domain.Git;
 namespace GitGui.App.ViewModels;
 
 /// <summary>
-/// How the two sides of a conflict are named for the operation that stopped. Git's stage 2
-/// ("ours") is on the left, stage 3 ("theirs") on the right; during a rebase "ours" is the branch being rebased onto.
+/// What each side of a conflict is, in plain words, for the operation that stopped. Git's stage 2 ("ours") is on the
+/// left, stage 3 ("theirs") on the right. Each side has a role (the column header, "YOUR EDITS"), the actual branch,
+/// commit or stash it came from (<c>Detail</c>), and the role as buttons and sentences say it ("Use your edits"). Git's
+/// "ours"/"theirs", and "current"/"incoming", are never shown: during a rebase "ours" is the upstream, and after a pull
+/// re-applies your stash "current" is what was pulled.
 /// </summary>
-public sealed record ConflictLabels(string OursKey, string OursDetail, string TheirsKey, string TheirsDetail)
+public sealed record ConflictLabels(ConflictSideLabel Left, ConflictSideLabel Right)
 {
-    public static ConflictLabels Default { get; } = new("CURRENT", string.Empty, "INCOMING", string.Empty);
+    /// <summary>Conflicts with nothing in progress and nothing more known: committed code against uncommitted edits.</summary>
+    public static ConflictLabels Default { get; } = Of(("COMMITTED", string.Empty, "committed"), ("YOUR EDITS", string.Empty, "your edits"));
+
+    /// <summary>"PULLED", "YOUR BRANCH": the left side's column header.</summary>
+    public string OursKey => Left.Key;
+
+    /// <summary>"origin/master · 10 new commits": the branch, commit or stash the left side came from.</summary>
+    public string OursDetail => Left.Detail;
+
+    public string TheirsKey => Right.Key;
+
+    public string TheirsDetail => Right.Detail;
 
     public static ConflictLabels From(GitRepositoryStatus? status)
     {
@@ -17,27 +31,55 @@ public sealed record ConflictLabels(string OursKey, string OursDetail, string Th
             return Default;
         }
 
-        var branch = status.Branch.IsDetached ? "detached HEAD" : status.Branch.Head;
+        var branch = Branch(status.Branch);
         var operation = status.Operation;
         var commit = Commit(operation);
         return operation?.Kind switch
         {
-            GitOperationKind.Merge => new("CURRENT", branch, "INCOMING", operation.Source ?? string.Empty),
-            GitOperationKind.Rebase => new("ONTO", operation.Onto ?? string.Empty, "YOUR COMMIT", commit),
-            GitOperationKind.CherryPick => new("CURRENT", branch, "PICKED", commit),
-            GitOperationKind.Revert => new("CURRENT", branch, "REVERT OF", commit),
-            _ => new("CURRENT", branch, "STASHED", string.Empty)
+            GitOperationKind.Merge => Of(("YOUR BRANCH", branch, "your branch"), ("MERGING IN", operation.Source ?? string.Empty, "merged branch")),
+            GitOperationKind.Rebase => Of(("UPSTREAM", operation.Onto ?? string.Empty, "upstream"), ("YOUR COMMIT", commit, "your commit")),
+            GitOperationKind.CherryPick => Of(("YOUR BRANCH", branch, "your branch"), ("PICKED COMMIT", commit, "picked commit")),
+            GitOperationKind.Revert => Of(("YOUR BRANCH", branch, "your branch"), ("REVERT", commit.Length > 0 ? $"undoes {commit}" : string.Empty, "revert")),
+            _ => Uncommitted(status, branch)
         };
     }
 
-    /// <summary>"current", "incoming", "onto", "your commit": the side as named in buttons ("Use onto").</summary>
-    public string Ours => OursKey.ToLowerInvariant();
+    /// <summary>"your edits", "pulled", "your branch": the side as buttons and sentences name it ("Use your edits").</summary>
+    public string Ours => Left.Name;
 
-    public string Theirs => TheirsKey.ToLowerInvariant();
+    public string Theirs => Right.Name;
+
+    /// <summary>"PULLED origin/master · 10 new commits": the role and where it came from, for tooltips and markers.</summary>
+    public string OursFull => Left.Full;
+
+    public string TheirsFull => Right.Full;
 
     /// <summary>The labels Save writes after the markers of regions left open, so other tools show the same names.</summary>
-    public ConflictMarkerLabels Markers =>
-        new(Join(OursKey, OursDetail), "BASE", Join(TheirsKey, TheirsDetail));
+    public ConflictMarkerLabels Markers => new(OursFull, "BASE", TheirsFull);
+
+    // Uncommitted changes put back on top of HEAD. After a pull's automatic stash, the left side is what was pulled.
+    private static ConflictLabels Uncommitted(GitRepositoryStatus status, string branch)
+    {
+        var uncommitted = status.Uncommitted ?? GitUncommittedConflict.WithoutStash;
+        var stash = uncommitted.HasStash ? "stash@{0}" : "uncommitted";
+        var gained = uncommitted.NewCommits switch
+        {
+            <= 0 => null,
+            1 => "1 new commit",
+            var count => $"{count} new commits"
+        };
+        if (uncommitted.IsAutostash)
+        {
+            var from = status.Branch is { HasUpstream: true, Upstream: { Length: > 0 } upstream } ? upstream : branch;
+            return Of(("PULLED", Detail(from, gained), "pulled"), ("YOUR EDITS", stash, "your edits"));
+        }
+
+        return Of(("COMMITTED", Detail(branch, gained), "committed"), ("YOUR EDITS", stash, "your edits"));
+    }
+
+    private static string Branch(GitRepositoryBranchStatus branch) => branch.IsDetached ? "detached HEAD" : branch.Head;
+
+    private static string Detail(string name, string? extra) => extra is null ? name : $"{name} · {extra}";
 
     private static string Commit(GitOperationProgress? operation)
     {
@@ -45,10 +87,17 @@ public sealed record ConflictLabels(string OursKey, string OursDetail, string Th
         return string.Join(' ', new[] { id, operation?.CurrentSubject }.Where(part => !string.IsNullOrEmpty(part)));
     }
 
-    private static string Join(string key, string detail) => detail.Length == 0 ? key : $"{key} {detail}";
+    private static ConflictLabels Of((string Key, string Detail, string Name) left, (string Key, string Detail, string Name) right) =>
+        new(new ConflictSideLabel(left.Key, left.Detail, left.Name), new ConflictSideLabel(right.Key, right.Detail, right.Name));
 }
 
-/// <summary>Accessible names for one region card's controls, unique per region ("Use current in conflict 2").</summary>
+/// <summary>One side of a conflict: its role as a header ("YOUR EDITS"), where it came from ("stash@{0}"), and the role as buttons say it ("your edits").</summary>
+public sealed record ConflictSideLabel(string Key, string Detail, string Name)
+{
+    public string Full => Detail.Length == 0 ? Key : $"{Key} {Detail}";
+}
+
+/// <summary>Accessible names for one region card's controls, unique per region ("Use your edits in conflict 2").</summary>
 public sealed record ConflictRegionNames(int Index, ConflictLabels Labels)
 {
     public string UseOurs => $"Use {Labels.Ours} in conflict {Index}";
@@ -67,5 +116,5 @@ public sealed record ConflictRegionNames(int Index, ConflictLabels Labels)
 
     public string Replace => $"Replace the edit in conflict {Index}";
 
-    public string KeepEdits => $"Keep my edits in conflict {Index}";
+    public string KeepEdits => $"Keep what I typed in conflict {Index}";
 }

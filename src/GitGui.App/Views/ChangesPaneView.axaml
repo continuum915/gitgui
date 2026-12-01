@@ -98,6 +98,9 @@
       <DockPanel IsVisible="{Binding Changes.HasLists}">
       <!-- filter (hover for the syntax; Esc clears) and the list / folder tree switch -->
       <DockPanel DockPanel.Dock="Top" Margin="10,8,8,2">
+        <Button DockPanel.Dock="Right" Classes="tbtn icon" Margin="4,0,0,0" Command="{Binding Changes.Discard.DiscardAllCommand}" ToolTip.Tip="{Binding Changes.Discard.AllTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Discard all changes">
+          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" />
+        </Button>
         <ToggleButton DockPanel.Dock="Right" Classes="tbtn icon" Margin="4,0,0,0" IsChecked="{Binding Changes.Options.IsTree, Mode=OneWay}" Command="{Binding Changes.Options.ToggleTreeCommand}" ToolTip.Tip="{Binding Changes.Options.ViewTooltip}" AutomationProperties.Name="Group by folder">
           <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.TreeView}" />
         </ToggleButton>

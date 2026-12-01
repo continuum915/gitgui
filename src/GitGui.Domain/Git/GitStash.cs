@@ -10,6 +10,9 @@ public sealed record GitStash(int Index, string Id, string Subject, IReadOnlyLis
     /// <summary>The message the discard backup uses. It and the hard-reset backup start with <see cref="BackupPrefix"/>.</summary>
     public const string BackupMessage = "GitGui backup before discarding changes";
 
+    /// <summary>The message Discard all's backup uses.</summary>
+    public const string BackupAllMessage = "GitGui backup before discarding all changes";
+
     /// <summary>Every backup the app stores (Discard, hard reset) starts with this; such stashes are labelled as backups.</summary>
     public const string BackupPrefix = "GitGui backup before ";
 

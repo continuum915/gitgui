@@ -27,14 +27,14 @@ public static class ConflictPanelText
         kind is ConflictFileKind.Binary or ConflictFileKind.TooLarge or ConflictFileKind.Filtered or ConflictFileKind.Encoding
             or ConflictFileKind.Symlink or ConflictFileKind.Submodule;
 
-    /// <summary>"Use incoming for src/x.png?" with the command it runs; the other side's changes to the file are lost.</summary>
+    /// <summary>"Use your edits for src/x.png?" with the command it runs; the other side's changes to the file are lost.</summary>
     public static DialogViewModel TakeSideDialog(string path, ConflictSide side, ConflictLabels labels)
     {
-        var (name, other) = side == ConflictSide.Ours ? (labels.Ours, labels.Theirs) : (labels.Theirs, labels.Ours);
+        var (name, full, other) = side == ConflictSide.Ours ? (labels.Ours, labels.OursFull, labels.TheirsFull) : (labels.Theirs, labels.TheirsFull, labels.OursFull);
         var flag = side == ConflictSide.Ours ? "--ours" : "--theirs";
         return DialogViewModel.Destructive(
-            $"Use the {name} version of {path}?",
-            $"The file becomes the {name} version and is marked resolved. The {other} changes to it are left out.",
+            $"Use {name} for {path}?",
+            $"The file becomes the version from {full} and is marked resolved. The changes to it from {other} are left out.",
             $"git checkout {flag} -- {path} && git add -- {path}",
             $"Use {name}");
     }
@@ -58,7 +58,16 @@ public sealed record ConflictPanel(string Path, ConflictFileKind? Kind, Conflict
 
     public string TakeTheirsLabel => $"Use {Labels.Theirs}";
 
-    public string UseOursForAllLabel => $"Use {Labels.Ours} for all";
+    public string TakeOursTip => $"Make the whole file the version from {Labels.OursFull} and mark it resolved";
 
-    public string UseTheirsForAllLabel => $"Use {Labels.Theirs} for all";
+    public string TakeTheirsTip => $"Make the whole file the version from {Labels.TheirsFull} and mark it resolved";
+
+    public string TakeOursName => $"Use {Labels.Ours} for the whole file";
+
+    public string TakeTheirsName => $"Use {Labels.Theirs} for the whole file";
+
+    /// <summary>"Use your edits in every conflict in this file": fills the open regions of this file only.</summary>
+    public string UseOursForAllLabel => $"Use {Labels.Ours} in every conflict in this file";
+
+    public string UseTheirsForAllLabel => $"Use {Labels.Theirs} in every conflict in this file";
 }

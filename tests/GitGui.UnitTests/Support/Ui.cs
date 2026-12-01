@@ -28,9 +28,10 @@ internal sealed class Ui
         Bar = new RepositoryBarViewModel(H.Open, H.Sessions, State, new RepositoryFolderViewModel(new RepositoryFolderWorkflow(H.Sessions, H.Explorer, H.Terminal), H.Sessions, State));
         Compare = new CompareViewModel(H.Compares, H.Sessions, State, Bar, new CompareSidesViewModel(H.Compares));
         Discard = new DiscardViewModel(H.Discards, H.Sessions, State, Overlay);
-        Operation = new OperationBarViewModel(H.Aborts, H.Sessions, State, Overlay, new OperationStepsViewModel(H.Continues, H.Sessions, State, Overlay));
-        ConflictActions = new ConflictActionsViewModel(H.Conflicts, H.Sessions, State, Overlay);
         ConflictEditor = new ConflictEditorHost(H.ConflictEditor, H.Sessions, State, Overlay, new ConflictLayoutViewModel(H.Preferences, State));
+        Operation = new OperationBarViewModel(H.Aborts, H.Sessions, State, Overlay, new OperationBarParts(new OperationStepsViewModel(H.Continues, H.Sessions, State, Overlay),
+            new ConflictAllFilesViewModel(H.ConflictEditor, ConflictEditor, H.Sessions, State, Overlay), Discard));
+        ConflictActions = new ConflictActionsViewModel(H.Conflicts, H.Sessions, State, Overlay);
         Changes = new ChangesViewModel(H.Sessions, H.Changes, State, new ChangeActions(Discard, Operation, ConflictActions, ConflictEditor, new ChangeListOptionsViewModel(State.Report)));
         FileHistory = new FileHistoryViewModel(new FileHistoryReader(H.Files, H.Sessions, State, Bar));
         Blame = new BlameViewModel(FileHistory, new FileViewOptionsViewModel(H.Preferences, State), State);

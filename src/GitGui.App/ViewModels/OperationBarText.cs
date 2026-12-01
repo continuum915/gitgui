@@ -1,3 +1,4 @@
+using GitGui.Application.Merge;
 using GitGui.Application.Rebase;
 using GitGui.Domain.Git;
 
@@ -79,6 +80,41 @@ public static class OperationBarText
             $"{operation.Branch ?? "HEAD"} goes back to {Short(operation.OriginalHead)}, where it was before the rebase. Commits already replayed and any resolutions are dropped.",
         _ => $"The changes from {operation.Source ?? "the commit"} that are not committed yet, and any conflict resolutions, are lost."
     };
+
+    /// <summary>
+    /// The bar while restored uncommitted changes conflict and nothing is in progress: "Your uncommitted edits conflict
+    /// with 10 commits pulled from origin/master", or "… conflict with master".
+    /// </summary>
+    public static string UncommittedTitle(GitRepositoryStatus status, GitUncommittedConflict uncommitted)
+    {
+        if (!uncommitted.IsAutostash)
+        {
+            return $"Your uncommitted edits conflict with {Current(status)}";
+        }
+
+        var from = status.Branch is { HasUpstream: true, Upstream: { Length: > 0 } upstream } ? upstream : Current(status);
+        return uncommitted.NewCommits > 0
+            ? $"Your uncommitted edits conflict with {MergeMessages.Count(uncommitted.NewCommits, "commit")} pulled from {from}"
+            : $"Your uncommitted edits conflict with what was pulled from {from}";
+    }
+
+    /// <summary>"Left: pulled (origin/master · 10 new commits) · right: your edits (stash@{0})".</summary>
+    public static string Sides(ConflictLabels labels) =>
+        $"Left: {Side(labels.Ours, labels.OursDetail)} · right: {Side(labels.Theirs, labels.TheirsDetail)}";
+
+    /// <summary>"3 conflicts left", "1 conflict left", or empty.</summary>
+    public static string ConflictsLeft(GitRepositoryStatus status) => status.Files.Count(file => file.IsUnmerged) switch
+    {
+        0 => string.Empty,
+        1 => "1 conflict left",
+        var count => $"{count} conflicts left"
+    };
+
+    /// <summary>The bar after the last conflict of a pull's restored stash was resolved: Git still keeps that stash.</summary>
+    public static string KeptHint(GitUncommittedConflict kept) =>
+        $"Git kept the stash '{kept.StashMessage}' as a copy. Drop it once you have what you need.";
+
+    private static string Side(string name, string detail) => detail.Length == 0 ? name : $"{name} ({detail})";
 
     private static string Current(GitRepositoryStatus status) => status.Branch.IsDetached ? "detached HEAD" : status.Branch.Head;
 

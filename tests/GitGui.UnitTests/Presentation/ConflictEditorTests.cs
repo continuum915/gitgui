@@ -51,7 +51,7 @@ public sealed class ConflictEditorTests
 
         region.PickCommand.Execute(RegionChoice.BothIncomingFirst);
         Assert.Equal("B-feat\nB-main", region.Result);
-        Assert.Equal("Conflict 1 of 2: kept both, incoming first", region.Title);
+        Assert.Equal("Conflict 1 of 2: kept both, merged branch first", region.Title);
 
         region.Result = "typed";
         Assert.True(region.IsEdited);
@@ -113,7 +113,7 @@ public sealed class ConflictEditorTests
         await editor.SaveCommand.ExecuteAsync(null);
 
         var write = Assert.Single(_ui.H.ConflictFiles.Writes);
-        Assert.Equal("a\nB-main\nc\nd\n<<<<<<< CURRENT main\nE-main\n||||||| BASE\ne\n=======\nE-feat\n>>>>>>> INCOMING feature\n", write.Text);
+        Assert.Equal("a\nB-main\nc\nd\n<<<<<<< YOUR BRANCH main\nE-main\n||||||| BASE\ne\n=======\nE-feat\n>>>>>>> MERGING IN feature\n", write.Text);
         Assert.DoesNotContain(_ui.H.Git.IndexCalls, call => call.Operation == "stage");
         Assert.False(editor.IsDirty);
         await Ui.UntilAsync(() => ReferenceEquals(editor.File, saved));
@@ -220,7 +220,7 @@ public sealed class ConflictEditorTests
 
         var labels = ConflictLabels.From(status);
 
-        Assert.Equal(("ONTO", "main", "YOUR COMMIT", "abcdef0 Add x"), (labels.OursKey, labels.OursDetail, labels.TheirsKey, labels.TheirsDetail));
+        Assert.Equal(("UPSTREAM", "main", "YOUR COMMIT", "abcdef0 Add x"), (labels.OursKey, labels.OursDetail, labels.TheirsKey, labels.TheirsDetail));
         Assert.Equal("your commit", labels.Theirs);
     }
 }

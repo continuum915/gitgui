@@ -124,11 +124,9 @@ public sealed class MainMenuViewModel
         var force = remote.ForcePush;
         var amend = workspace.Commit.Amend;
         var stashes = sidebar.Lists.Stashes.Actions;
-        var operation = workspace.Changes.Operation;
-        var steps = operation.Steps;
         var add = toolbar.Picker.Worktrees.Actions.Add;
         var groups = toolbar.Picker.Lists.Groups.Edit;
-        return MenuEntry.Submenu("_Repository",
+        return MenuEntry.Submenu("_Repository", [
             Run("_Refresh", repository.RefreshCommand, "F5", NeedsRepository),
             MenuEntry.Separator(),
             Run("_Fetch", remote.FetchCommand, reason: () => remote.Hint),
@@ -141,17 +139,31 @@ public sealed class MainMenuViewModel
             Run("Stage a_ll", workspace.Changes.StageAllCommand, reason: NeedsRepository),
             Run("U_nstage all", workspace.Changes.UnstageAllCommand, reason: NeedsRepository),
             Run("_Stash changes…", stashes.SaveCommand, reason: () => stashes.SaveHint),
+            Run("_Discard all changes…", workspace.Changes.Discard.DiscardAllCommand, reason: () => workspace.Changes.Discard.AllHint),
             MenuEntry.Separator(),
             Branch(toolbar),
             Run("Add _worktree…", add.ShowCommand, reason: () => add.Hint),
             MenuEntry.Submenu("_Groups",
                 Run("_Add to group…", groups.AddOpenCommand, reason: NeedsRepository),
                 Run("_New repository group…", groups.NewGroupCommand)),
-            MenuEntry.Separator(() => operation.IsVisible),
+            .. Operation(workspace.Changes.Operation)]);
+    }
+
+    // While an operation is paused or files are conflicted: finishing, aborting, and one side for every file.
+    private MenuEntry[] Operation(OperationBarViewModel operation)
+    {
+        var steps = operation.Steps;
+        var all = operation.AllFiles;
+        return
+        [
+            MenuEntry.Separator(() => operation.IsOperation || all.IsVisible),
             Run("Co_mmit merge", operation.CommitMergeCommand, reason: () => operation.CommitMergeTooltip, visible: () => operation.IsMerge),
             Run(() => steps.ContinueLabel, steps.ContinueCommand, reason: () => steps.ContinueHint, visible: () => steps.IsVisible),
             Run("Skip this commit…", steps.SkipCommand, reason: () => steps.SkipHint, visible: () => steps.IsVisible),
-            Run(() => operation.AbortLabel, operation.AbortCommand, reason: () => operation.AbortHint, visible: () => operation.IsVisible));
+            Run(() => operation.AbortLabel, operation.AbortCommand, reason: () => operation.AbortHint, visible: () => operation.IsOperation),
+            Run(() => all.UseOursLabel, all.UseOursCommand, reason: () => all.Hint, visible: () => all.IsVisible),
+            Run(() => all.UseTheirsLabel, all.UseTheirsCommand, reason: () => all.Hint, visible: () => all.IsVisible)
+        ];
     }
 
     // Branch work on the current branch; "Edit branch commits…" is the interactive rebase editor.

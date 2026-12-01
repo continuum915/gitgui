@@ -510,6 +510,12 @@
         <CheckBox Classes="chk" IsChecked="{Binding Plain}" Content="Overwrite even if the remote branch changed since then (plain --force)" AutomationProperties.Name="Plain force" />
       </StackPanel>
     </DataTemplate>
+    <DataTemplate DataType="vm:DiscardAllForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10" IsVisible="{Binding HasUntracked}">
+        <CheckBox Classes="chk" IsChecked="{Binding IncludeUntracked}" Content="{Binding Label}" AutomationProperties.Name="Also delete untracked files" />
+        <TextBlock Classes="faint" FontSize="11.5" Margin="28,-4,0,0" TextWrapping="Wrap" Text="{Binding Note}" />
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="vm:StashSaveForm">
       <StackPanel Spacing="6" Margin="0,0,0,10">
         <TextBlock Classes="dim" FontSize="11.5" Text="Message (optional)" />

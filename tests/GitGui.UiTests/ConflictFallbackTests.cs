@@ -64,10 +64,10 @@ public sealed class ConflictFallbackTests
         using var ui = await StartAsync(FakeConflicts.Text(Text, FakeConflicts.TwoRegions()));
         var editor = await SelectAsync(ui, Text);
 
-        await ui.ClickAsync("Use onto in conflict 1");
+        await ui.ClickAsync("Use upstream in conflict 1");
         await ui.SettleAsync();
 
-        Assert.Equal("ONTO", editor.Labels.OursKey);
+        Assert.Equal("UPSTREAM", editor.Labels.OursKey);
         Assert.Equal("9f3c2a1 Round transfer amounts", editor.Labels.TheirsDetail);
         Assert.NotNull(ui.Find<Button>("Use your commit in conflict 2"));
         Assert.Equal("1/2", ui.Ui.Changes.Conflicts.Single(entry => entry.Path == Text).ConflictRow!.Progress);
@@ -84,10 +84,10 @@ public sealed class ConflictFallbackTests
         var editor = await SelectAsync(ui, Image);
 
         Assert.True(editor.IsFallback);
-        Assert.True(ui.Find<Button>("Use the incoming side for the whole file").IsEffectivelyEnabled);
+        Assert.True(ui.Find<Button>("Use your commit for the whole file").IsEffectivelyEnabled);
         ui.Render("conflict-binary", Theme(theme));
 
-        await ui.ClickAsync("Use the current side for the whole file");
+        await ui.ClickAsync("Use upstream for the whole file");
         await ui.UntilAsync(() => ui.Ui.Overlay.Dialog is not null);
         await ui.SettleAsync();
         Assert.Equal($"git checkout --ours -- {Image} && git add -- {Image}", ui.Ui.Overlay.Dialog!.Command);
@@ -142,10 +142,10 @@ public sealed class ConflictFallbackTests
         await SelectAsync(ui, Text);
 
         ui.Ui.Palette.OpenCommand.Execute(null);
-        ui.Ui.Palette.Filter = "for all";
+        ui.Ui.Palette.Filter = "in this file";
         await ui.SettleAsync();
 
-        Assert.Contains(ui.Ui.Palette.Rows, row => row.Label == "Use onto for all");
-        Assert.Contains(ui.Ui.Palette.Rows, row => row.Label == "Use your commit for all");
+        Assert.Contains(ui.Ui.Palette.Rows, row => row.Label == "Use upstream in every conflict in this file");
+        Assert.Contains(ui.Ui.Palette.Rows, row => row.Label == "Use your commit in every conflict in this file");
     }
 }

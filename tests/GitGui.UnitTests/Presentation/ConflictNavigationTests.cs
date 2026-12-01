@@ -48,7 +48,8 @@ public sealed class ConflictNavigationTests
         Assert.True(editor.IsFallback);
         Assert.Contains(reason, editor.Panel.FallbackReason);
         Assert.True(editor.TakeTheirsCommand.CanExecute(null));
-        Assert.Equal("Use incoming", editor.Panel.TakeTheirsLabel);
+        Assert.Equal("Use merged branch", editor.Panel.TakeTheirsLabel);
+        Assert.Equal("Use your branch for the whole file", editor.Panel.TakeOursName);
     }
 
     [Fact]
@@ -149,28 +150,48 @@ public sealed class ConflictNavigationTests
         var labels = PaletteCommands.From(_ui.Toolbar, _ui.Sidebar, _ui.Workspace).ToDictionary(item => item.Label);
 
         Assert.Equal("Resolve every conflict first", labels["Mark resolved"].Reason!());
-        Assert.Contains("Use current for all", labels.Keys);
-        Assert.Contains("Use incoming for all", labels.Keys);
+        Assert.Contains("Use your branch in every conflict in this file", labels.Keys);
+        Assert.Contains("Use merged branch in every conflict in this file", labels.Keys);
+        Assert.Contains("Use your branch in all files…", labels.Keys);
+        Assert.Contains("Use merged branch in all files…", labels.Keys);
         Assert.Equal("F8", labels["Next conflict"].Shortcut);
         Assert.Contains("Save file", labels.Keys);
     }
 
     [Theory]
-    [InlineData(GitOperationKind.CherryPick, "PICKED")]
-    [InlineData(GitOperationKind.Revert, "REVERT OF")]
-    public void Cherry_pick_and_revert_name_the_incoming_side(GitOperationKind kind, string key)
+    [InlineData(GitOperationKind.CherryPick, "PICKED COMMIT", "0123456 Fix", "picked commit")]
+    [InlineData(GitOperationKind.Revert, "REVERT", "undoes 0123456 Fix", "revert")]
+    public void Cherry_pick_and_revert_name_the_incoming_side(GitOperationKind kind, string key, string detail, string name)
     {
         var status = Harness.Status() with { Operation = new GitOperationProgress(kind) { CurrentCommitId = "0123456789", CurrentSubject = "Fix" } };
 
         var labels = ConflictLabels.From(status);
 
-        Assert.Equal(("CURRENT", key, "0123456 Fix"), (labels.OursKey, labels.TheirsKey, labels.TheirsDetail));
+        Assert.Equal(("YOUR BRANCH", "your branch", key, detail, name), (labels.OursKey, labels.Ours, labels.TheirsKey, labels.TheirsDetail, labels.Theirs));
     }
 
     [Fact]
-    public void A_stash_conflict_has_no_operation_and_names_the_stash()
+    public void Conflicts_with_nothing_in_progress_are_your_edits_against_what_is_committed()
     {
-        Assert.Equal("STASHED", ConflictLabels.From(Harness.Status()).TheirsKey);
+        var labels = ConflictLabels.From(Harness.Status());
+
+        Assert.Equal(("COMMITTED", "committed", "YOUR EDITS", "your edits"), (labels.OursKey, labels.Ours, labels.TheirsKey, labels.Theirs));
+    }
+
+    [Fact]
+    public void A_pulls_restored_stash_names_the_left_side_as_pulled()
+    {
+        var status = Harness.Status() with
+        {
+            Branch = Harness.Status().Branch with { Upstream = "origin/main" },
+            Uncommitted = new GitUncommittedConflict("0123456789abcdef", "On main: SmartGit: automatic stash on Pull.", "SmartGit: automatic stash on Pull.", IsAutostash: true, NewCommits: 10)
+        };
+
+        var labels = ConflictLabels.From(status);
+
+        Assert.Equal(("PULLED", "origin/main · 10 new commits", "pulled"), (labels.OursKey, labels.OursDetail, labels.Ours));
+        Assert.Equal(("YOUR EDITS", "stash@{0}", "your edits"), (labels.TheirsKey, labels.TheirsDetail, labels.Theirs));
+        Assert.Equal(new ConflictMarkerLabels("PULLED origin/main · 10 new commits", "BASE", "YOUR EDITS stash@{0}"), labels.Markers);
     }
 
     [Fact]

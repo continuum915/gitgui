@@ -20,6 +20,12 @@ public sealed record ConflictWriteRequest(Guid SessionId, int Revision, string P
 /// <summary>Take a whole side of a conflicted file and stage it.</summary>
 public sealed record ConflictSideRequest(Guid SessionId, int Revision, string Path, ConflictSide Side, string SideName);
 
+/// <summary>
+/// Take one whole side of every listed conflicted file and stage them: the files the user saw as both changed. A file
+/// one side deleted is never in <paramref name="Paths"/> (there is no such side to take).
+/// </summary>
+public sealed record ConflictSideAllRequest(Guid SessionId, int Revision, IReadOnlyList<string> Paths, ConflictSide Side, string SideName);
+
 /// <summary>The outcome, and whether nothing was written because the file changed on disk since the editor read it.</summary>
 public sealed record ConflictWriteOutcome(OperationOutcome Outcome, bool ChangedOnDisk);
 
@@ -31,6 +37,8 @@ public interface IConflictEditorWorkflow
     Task<ConflictWriteOutcome> WriteAsync(ConflictWriteRequest request, CancellationToken cancellationToken = default);
 
     Task<OperationOutcome> TakeSideAsync(ConflictSideRequest request, CancellationToken cancellationToken = default);
+
+    Task<OperationOutcome> TakeSideForAllAsync(ConflictSideAllRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Reads conflicted files and writes the editor's result through the mutation runner.</summary>
@@ -102,6 +110,52 @@ public sealed class ConflictEditorWorkflow : IConflictEditorWorkflow
             });
 
         return _runner.RunAsync(plan, cancellationToken);
+    }
+
+    /// <summary>Conflicted files whose both sides still exist, so a whole side can be taken (not a delete conflict).</summary>
+    public static IReadOnlyList<string> SideTakeable(GitRepositoryStatus status) =>
+        status.Files.Where(file => file.IsUnmerged && ConflictWorkflow.Deletion(file) == ConflictDeletion.None).Select(file => file.Path).ToArray();
+
+    public Task<OperationOutcome> TakeSideForAllAsync(ConflictSideAllRequest request, CancellationToken cancellationToken = default)
+    {
+        var plan = new MutationPlan(
+            $"Use {request.SideName} in all files",
+            request.SessionId,
+            request.Revision,
+            (snapshot, _) => Task.FromResult(CheckAll(request, snapshot)),
+            async (snapshot, token) =>
+            {
+                var session = snapshot.Session;
+                foreach (var path in request.Paths)
+                {
+                    await _conflicts.TakeSideAsync(session.Root, path, request.Side, session.Executable, token);
+                }
+
+                await _index.StageAsync(session.Root, request.Paths, session.Executable, token);
+                var left = snapshot.Status.Files.Count(file => file.IsUnmerged) - request.Paths.Count;
+                var files = request.Paths.Count == 1 ? "1 file" : $"{request.Paths.Count} files";
+                return $"Used {request.SideName} in {files}" + (left switch
+                {
+                    <= 0 => " · no conflicts left",
+                    1 => " · 1 conflict left (a deleted file)",
+                    _ => $" · {left} conflicts left (deleted files)"
+                });
+            });
+
+        return _runner.RunAsync(plan, cancellationToken);
+    }
+
+    private static string? CheckAll(ConflictSideAllRequest request, RepositorySnapshot snapshot)
+    {
+        if (request.Paths.Count == 0)
+        {
+            return "There are no conflicted files to resolve this way. Nothing was changed.";
+        }
+
+        var takeable = SideTakeable(snapshot.Status).ToHashSet(StringComparer.Ordinal);
+        return request.Paths.All(takeable.Contains)
+            ? null
+            : "The conflicted files changed since you chose. Nothing was changed; choose again.";
     }
 
     private static string? Check(string path, RepositorySnapshot snapshot) =>

@@ -57,9 +57,9 @@ public sealed class ConflictRegionViewModel : ViewModelBase
 
     public string BaseText => _region.Base.Count == 0 ? "(no lines in base: both sides added code here)" : ConflictMerge.Text(_region.Base);
 
-    public string OursMarker => $"<<<<<<< {Labels.OursKey} {Labels.OursDetail}".TrimEnd();
+    public string OursMarker => $"<<<<<<< {Labels.OursFull}";
 
-    public string TheirsMarker => $">>>>>>> {Labels.TheirsKey} {Labels.TheirsDetail}".TrimEnd();
+    public string TheirsMarker => $">>>>>>> {Labels.TheirsFull}";
 
     public RegionChoice? Choice => _choice;
 
@@ -113,6 +113,15 @@ public sealed class ConflictRegionViewModel : ViewModelBase
     public string UseTheirsLabel => $"Use {Labels.Theirs}";
 
     public string BothTheirsFirstLabel => $"Both, {Labels.Theirs} first";
+
+    /// <summary>Tooltips naming where each side came from ("Keep these lines from PULLED origin/master").</summary>
+    public string UseOursTip => $"Keep these lines from {Labels.OursFull}";
+
+    public string UseTheirsTip => $"Keep these lines from {Labels.TheirsFull}";
+
+    public string UseBothTip => $"Keep both: {Labels.Ours} first, then {Labels.Theirs}";
+
+    public string EditTip => $"Start from the {Labels.Ours} lines and edit the result by hand";
 
     /// <summary>Puts back a draft or a saved result without counting it as a new change.</summary>
     public void Restore(RegionChoice? choice, string? result)

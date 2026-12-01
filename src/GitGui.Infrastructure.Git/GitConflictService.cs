@@ -74,7 +74,7 @@ public sealed class GitConflictService : IGitConflictService
     {
         var result = await _processRunner.RunAsync(executable.ExecutablePath, repositoryPath,
             ["--literal-pathspecs", "checkout", side == ConflictSide.Ours ? "--ours" : "--theirs", "--", relativePath], cancellationToken);
-        result.EnsureSuccess($"Could not take the {(side == ConflictSide.Ours ? "current" : "incoming")} version of '{relativePath}'.");
+        result.EnsureSuccess($"Could not take the {(side == ConflictSide.Ours ? "left (git --ours)" : "right (git --theirs)")} version of '{relativePath}'.");
     }
 
     /// <summary>The working file's identity for the stale check; empty when it does not exist.</summary>

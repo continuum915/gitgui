@@ -25,4 +25,18 @@ public interface IGitDiscardService
         string message,
         GitExecutableInfo executable,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Discard all: backs up every change as a stash with <paramref name="message"/> (conflicted files as they are on disk,
+    /// and untracked files too when they are deleted), then <c>git reset --hard HEAD</c>, and with
+    /// <paramref name="includeUntracked"/> <c>git clean -fd</c> (ignored files stay). Works with conflicts, where
+    /// <c>git stash create</c> refuses. Nothing is discarded unless the backup succeeded. Returns the backup's short id,
+    /// or null when there was nothing to back up (only the index and conflict state were reset).
+    /// </summary>
+    Task<string?> DiscardAllAsync(
+        string repositoryPath,
+        bool includeUntracked,
+        string message,
+        GitExecutableInfo executable,
+        CancellationToken cancellationToken = default);
 }

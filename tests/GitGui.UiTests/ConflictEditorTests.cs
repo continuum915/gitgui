@@ -80,11 +80,11 @@ public sealed class ConflictEditorTests
         Assert.False(ui.Find<Button>("Mark resolved").IsEffectivelyEnabled);
         ui.Render("conflict-editor-open", Theme(theme));
 
-        await ui.ClickAsync("Use current in conflict 1");
+        await ui.ClickAsync("Use your branch in conflict 1");
         await ui.ClickAsync("Edit conflict 2");
         await ui.SettleAsync();
         editor.Regions[1].Result = "    source.Debit(amount, limit.Reference);\n    target.Credit(amount, limit.Reference);";
-        await ui.ClickAsync("Use incoming in conflict 2");
+        await ui.ClickAsync("Use merged branch in conflict 2");
         await ui.SettleAsync();
 
         Assert.True(editor.Regions[1].HasPending);
@@ -92,7 +92,7 @@ public sealed class ConflictEditorTests
         Assert.True(ui.Find<Button>("Mark resolved").IsEffectivelyEnabled);
         ui.Render("conflict-editor-picked", Theme(theme));
 
-        await ui.ClickAsync("Keep my edits in conflict 2");
+        await ui.ClickAsync("Keep what I typed in conflict 2");
         await ui.SettleAsync();
         Assert.Contains("limit.Reference", editor.Regions[1].Result);
         BindingErrors.AssertNone();
@@ -122,8 +122,8 @@ public sealed class ConflictEditorTests
         ui.Ui.H.ConflictFiles.Written = _ => ui.Git.Statuses[SampleRepository.Root] =
             Merging(new GitFileStatus(First, null, GitFileState.Modified, GitFileState.Unmodified, false), Conflicted(Second));
 
-        await ui.ClickAsync("Use incoming in conflict 1");
-        await ui.ClickAsync("Use current in conflict 2");
+        await ui.ClickAsync("Use merged branch in conflict 1");
+        await ui.ClickAsync("Use your branch in conflict 2");
         await ui.ClickAsync("Mark resolved");
         await ui.UntilAsync(() => ui.Ui.Changes.SelectedWorking?.Path == Second);
         await ui.SettleAsync();
@@ -145,8 +145,8 @@ public sealed class ConflictEditorTests
         await ui.UntilAsync(() => ui.Ui.H.ConflictFiles.Writes.Count == 1);
 
         var text = ui.Ui.H.ConflictFiles.Writes[0].Text;
-        Assert.Contains("<<<<<<< CURRENT ", text);
-        Assert.Contains(">>>>>>> INCOMING fix/rounding", text);
+        Assert.Contains("<<<<<<< YOUR BRANCH ", text);
+        Assert.Contains(">>>>>>> MERGING IN fix/rounding", text);
         Assert.DoesNotContain(ui.Git.IndexCalls, call => call.Operation == "stage");
     }
 
@@ -157,8 +157,8 @@ public sealed class ConflictEditorTests
         var (ui, editor) = await OpenAsync();
         using var _ = ui;
         ui.Ui.H.ConflictFiles.ChangedOnDisk.Add(First);
-        await ui.ClickAsync("Use current in conflict 1");
-        await ui.ClickAsync("Use current in conflict 2");
+        await ui.ClickAsync("Use your branch in conflict 1");
+        await ui.ClickAsync("Use your branch in conflict 2");
 
         await ui.ClickAsync("Mark resolved");
         await ui.UntilAsync(() => ui.Ui.Overlay.Dialog is not null);

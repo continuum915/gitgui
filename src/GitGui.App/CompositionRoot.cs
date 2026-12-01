@@ -198,12 +198,17 @@ internal static class CompositionRoot
     {
         var (sessions, state, overlay) = shared;
         var index = new GitIndexService(runner);
+        var discard = new DiscardViewModel(new DiscardWorkflow(mutations, new GitDiscardService(runner)), sessions, state, overlay);
+        var conflicts = new ConflictEditorWorkflow(mutations, sessions, new GitConflictService(runner), index);
+        var editor = new ConflictEditorHost(conflicts, sessions, state, overlay, new ConflictLayoutViewModel(preferences, state));
         var actions = new ChangeActions(
-            new DiscardViewModel(new DiscardWorkflow(mutations, new GitDiscardService(runner)), sessions, state, overlay),
-            new OperationBarViewModel(new AbortWorkflow(mutations, new GitMergeService(runner)), sessions, state, overlay,
-                new OperationStepsViewModel(new ContinueWorkflow(mutations, new GitRebaseService(runner)), sessions, state, overlay)),
+            discard,
+            new OperationBarViewModel(new AbortWorkflow(mutations, new GitMergeService(runner)), sessions, state, overlay, new OperationBarParts(
+                new OperationStepsViewModel(new ContinueWorkflow(mutations, new GitRebaseService(runner)), sessions, state, overlay),
+                new ConflictAllFilesViewModel(conflicts, editor, sessions, state, overlay),
+                discard)),
             new ConflictActionsViewModel(new ConflictWorkflow(mutations, sessions, index), sessions, state, overlay),
-            new ConflictEditorHost(new ConflictEditorWorkflow(mutations, sessions, new GitConflictService(runner), index), sessions, state, overlay, new ConflictLayoutViewModel(preferences, state)),
+            editor,
             new ChangeListOptionsViewModel(state.Report));
         return new ChangesViewModel(sessions, new RepositoryChangesWorkflow(mutations, index), state, actions);
     }

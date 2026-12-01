@@ -24,6 +24,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         Menu = new MainMenuViewModel(toolbar, sidebar, workspace, overlay, Help);
         PaletteSources.Attach(toolbar.Palette, toolbar, sidebar, workspace, statusBar.Identity, Help);
         workspace.AttachStashDetail(sidebar.Lists.Stashes.Detail);
+        workspace.Changes.Operation.AttachStashes(sidebar.Lists.Stashes.Actions);
         FollowUps.Attach(toolbar, workspace);
     }
 
