@@ -21,3 +21,6 @@ coverage/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Local-only issue tracker (specs and tickets)
+.scratch/
