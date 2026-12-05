@@ -88,7 +88,7 @@ public sealed class IdentitySwitchViewModel
 
         if (!form.HasChoices)
         {
-            dialog.Callouts.Add(new Callout(CalloutKind.Info, "There are no saved identities yet. Add the accounts you use in Settings → Identities…"));
+            dialog.Callouts.Add(new Callout(CalloutKind.Info, "There are no saved identities yet. Add the accounts you use in Settings → Identities"));
             dialog.AddButton("Identities…", "identities");
         }
 

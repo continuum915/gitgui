@@ -6,21 +6,19 @@ using GitGui.Domain.Identity;
 namespace GitGui.App.ViewModels;
 
 /// <summary>
-/// Settings → "Identities…": the saved list the chip and panel
-/// name identities by, and the dialog that manages it. <see cref="Changed"/> fires on the UI thread after a save.
+/// Settings → Identities: the saved list the chip and panel name identities by, and the page that manages it (shown in the
+/// Settings dialog, which the shell attaches through <see cref="Open"/>). <see cref="Changed"/> fires on the UI thread after a save.
 /// </summary>
 public sealed class IdentitiesViewModel : ViewModelBase
 {
     private readonly ISavedIdentitiesWorkflow _workflow;
     private readonly OperationStateViewModel _state;
-    private readonly OverlayViewModel _overlay;
 
-    public IdentitiesViewModel(ISavedIdentitiesWorkflow workflow, OperationStateViewModel state, OverlayViewModel overlay)
+    public IdentitiesViewModel(ISavedIdentitiesWorkflow workflow, OperationStateViewModel state)
     {
         _workflow = workflow;
         _state = state;
-        _overlay = overlay;
-        OpenCommand = new RelayCommand(() => Background.Run(OpenAsync, _state.Report));
+        OpenCommand = new RelayCommand(() => Background.Run(() => Open?.Invoke() ?? Task.CompletedTask, _state.Report));
         _workflow.Changed += OnWorkflowChanged;
     }
 
@@ -28,28 +26,25 @@ public sealed class IdentitiesViewModel : ViewModelBase
 
     public IReadOnlyList<SavedIdentity> Saved => _workflow.Identities;
 
-    /// <summary>Opens the Identities dialog.</summary>
+    /// <summary>Opens Settings on its Identities page.</summary>
     public IRelayCommand OpenCommand { get; }
 
-    /// <summary>The open dialog's body, for tests.</summary>
+    /// <summary>Shows the Identities page; set by the shell to open Settings there.</summary>
+    public Func<Task>? Open { get; set; }
+
+    /// <summary>The Identities page's list while Settings shows it, for tests.</summary>
     public IdentityListViewModel? List { get; private set; }
 
-    private async Task OpenAsync()
+    /// <summary>A new list for the Identities page; it starts looking for accounts to suggest at once.</summary>
+    public IdentityListViewModel CreateList()
     {
         var list = List = new IdentityListViewModel(_workflow, _state.Report);
-        var dialog = new DialogViewModel("Identities")
-        {
-            Subtitle = "Who you commit and push as. A repository's identity is named after these, with a warning when its author and push account differ.",
-            Body = list,
-            Width = 640,
-            Note = "Removing an identity never changes a repository.",
-        };
-        dialog.AddButton("Close", "close", DialogButtonKind.Primary);
-        var shown = _overlay.ShowAsync(dialog);
-        await list.DetectAsync();
-        await shown;
-        List = null;
+        Background.Run(list.DetectAsync, _state.Report);
+        return list;
     }
+
+    /// <summary>Settings closed: the page's list is gone.</summary>
+    public void ReleaseList() => List = null;
 
     private void OnWorkflowChanged(object? sender, EventArgs e) => RunOnUiContext(() => Changed?.Invoke(this, EventArgs.Empty));
 

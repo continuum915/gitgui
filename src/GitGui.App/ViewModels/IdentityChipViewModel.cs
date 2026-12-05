@@ -38,7 +38,7 @@ public sealed class IdentityChipViewModel : ViewModelBase
         Reload();
     }
 
-    /// <summary>Settings → "Identities…": the saved identities this chip names the halves by.</summary>
+    /// <summary>Settings → Identities: the saved identities this chip names the halves by.</summary>
     public IdentitiesViewModel Identities { get; }
 
     /// <summary>"Switch identity…": from the panel and the palette.</summary>

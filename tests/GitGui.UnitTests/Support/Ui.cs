@@ -57,7 +57,7 @@ internal sealed class Ui
         Stashes = new StashesViewModel(H.Stashes, H.Sessions, State, StashActions);
         SidebarLists = new SidebarListsViewModel(H.Sessions, State, Branches, Bar, new SidebarSections(Stashes, Worktrees));
         Sidebar = new SidebarViewModel(Bar, Workspace, SidebarLists, H.Preferences, State);
-        Identities = new IdentitiesViewModel(H.SavedIdentities, State, Overlay);
+        Identities = new IdentitiesViewModel(H.SavedIdentities, State);
         Identity = new IdentityChipViewModel(H.Identities, H.Sessions, State, Overlay, Identities);
         StatusBar = new StatusBarViewModel(H.Sessions, State, Remote, new OperationProgressViewModel(H.Coordinator, State, Overlay, Time), Identity);
         Shell = new MainWindowViewModel(Toolbar, Sidebar, Workspace, Overlay, StatusBar);
@@ -158,7 +158,7 @@ internal sealed class Ui
 
     public IdentityChipViewModel Identity { get; }
 
-    /// <summary>Settings → "Identities…".</summary>
+    /// <summary>Settings → Identities.</summary>
     public IdentitiesViewModel Identities { get; }
 
     public StatusBarViewModel StatusBar { get; }

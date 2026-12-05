@@ -5,7 +5,7 @@ using GitGui.UnitTests.Support;
 
 namespace GitGui.UnitTests.Presentation;
 
-/// <summary>The chip and panel name saved identities, the mismatch callout, and Settings → "Identities…".</summary>
+/// <summary>The chip and panel name saved identities, the mismatch callout, and Settings → Identities.</summary>
 public sealed class SavedIdentitiesTests
 {
     // The sample repository commits as test@example.com and pushes to origin through the github.com alias.
@@ -133,14 +133,34 @@ public sealed class SavedIdentitiesTests
     }
 
     [Fact]
-    public void The_palette_row_opens_the_identities_page()
+    public async Task The_palette_row_opens_settings_on_the_identities_page()
     {
         var row = PaletteSources.Identities(_ui.Identities);
 
         Assert.Equal(("Commands", "Identities…"), (row.Section, row.Label));
         Assert.Null(row.Reason);
         row.Command.Execute(row.Parameter);
-        Assert.IsType<IdentityListViewModel>(_ui.Overlay.Dialog?.Body);
+        await Ui.UntilAsync(() => _ui.Overlay.Dialog is not null);
+        var body = Assert.IsType<SettingsBody>(_ui.Overlay.Dialog!.Body);
+        Assert.True(body.IsIdentities);
+        Assert.Same(_ui.Identities.List, body.Identities);
         Assert.Same(_ui.Identities, _ui.Shell.Toolbar.Identities);
+    }
+
+    [Fact]
+    public async Task The_identities_list_is_made_only_when_its_page_is_shown_and_released_on_close()
+    {
+        _ui.Shell.Settings.OpenCommand.Execute(null);
+        await Ui.UntilAsync(() => _ui.Shell.Settings.Body is not null);
+        var body = _ui.Shell.Settings.Body!;
+        Assert.Null(body.Identities);
+        Assert.Null(_ui.Identities.List);
+
+        body.Tabs.Single(tab => tab.Page == SettingsPage.Identities).SelectCommand.Execute(null);
+
+        Assert.NotNull(body.Identities);
+        Assert.Same(body.Identities, _ui.Identities.List);
+        _ui.Overlay.DismissCommand.Execute(null);
+        await Ui.UntilAsync(() => _ui.Identities.List is null);
     }
 }

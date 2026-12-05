@@ -90,7 +90,7 @@ internal static class CompositionRoot
         return (identity, saved, new RemoteRepositoryWorkflow(saved, identity, installation, new GitCredentialStore(runner), new GitHubRepositoryApi()));
     }
 
-    // Repository identity: the status bar chip and Settings → "Identities…".
+    // Repository identity: the status bar chip and Settings → Identities.
     private static IdentityChipViewModel Identity(
         (GitIdentityService Reader, SavedIdentitiesWorkflow Saved, RemoteRepositoryWorkflow Remote) identities,
         (MutationRunner Mutations, OperationCoordinator Coordinator) app,
@@ -98,7 +98,7 @@ internal static class CompositionRoot
     {
         var (sessions, state, overlay) = shared;
         var (identity, saved, _) = identities;
-        return new IdentityChipViewModel(new IdentityWorkflow(sessions, identity, app.Mutations, app.Coordinator), sessions, state, overlay, new IdentitiesViewModel(saved, state, overlay));
+        return new IdentityChipViewModel(new IdentityWorkflow(sessions, identity, app.Mutations, app.Coordinator), sessions, state, overlay, new IdentitiesViewModel(saved, state));
     }
 
     private static RemoteViewModel Remote(

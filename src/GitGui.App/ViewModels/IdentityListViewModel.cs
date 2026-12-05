@@ -29,7 +29,7 @@ public sealed class IdentityItem(SavedIdentity identity, ICommand edit, ICommand
 }
 
 /// <summary>
-/// The body of Settings → "Identities…": the saved list with Add, Edit and
+/// The body of Settings → Identities: the saved list with Add, Edit and
 /// Remove, and while the list is empty the identities the app can detect, each confirmed in the editor before it is
 /// saved. One dialog: the editor replaces the list while it is open.
 /// </summary>

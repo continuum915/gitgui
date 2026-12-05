@@ -21,7 +21,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         Help = new HelpViewModel(overlay, toolbar.Repository);
         Settings = toolbar.Settings = new SettingsViewModel(overlay, new SettingsSources(toolbar.Theme, toolbar.Repository.Folder.Terminal, workspace.Changes.Options, workspace.Diff.Layout, workspace.Diff.Whitespace));
         Shortcuts = new WindowShortcuts(overlay, toolbar, sidebar, workspace, Help);
-        toolbar.Identities = statusBar.Identity.Identities;
+        toolbar.Identities = Settings.Identities = statusBar.Identity.Identities;
+        Settings.Identities.Open = () => Settings.OpenAsync(SettingsPage.Identities);
         Menu = new MainMenuViewModel(toolbar, sidebar, workspace, overlay, Help);
         PaletteSources.Attach(toolbar.Palette, toolbar, sidebar, workspace, statusBar.Identity, Help, Settings);
         workspace.AttachStashDetail(sidebar.Lists.Stashes.Detail);

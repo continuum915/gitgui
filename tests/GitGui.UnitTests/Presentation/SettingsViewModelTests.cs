@@ -27,7 +27,7 @@ public sealed class SettingsViewModelTests
         Assert.Equal("Settings", _ui.Overlay.Dialog?.Title);
         Assert.Same(body, _ui.Overlay.Dialog?.Body);
         Assert.Equal(SettingsPage.General, body.Page);
-        Assert.Equal(["General", "Changes", "Diffs"], body.Tabs.Select(tab => tab.Label));
+        Assert.Equal(["General", "Changes", "Diffs", "Identities"], body.Tabs.Select(tab => tab.Label));
         Assert.True(body.Tabs[0].IsSelected);
     }
 
@@ -38,7 +38,7 @@ public sealed class SettingsViewModelTests
 
         body.Tabs[2].SelectCommand.Execute(null);
 
-        Assert.Equal((false, false, true), (body.IsGeneral, body.IsChanges, body.IsDiffs));
+        Assert.Equal((false, false, true, false), (body.IsGeneral, body.IsChanges, body.IsDiffs, body.IsIdentities));
         Assert.Equal((false, false, true), (body.Tabs[0].IsSelected, body.Tabs[1].IsSelected, body.Tabs[2].IsSelected));
     }
 

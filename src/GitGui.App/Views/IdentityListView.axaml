@@ -5,7 +5,7 @@
     xmlns:vm="using:GitGui.App.ViewModels"
     xmlns:c="using:GitGui.App.Controls"
     x:DataType="vm:IdentityListViewModel">
-  <!-- Settings → "Identities…": the saved list, the suggestions offered while
+  <!-- Settings → Identities: the saved list, the suggestions offered while
        it is empty, and the editor, which takes the list's place while it is open. -->
   <UserControl.Styles>
     <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /></Style>

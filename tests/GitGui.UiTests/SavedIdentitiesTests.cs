@@ -8,7 +8,7 @@ using GitGui.UiTests.Support;
 
 namespace GitGui.UiTests;
 
-/// <summary>Settings → "Identities…" with suggestions and the editor, and the mismatch callout.</summary>
+/// <summary>Settings → Identities with suggestions and the editor, and the mismatch callout.</summary>
 public sealed class SavedIdentitiesTests
 {
     public static TheoryData<string> Themes => new() { "Dark", "Light" };
@@ -33,7 +33,7 @@ public sealed class SavedIdentitiesTests
         await ui.ClickAsync("Settings");
         await ui.SettleAsync();
         await ui.ClickAsync("Identities…");
-        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog?.Body is IdentityListViewModel { IsDetecting: false });
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog?.Body is SettingsBody { IsIdentities: true, Identities.IsDetecting: false });
         await ui.SettleAsync();
     }
 
