@@ -6,8 +6,8 @@ using GitGui.Domain.App;
 namespace GitGui.App.ViewModels;
 
 /// <summary>
-/// The File tab's Diff | Blame toggle (Alt+B) and blame's Ignore whitespace. Kept from row
-/// to row and saved in the background; loaded with the other preferences at startup (see <see cref="Apply"/>).
+/// The File tab's Diff | Blame toggle (Alt+B), kept from row to row and saved in the background; loaded with the other
+/// preferences at startup (see <see cref="Apply"/>). Blame's Ignore whitespace is the shared Settings → Diffs option.
 /// </summary>
 public sealed class FileViewOptionsViewModel : ViewModelBase
 {
@@ -16,15 +16,19 @@ public sealed class FileViewOptionsViewModel : ViewModelBase
     private readonly SemaphoreSlim _saving = new(1, 1);
     private FileHistoryOptions _options = FileHistoryOptions.Default;
 
-    public FileViewOptionsViewModel(IRepositoryPreferencesService preferences, OperationStateViewModel state)
+    public FileViewOptionsViewModel(IRepositoryPreferencesService preferences, OperationStateViewModel state, DiffWhitespaceViewModel whitespace)
     {
         _preferences = preferences;
         _state = state;
+        Whitespace = whitespace;
+        Whitespace.PropertyChanged += OnWhitespaceChanged;
         ShowDiffCommand = new AsyncActionCommand(_ => SetViewAsync(FileHistoryView.Diff), state.Report);
         ShowBlameCommand = new AsyncActionCommand(_ => SetViewAsync(FileHistoryView.Blame), state.Report);
         ToggleCommand = new AsyncActionCommand(_ => SetViewAsync(IsBlame ? FileHistoryView.Diff : FileHistoryView.Blame), state.Report);
-        ToggleWhitespaceCommand = new AsyncActionCommand(_ => ChooseAsync(_options with { IgnoreWhitespace = !_options.IgnoreWhitespace }), state.Report);
     }
+
+    /// <summary>Ignore whitespace, shared with every diff (Settings → Diffs).</summary>
+    public DiffWhitespaceViewModel Whitespace { get; }
 
     public AsyncActionCommand ShowDiffCommand { get; }
 
@@ -33,7 +37,7 @@ public sealed class FileViewOptionsViewModel : ViewModelBase
     /// <summary>Alt+B: Diff ↔ Blame.</summary>
     public AsyncActionCommand ToggleCommand { get; }
 
-    public AsyncActionCommand ToggleWhitespaceCommand { get; }
+    public AsyncActionCommand ToggleWhitespaceCommand => Whitespace.ToggleCommand;
 
     public FileHistoryView View => _options.View;
 
@@ -41,11 +45,11 @@ public sealed class FileViewOptionsViewModel : ViewModelBase
 
     public bool IsDiff => !IsBlame;
 
-    public bool IgnoreWhitespace => _options.IgnoreWhitespace;
+    public bool IgnoreWhitespace => Whitespace.IgnoreWhitespace;
 
-    /// <summary>Takes the saved choices without saving them again.</summary>
+    /// <summary>Takes the saved Diff or Blame choice without saving it again (its legacy Ignore whitespace is not used).</summary>
     public void Apply(FileHistoryOptions options) =>
-        Set(Enum.IsDefined(options.View) ? options : options with { View = FileHistoryView.Diff });
+        Set(new FileHistoryOptions(Enum.IsDefined(options.View) ? options.View : FileHistoryView.Diff, false));
 
     public Task SetViewAsync(FileHistoryView view) => ChooseAsync(_options with { View = view });
 
@@ -59,7 +63,6 @@ public sealed class FileViewOptionsViewModel : ViewModelBase
 
         Raise(nameof(IsBlame));
         Raise(nameof(IsDiff));
-        Raise(nameof(IgnoreWhitespace));
         return Task.CompletedTask;
     }
 
@@ -72,7 +75,7 @@ public sealed class FileViewOptionsViewModel : ViewModelBase
         }
 
         _options = options;
-        foreach (var name in new[] { nameof(View), nameof(IsBlame), nameof(IsDiff), nameof(IgnoreWhitespace) })
+        foreach (var name in new[] { nameof(View), nameof(IsBlame), nameof(IsDiff) })
         {
             Raise(name);
         }
@@ -97,5 +100,17 @@ public sealed class FileViewOptionsViewModel : ViewModelBase
         }
     }
 
-    protected override void OnDisposed() => _saving.Dispose();
+    private void OnWhitespaceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DiffWhitespaceViewModel.IgnoreWhitespace))
+        {
+            Raise(nameof(IgnoreWhitespace));
+        }
+    }
+
+    protected override void OnDisposed()
+    {
+        Whitespace.PropertyChanged -= OnWhitespaceChanged;
+        _saving.Dispose();
+    }
 }

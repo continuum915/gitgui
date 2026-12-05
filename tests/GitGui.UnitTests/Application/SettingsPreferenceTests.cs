@@ -92,6 +92,30 @@ public sealed class SettingsPreferenceTests
     }
 
     [Fact]
+    public async Task A_file_without_settings_takes_ignore_whitespace_from_the_file_tab()
+    {
+        _h.Git.State = new AppState(null, []) { FileHistory = new FileHistoryOptions(FileHistoryView.Blame, true) };
+
+        var result = await _h.Preferences.LoadAsync();
+
+        Assert.True(result.Settings.IgnoreWhitespace);
+    }
+
+    [Fact]
+    public async Task Ignore_whitespace_round_trips_and_defaults_to_off()
+    {
+        var path = TempStatePath();
+        await File.WriteAllTextAsync(path, """{ "recentRepositoryPaths": [], "settings": { "theme": "dark" } }""");
+        var store = new JsonAppStateStore(path);
+        Assert.False((await store.LoadAsync()).Settings!.IgnoreWhitespace);
+
+        await store.SaveAsync(new AppState(null, []) { Settings = new AppSettings { IgnoreWhitespace = true } });
+
+        Assert.Contains("\"ignoreWhitespace\": true", await File.ReadAllTextAsync(path));
+        Assert.True((await store.LoadAsync()).Settings!.IgnoreWhitespace);
+    }
+
+    [Fact]
     public async Task An_undefined_changes_view_is_saved_as_a_list()
     {
         await _h.Preferences.UpdateSettingsAsync(settings => settings with { ChangeList = (ChangeListLayout)5 });

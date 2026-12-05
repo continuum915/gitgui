@@ -35,8 +35,9 @@ internal sealed class Ui
         ConflictActions = new ConflictActionsViewModel(H.Conflicts, H.Sessions, State, Overlay);
         Changes = new ChangesViewModel(H.Sessions, H.Changes, State, new ChangeActions(Discard, Operation, ConflictActions, ConflictEditor, new ChangeListOptionsViewModel(H.Preferences, State)));
         FileHistory = new FileHistoryViewModel(new FileHistoryReader(H.Files, H.Sessions, State, Bar));
-        Blame = new BlameViewModel(FileHistory, new FileViewOptionsViewModel(H.Preferences, State), State);
-        Diff = new DiffViewModel(new DiffSources(H.Diffs, H.History, H.Stashes, H.Compares, H.Files), new DiffLayoutViewModel(H.Preferences, State), new HunkActionsViewModel(H.Hunks, H.Sessions, State, Overlay));
+        var whitespace = new DiffWhitespaceViewModel(H.Preferences, State, H.Whitespace);
+        Blame = new BlameViewModel(FileHistory, new FileViewOptionsViewModel(H.Preferences, State, whitespace), State);
+        Diff = new DiffViewModel(new DiffSources(H.Diffs, H.History, H.Stashes, H.Compares, H.Files), new DiffLayoutViewModel(H.Preferences, State), new HunkActionsViewModel(H.Hunks, H.Sessions, State, Overlay), whitespace);
         Commit = new CommitViewModel(H.Commits, H.Drafts, H.Sessions, State, new AmendViewModel(H.Commits, H.Sessions, State, Overlay));
         Theme = new ThemeViewModel(H.Preferences, State);
         Revert = new RevertViewModel(H.Reverts, H.Sessions, State, Overlay);

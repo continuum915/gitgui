@@ -1,4 +1,5 @@
 using GitGui.Application.Abstractions;
+using GitGui.Application.Diff;
 using GitGui.Domain.Git;
 
 namespace GitGui.Infrastructure.Git;
@@ -8,10 +9,13 @@ public sealed class GitDiffService : IGitDiffService
     private const int MaxOutputChars = 1_000_000;
 
     private readonly IGitProcessRunner _processRunner;
+    private readonly DiffWhitespace? _whitespace;
 
-    public GitDiffService(IGitProcessRunner processRunner)
+    /// <param name="whitespace">Shared Ignore whitespace option for diffs shown to the user; null shows every change.</param>
+    public GitDiffService(IGitProcessRunner processRunner, DiffWhitespace? whitespace = null)
     {
         _processRunner = processRunner;
+        _whitespace = whitespace;
     }
 
     public async Task<GitDiffContent> GetDiffAsync(
@@ -31,7 +35,7 @@ public sealed class GitDiffService : IGitDiffService
         var result = await _processRunner.RunAsync(
             executable.ExecutablePath,
             repositoryPath,
-            BuildArguments(target),
+            BuildArguments(target, DiffWhitespace.Arguments(_whitespace)),
             cancellationToken,
             MaxOutputChars);
 
@@ -50,12 +54,12 @@ public sealed class GitDiffService : IGitDiffService
         return Classify(result.StandardOutput);
     }
 
-    private static IReadOnlyList<string> BuildArguments(GitDiffTarget target)
+    private static IReadOnlyList<string> BuildArguments(GitDiffTarget target, IReadOnlyList<string> whitespace)
     {
         string[] common =
         [
             "-c", "core.quotepath=off", "-c", "color.ui=never",
-            "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--no-color"
+            "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--no-color", .. whitespace
         ];
 
         return target.Side switch

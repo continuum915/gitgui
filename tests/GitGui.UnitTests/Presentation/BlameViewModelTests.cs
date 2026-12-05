@@ -92,7 +92,8 @@ public sealed class BlameViewModelTests
         await Blame.Options.ToggleWhitespaceCommand.ExecuteAsync(null);
         await Ui.UntilAsync(() => Fake.BlameCalls.Count > calls && !Blame.IsLoading);
         Assert.Equal((Newest, Path, true), Fake.BlameCalls[^1]);
-        Assert.True(_ui.H.Git.SavedStates[^1].FileHistory!.IgnoreWhitespace);
+        await Ui.UntilAsync(() => _ui.H.Git.SavedStates.Count > 0 && _ui.H.Git.SavedStates[^1].Settings!.IgnoreWhitespace);
+        Assert.True(_ui.Diff.Whitespace.IgnoreWhitespace); // one option, shared with every diff
     }
 
     [Fact]

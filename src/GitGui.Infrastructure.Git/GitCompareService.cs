@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using GitGui.Application.Abstractions;
+using GitGui.Application.Diff;
 using GitGui.Domain.Git;
 
 namespace GitGui.Infrastructure.Git;
@@ -13,10 +14,13 @@ public sealed partial class GitCompareService : IGitCompareService
     private static readonly string[] SnapshotIdentity = ["-c", "user.name=GitGui compare", "-c", "user.email=compare@localhost"];
 
     private readonly IGitProcessRunner _runner;
+    private readonly DiffWhitespace? _whitespace;
 
-    public GitCompareService(IGitProcessRunner runner)
+    /// <param name="whitespace">Shared Ignore whitespace option for file diffs shown to the user; null shows every change.</param>
+    public GitCompareService(IGitProcessRunner runner, DiffWhitespace? whitespace = null)
     {
         _runner = runner;
+        _whitespace = whitespace;
     }
 
     public Task<CompareSide> SnapshotAsync(string worktreePath, bool includeUncommitted, GitExecutableInfo executable, CancellationToken cancellationToken = default) =>
@@ -89,7 +93,7 @@ public sealed partial class GitCompareService : IGitCompareService
         var result = await _runner.RunAsync(
             executable.ExecutablePath,
             repositoryPath,
-            [.. CompareGit.Quiet, "--literal-pathspecs", "diff-tree", "-r", "-p", "-M", "--no-ext-diff", "--no-textconv", "--no-color", fromTree, toTree, "--", .. paths],
+            [.. CompareGit.Quiet, "--literal-pathspecs", "diff-tree", "-r", "-p", "-M", "--no-ext-diff", "--no-textconv", "--no-color", .. DiffWhitespace.Arguments(_whitespace), fromTree, toTree, "--", .. paths],
             cancellationToken,
             MaxDiffChars);
         if (result.OutputTruncated)

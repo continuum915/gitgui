@@ -45,6 +45,9 @@ public sealed class SettingsDialogTests
         await ui.UntilAsync(() => ui.Git.SavedStates[^1].Settings!.DiffLayout == DiffLayout.Split);
         Assert.True(ui.Ui.Diff.Layout.IsSplit);
         Assert.True(ui.Find<ToggleButton>("Split layout setting").IsChecked);
+        await ui.ClickAsync("Ignore whitespace setting");
+        await ui.UntilAsync(() => ui.Git.SavedStates[^1].Settings!.IgnoreWhitespace);
+        Assert.True(ui.Find<CheckBox>("Ignore whitespace setting").IsChecked);
         ui.Render("settings-diffs", Theme(theme));
 
         await ui.PressAsync(Key.Escape);

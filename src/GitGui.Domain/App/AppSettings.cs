@@ -17,6 +17,9 @@ public sealed record AppSettings
     /// <summary>The Changes pane's flat list or folder tree ("Group by folder").</summary>
     public ChangeListLayout ChangeList { get; init; } = ChangeListLayout.List;
 
+    /// <summary>Diffs (and blame) leave out whitespace-only changes.</summary>
+    public bool IgnoreWhitespace { get; init; }
+
     /// <summary>The terminal Open in Terminal starts.</summary>
     public TerminalChoice Terminal { get; init; } = TerminalChoice.AutoDetect;
 
@@ -31,12 +34,13 @@ public sealed record AppSettings
 
     /// <summary>
     /// The settings a saved state holds: its <see cref="AppState.Settings"/>, or for a file written before Settings existed, the
-    /// theme and layout it kept at the top level. Always normalized.
+    /// theme and layout it kept at the top level, and the File tab's Ignore whitespace. Always normalized.
     /// </summary>
     public static AppSettings From(AppState state) =>
         (state.Settings ?? new AppSettings
         {
             Theme = state.Theme ?? ThemePreference.System,
-            DiffLayout = state.DiffLayout ?? DiffLayout.Unified
+            DiffLayout = state.DiffLayout ?? DiffLayout.Unified,
+            IgnoreWhitespace = state.FileHistory?.IgnoreWhitespace ?? false
         }).Normalized();
 }

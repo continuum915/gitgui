@@ -19,7 +19,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         Overlay = overlay;
         StatusBar = statusBar;
         Help = new HelpViewModel(overlay, toolbar.Repository);
-        Settings = toolbar.Settings = new SettingsViewModel(overlay, new SettingsSources(toolbar.Theme, toolbar.Repository.Folder.Terminal, workspace.Changes.Options, workspace.Diff.Layout));
+        Settings = toolbar.Settings = new SettingsViewModel(overlay, new SettingsSources(toolbar.Theme, toolbar.Repository.Folder.Terminal, workspace.Changes.Options, workspace.Diff.Layout, workspace.Diff.Whitespace));
         Shortcuts = new WindowShortcuts(overlay, toolbar, sidebar, workspace, Help);
         toolbar.Identities = statusBar.Identity.Identities;
         Menu = new MainMenuViewModel(toolbar, sidebar, workspace, overlay, Help);

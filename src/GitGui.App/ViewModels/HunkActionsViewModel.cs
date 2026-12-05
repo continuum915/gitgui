@@ -18,6 +18,7 @@ public sealed class HunkActionsViewModel : ViewModelBase
     private ChangeEntryViewModel? _entry;
     private (string Path, ChangeSection Section, int Index)? _focus;
     private IReadOnlyList<object> _rows = [];
+    private DiffWhitespaceViewModel? _whitespace;
 
     public HunkActionsViewModel(IHunkWorkflow workflow, IRepositorySessionService sessions, OperationStateViewModel state, OverlayViewModel overlay)
     {
@@ -70,8 +71,42 @@ public sealed class HunkActionsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>"Stage hunk" or "Unstage hunk"; null where hunks cannot be applied one by one (new, deleted, renamed, untracked, conflicted).</summary>
-    public string? Label => _entry switch
+    /// <summary>
+    /// Settings → Diffs → Ignore whitespace, set by the diff. While it is on, the diff on screen leaves out whitespace changes,
+    /// so its hunks don't match the full diff a hunk is staged from: hunk and line actions are off.
+    /// </summary>
+    public DiffWhitespaceViewModel? Whitespace
+    {
+        get => _whitespace;
+        set
+        {
+            if (_whitespace is not null)
+            {
+                _whitespace.PropertyChanged -= OnWhitespaceChanged;
+            }
+
+            _whitespace = value;
+            if (_whitespace is not null)
+            {
+                _whitespace.PropertyChanged += OnWhitespaceChanged;
+            }
+
+            OnWhitespaceChanged(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(DiffWhitespaceViewModel.IgnoreWhitespace)));
+        }
+    }
+
+    private bool IgnoresWhitespace => _whitespace?.IgnoreWhitespace == true;
+
+    /// <summary>
+    /// "Stage hunk" or "Unstage hunk"; null where hunks cannot be applied one by one (new, deleted, renamed, untracked,
+    /// conflicted) or while the diff ignores whitespace.
+    /// </summary>
+    public string? Label => IgnoresWhitespace ? null : FileLabel;
+
+    /// <summary>This file would offer hunk actions, but they are off because the diff ignores whitespace.</summary>
+    public bool IsOffWhileIgnoringWhitespace => IgnoresWhitespace && FileLabel is not null;
+
+    private string? FileLabel => _entry switch
     {
         { State: GitFileState.Modified, OriginalPath: null, IsStagedSide: true } => "Unstage hunk",
         { State: GitFileState.Modified, IsWorkingSide: true } => "Stage hunk",
@@ -145,11 +180,26 @@ public sealed class HunkActionsViewModel : ViewModelBase
         }
     }
 
+    private void OnWhitespaceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DiffWhitespaceViewModel.IgnoreWhitespace))
+        {
+            Picker.Clear();
+            Raise(nameof(Label));
+            Raise(nameof(IsAvailable));
+            Raise(nameof(CanDiscard));
+        }
+    }
+
     private void OnBusyChanged(object? sender, EventArgs e)
     {
         ApplyCommand.RaiseCanExecuteChanged();
         DiscardCommand.RaiseCanExecuteChanged();
     }
 
-    protected override void OnDisposed() => _state.IsBusyChanged -= OnBusyChanged;
+    protected override void OnDisposed()
+    {
+        _state.IsBusyChanged -= OnBusyChanged;
+        Whitespace = null;
+    }
 }

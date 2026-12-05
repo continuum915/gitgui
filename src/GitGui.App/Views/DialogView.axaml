@@ -122,7 +122,12 @@
             </StackPanel>
           </Border>
         </Grid>
-        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto" ColumnSpacing="12" IsVisible="{Binding IsDiffs}" AutomationProperties.Name="Diffs page">
+        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12" IsVisible="{Binding IsDiffs}" AutomationProperties.Name="Diffs page">
+          <TextBlock Grid.Row="1" Classes="dim" VerticalAlignment="Top" Margin="0,2,0,0" Text="Whitespace" />
+          <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+            <CheckBox Classes="chk" IsChecked="{Binding Whitespace.IgnoreWhitespace, Mode=OneWay}" Command="{Binding Whitespace.ToggleCommand}" AutomationProperties.Name="Ignore whitespace setting" Content="Ignore whitespace" />
+            <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="Diffs and blame leave out changes that only add or remove spaces. Staging single hunks or lines is off while this is on." />
+          </StackPanel>
           <TextBlock Classes="dim" VerticalAlignment="Center" Text="Layout" />
           <Border Grid.Column="1" Classes="mseg" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal">

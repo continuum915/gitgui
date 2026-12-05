@@ -38,7 +38,8 @@ public sealed record SettingsSources(
     ThemeViewModel Theme,
     TerminalChoiceViewModel Terminal,
     ChangeListOptionsViewModel Changes,
-    DiffLayoutViewModel Layout);
+    DiffLayoutViewModel Layout,
+    DiffWhitespaceViewModel Whitespace);
 
 /// <summary>
 /// The Settings dialog's body. Each control is bound to the same view model the rest of the window uses (the theme, the
@@ -54,6 +55,7 @@ public sealed class SettingsBody : ViewModelBase
         Terminal = sources.Terminal;
         Changes = sources.Changes;
         Layout = sources.Layout;
+        Whitespace = sources.Whitespace;
         Tabs = Enum.GetValues<SettingsPage>().Select(each => new SettingsTab(this, each)).ToArray();
         _page = page;
     }
@@ -97,6 +99,9 @@ public sealed class SettingsBody : ViewModelBase
 
     /// <summary>Diffs → Layout.</summary>
     public DiffLayoutViewModel Layout { get; }
+
+    /// <summary>Diffs → Ignore whitespace.</summary>
+    public DiffWhitespaceViewModel Whitespace { get; }
 }
 
 /// <summary>

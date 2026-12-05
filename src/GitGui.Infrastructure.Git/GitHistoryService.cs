@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using GitGui.Application.Abstractions;
+using GitGui.Application.Diff;
 using GitGui.Domain.Git;
 
 namespace GitGui.Infrastructure.Git;
@@ -12,10 +13,13 @@ public sealed partial class GitHistoryService : IGitHistoryService
     private static readonly string[] Quiet = ["-c", "core.quotepath=off", "-c", "color.ui=never"];
 
     private readonly IGitProcessRunner _processRunner;
+    private readonly DiffWhitespace? _whitespace;
 
-    public GitHistoryService(IGitProcessRunner processRunner)
+    /// <param name="whitespace">Shared Ignore whitespace option for file diffs shown to the user; null shows every change.</param>
+    public GitHistoryService(IGitProcessRunner processRunner, DiffWhitespace? whitespace = null)
     {
         _processRunner = processRunner;
+        _whitespace = whitespace;
     }
 
     public async Task<IReadOnlyList<GitCommitSummary>> GetLogAsync(
@@ -98,7 +102,7 @@ public sealed partial class GitHistoryService : IGitHistoryService
         var result = await _processRunner.RunAsync(
             executable.ExecutablePath,
             repositoryPath,
-            [.. Quiet, "--literal-pathspecs", "diff-tree", "-p", "-M", "--no-ext-diff", "--no-textconv", "--no-color", "--no-commit-id", .. range, "--", .. paths],
+            [.. Quiet, "--literal-pathspecs", "diff-tree", "-p", "-M", "--no-ext-diff", "--no-textconv", "--no-color", .. DiffWhitespace.Arguments(_whitespace), "--no-commit-id", .. range, "--", .. paths],
             cancellationToken,
             MaxDiffChars);
 

@@ -30,7 +30,7 @@ public sealed class DiffViewModel : ViewModelBase
     private Action? _reload;
     private DiffHunkRow? _scrollTarget;
 
-    public DiffViewModel(DiffSources sources, DiffLayoutViewModel layout, HunkActionsViewModel hunks)
+    public DiffViewModel(DiffSources sources, DiffLayoutViewModel layout, HunkActionsViewModel hunks, DiffWhitespaceViewModel whitespace)
     {
         _workflow = sources.Changes;
         _history = sources.History;
@@ -39,9 +39,15 @@ public sealed class DiffViewModel : ViewModelBase
         _files = sources.Files;
         Layout = layout;
         Hunks = hunks;
+        Whitespace = whitespace;
         Layout.PropertyChanged += OnLayoutChanged;
         Hunks.ReloadRequested += OnReloadRequested;
+        Whitespace.Changed += OnReloadRequested;
+        Hunks.Whitespace = whitespace;
     }
+
+    /// <summary>Settings → Diffs → Ignore whitespace; changing it reads the shown diff again.</summary>
+    public DiffWhitespaceViewModel Whitespace { get; }
 
     /// <summary>The header's History and Blame buttons open the File tab through this; set by the workspace.</summary>
     public FileHistoryEntry? FileEntry { get; set; }
@@ -211,8 +217,7 @@ public sealed class DiffViewModel : ViewModelBase
             case DiffStatus.Loaded when document is not null:
                 SetDocument(document);
                 ScrollTarget = Hunks.TakeScrollTarget(document.Unified);
-                Notice = _document.Truncated ? $"Showing the first {DiffLines.MaxLines:N0} lines."
-                    : _document.HasRows ? null : "No content changes (only the file mode or name changed).";
+                Notice = DiffNotice.For(_document, Whitespace.IgnoreWhitespace, Hunks.IsOffWhileIgnoringWhitespace);
                 break;
             case DiffStatus.Loaded:
                 Notice = result.Content?.Notice;
@@ -251,7 +256,9 @@ public sealed class DiffViewModel : ViewModelBase
     {
         Layout.PropertyChanged -= OnLayoutChanged;
         Hunks.ReloadRequested -= OnReloadRequested;
+        Whitespace.Changed -= OnReloadRequested;
         Hunks.Dispose();
+        Whitespace.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
         Layout.Dispose();

@@ -145,6 +145,24 @@ public sealed class DiffViewTests
         clean.Render("working-tree-clean", ThemeVariant.Light);
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Ignoring_whitespace_reads_the_diff_again_and_turns_hunk_staging_off_with_a_note(string theme)
+    {
+        using var ui = await StartOnFileAsync();
+        Assert.True(ui.Ui.Diff.Hunks.IsAvailable);
+
+        await ui.Ui.Diff.Whitespace.ToggleCommand.ExecuteAsync(null);
+        await ui.UntilAsync(() => !ui.Ui.Diff.IsLoading && ui.Ui.Diff.Notice is not null);
+        await ui.SettleAsync();
+
+        Assert.False(ui.Ui.Diff.Hunks.IsAvailable);
+        Assert.StartsWith("Staging hunks and lines is off", ui.Find<TextBlock>("Diff notice").Text);
+        Assert.True(ui.Git.SavedStates[^1].Settings!.IgnoreWhitespace);
+        ui.Render("diff-ignore-whitespace", Theme(theme));
+        BindingErrors.AssertNone();
+    }
+
     [AvaloniaFact]
     public async Task A_saved_split_layout_is_applied_when_the_window_opens()
     {

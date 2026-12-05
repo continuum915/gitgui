@@ -106,6 +106,9 @@ internal sealed class Harness
 
     public FakeTerminalLauncher Terminal { get; }
 
+    /// <summary>The shared Ignore whitespace option the diff view model sets.</summary>
+    public GitGui.Application.Diff.DiffWhitespace Whitespace { get; } = new();
+
     public FakeStash Stash { get; }
 
     public FakeMerge Merge { get; }

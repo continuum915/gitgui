@@ -7,7 +7,10 @@ public enum FileHistoryView
     Blame
 }
 
-/// <summary>The File tab's saved choices: Diff or Blame, and blame's Ignore whitespace (<c>-w</c>).</summary>
+/// <summary>
+/// The File tab's saved choice of Diff or Blame. <see cref="IgnoreWhitespace"/> is legacy: Ignore whitespace now lives in
+/// <see cref="AppSettings"/>, and this field is only read to migrate older files (saves write false).
+/// </summary>
 public sealed record FileHistoryOptions(FileHistoryView View, bool IgnoreWhitespace)
 {
     public static FileHistoryOptions Default { get; } = new(FileHistoryView.Diff, false);
