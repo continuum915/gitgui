@@ -19,14 +19,14 @@ public sealed class ThemeTests
         using var ui = await UiDriver.StartAsync(git =>
         {
             SampleRepository.Arrange(git);
-            git.State = git.State with { Theme = ThemePreference.Dark };
+            git.State = git.State with { Settings = new AppSettings { Theme = ThemePreference.Dark } };
         });
         await ui.UntilAsync(() => Avalonia.Application.Current!.RequestedThemeVariant == ThemeVariant.Dark);
 
         await ui.ClickAsync("Settings");
         Assert.Equal(ThemePreference.Dark, ui.Ui.Theme.Preference);
         Assert.Equal(ThemePreference.Dark, Assert.IsType<ThemePreference>(ui.Find<ComboBox>("Theme").SelectedItem));
-        Assert.DoesNotContain(ui.Git.SavedStates, state => state.Theme != ThemePreference.Dark);
+        Assert.DoesNotContain(ui.Git.SavedStates, state => state.Settings!.Theme != ThemePreference.Dark);
     }
 
     [AvaloniaFact]
@@ -37,7 +37,7 @@ public sealed class ThemeTests
 
         await ui.ClickAsync("Settings");
         ui.Find<ComboBox>("Theme").SelectedItem = ThemePreference.Light;
-        await ui.UntilAsync(() => ui.Git.SavedStates.Any(state => state.Theme == ThemePreference.Light));
+        await ui.UntilAsync(() => ui.Git.SavedStates.Any(state => state.Settings!.Theme == ThemePreference.Light));
 
         Assert.Equal(ThemeVariant.Light, Avalonia.Application.Current!.RequestedThemeVariant);
         var saved = ui.Git.SavedStates.Last();

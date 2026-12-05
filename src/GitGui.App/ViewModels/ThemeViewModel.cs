@@ -51,7 +51,7 @@ public sealed class ThemeViewModel : ViewModelBase
     public async Task<PreferencesResult> LoadAsync()
     {
         var loaded = await _preferences.LoadAsync();
-        Preference = loaded.Theme;
+        Preference = loaded.Settings.Theme;
         _loaded = true;
         return loaded;
     }
@@ -64,7 +64,8 @@ public sealed class ThemeViewModel : ViewModelBase
             await _saving.WaitAsync();
             try
             {
-                var saved = await _preferences.SetThemeAsync(_preference);
+                var preference = _preference;
+                var saved = await _preferences.UpdateSettingsAsync(settings => settings with { Theme = preference });
                 if (saved.Warning is not null)
                 {
                     _state.Show(OperationOutcome.Succeeded("Save theme", "Theme changed.").WithWarnings([saved.Warning]));

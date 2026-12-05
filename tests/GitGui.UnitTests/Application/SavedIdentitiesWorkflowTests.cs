@@ -21,7 +21,7 @@ public sealed class SavedIdentitiesWorkflowTests
     [Fact]
     public async Task The_start_up_load_supplies_the_list_and_a_save_keeps_every_other_preference()
     {
-        _h.Git.State = new AppState(Harness.RepoA, [Harness.RepoA]) { Theme = ThemePreference.Dark, Identities = [Hubot] };
+        _h.Git.State = new AppState(Harness.RepoA, [Harness.RepoA]) { Settings = new AppSettings { Theme = ThemePreference.Dark }, Identities = [Hubot] };
         _h.Git.AddRepository(Harness.RepoA, Harness.Status());
         await _h.Open.StartAsync();
         Assert.Equal("hubot", Assert.Single(_h.SavedIdentities.Identities).Label);
@@ -33,7 +33,7 @@ public sealed class SavedIdentitiesWorkflowTests
         Assert.True(result.Changed);
         Assert.Equal(1, changed);
         var saved = _h.Git.SavedStates[^1];
-        Assert.Equal((ThemePreference.Dark, Harness.RepoA), (saved.Theme, saved.CurrentRepositoryPath));
+        Assert.Equal((ThemePreference.Dark, Harness.RepoA), (saved.Settings!.Theme, saved.CurrentRepositoryPath));
         Assert.Equal(["hubot", "octocat"], saved.Identities.Select(identity => identity.Label));
         Assert.Equal(new IdentityRoute("Azure DevOps", null, "octocat"), saved.Identities[1].Routes.Single());
         Assert.Equal("p@example.com", saved.Identities[1].AuthorEmail);

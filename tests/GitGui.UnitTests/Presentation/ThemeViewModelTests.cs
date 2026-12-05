@@ -11,7 +11,7 @@ public sealed class ThemeViewModelTests
     [Fact]
     public async Task Loading_applies_the_saved_theme_without_saving_it_again()
     {
-        _ui.H.Git.State = new AppState(null, []) { Theme = ThemePreference.Dark };
+        _ui.H.Git.State = new AppState(null, []) { Settings = new AppSettings { Theme = ThemePreference.Dark } };
 
         await _ui.Theme.LoadAsync();
 
@@ -28,7 +28,7 @@ public sealed class ThemeViewModelTests
         _ui.Theme.Preference = ThemePreference.Light;
 
         await Ui.UntilAsync(() => _ui.H.Git.SavedStates.Count == 1);
-        Assert.Equal(ThemePreference.Light, _ui.H.Git.SavedStates[0].Theme);
+        Assert.Equal(ThemePreference.Light, _ui.H.Git.SavedStates[0].Settings!.Theme);
     }
 
     [Fact]

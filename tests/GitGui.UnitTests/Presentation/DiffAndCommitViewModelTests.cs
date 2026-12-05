@@ -48,7 +48,7 @@ public sealed class DiffAndCommitViewModelTests
         Assert.Equal(2, _ui.Diff.Rows.Count); // the hunk header and one paired row
         Assert.Equal(("old", "new"), (((DiffSplitRow)_ui.Diff.Rows[1]).LeftText, ((DiffSplitRow)_ui.Diff.Rows[1]).RightText));
         await Ui.UntilAsync(() => _ui.H.Git.SavedStates.Count > saves);
-        Assert.Equal(DiffLayout.Split, _ui.H.Git.SavedStates[^1].DiffLayout);
+        Assert.Equal(DiffLayout.Split, _ui.H.Git.SavedStates[^1].Settings!.DiffLayout);
 
         _ui.Diff.Layout.Apply(DiffLayout.Unified); // a loaded preference is applied without saving it again
         Assert.Equal(3, _ui.Diff.Rows.Count);

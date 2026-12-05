@@ -14,19 +14,19 @@ public sealed class RepositoryGroupsPreferenceTests
     [Fact]
     public async Task Groups_are_normalized_on_load_and_saved_with_every_other_preference()
     {
-        _h.Git.State = new AppState(Harness.RepoA, [Harness.RepoA]) { Theme = ThemePreference.Dark, RepositoryGroups = [new(" work ", [Harness.RepoB]), new("WORK", [@"C:\repos\c"])] };
+        _h.Git.State = new AppState(Harness.RepoA, [Harness.RepoA]) { Settings = new AppSettings { Theme = ThemePreference.Dark }, RepositoryGroups = [new(" work ", [Harness.RepoB]), new("WORK", [@"C:\repos\c"])] };
 
         var loaded = await _h.Preferences.LoadAsync();
         Assert.Equal("work", Assert.Single(loaded.RepositoryGroups).Name);
         Assert.Equal([Harness.RepoB, @"C:\repos\c"], loaded.RepositoryGroups[0].Paths);
 
         var result = await _h.Preferences.SetRepositoryGroupsAsync([new("Home", [Harness.RepoA]) { Collapsed = true }]);
-        await _h.Preferences.SetThemeAsync(ThemePreference.Light);
+        await _h.Preferences.UpdateSettingsAsync(settings => settings with { Theme = ThemePreference.Light });
 
         Assert.Null(result.Warning);
         var saved = _h.Git.SavedStates[^1];
         Assert.Equal(("Home", true), (saved.RepositoryGroups.Single().Name, saved.RepositoryGroups.Single().Collapsed));
-        Assert.Equal((ThemePreference.Light, Harness.RepoA), (saved.Theme, saved.CurrentRepositoryPath));
+        Assert.Equal((ThemePreference.Light, Harness.RepoA), (saved.Settings!.Theme, saved.CurrentRepositoryPath));
         Assert.Equal([Harness.RepoA], saved.RecentRepositoryPaths);
     }
 
@@ -42,7 +42,7 @@ public sealed class RepositoryGroupsPreferenceTests
         Assert.Equal("Work", Assert.Single(result.RepositoryGroups).Name);
 
         _h.Git.SaveFailure = null;
-        await _h.Preferences.SetThemeAsync(ThemePreference.Dark);
+        await _h.Preferences.UpdateSettingsAsync(settings => settings with { Theme = ThemePreference.Dark });
         Assert.Equal("Work", Assert.Single(_h.Git.SavedStates[^1].RepositoryGroups).Name);
     }
 

@@ -12,11 +12,11 @@ public interface IRepositoryPreferencesService
     /// <summary>Remembers a successful selection (newest first, deduplicated, limited to eight).</summary>
     Task<PreferencesResult> RecordSelectionAsync(string repositoryRoot, CancellationToken cancellationToken = default);
 
-    /// <summary>Remembers the window theme, keeping every other saved preference.</summary>
-    Task<PreferencesResult> SetThemeAsync(ThemePreference theme, CancellationToken cancellationToken = default);
-
-    /// <summary>Remembers the Unified/Split diff layout, keeping every other saved preference.</summary>
-    Task<PreferencesResult> SetDiffLayoutAsync(DiffLayout layout, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Changes the app's options (<paramref name="change"/> turns the current settings into the new ones; out-of-range values
+    /// become defaults), keeping every other saved preference. A failed save keeps the change for this session and warns.
+    /// </summary>
+    Task<PreferencesResult> UpdateSettingsAsync(Func<AppSettings, AppSettings> change, CancellationToken cancellationToken = default);
 
     /// <summary>Remembers whether the sidebar is collapsed, keeping every other saved preference.</summary>
     Task<PreferencesResult> SetSidebarHiddenAsync(bool hidden, CancellationToken cancellationToken = default);

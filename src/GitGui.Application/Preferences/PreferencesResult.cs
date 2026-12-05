@@ -10,9 +10,7 @@ public sealed record PreferencesResult(
     IReadOnlyList<string> RecentRepositories,
     string? Warning = null)
 {
-    public ThemePreference Theme { get; init; } = ThemePreference.System;
-
-    public DiffLayout DiffLayout { get; init; } = DiffLayout.Unified;
+    public AppSettings Settings { get; init; } = AppSettings.Default;
 
     public bool SidebarHidden { get; init; }
 

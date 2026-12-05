@@ -51,7 +51,7 @@ public sealed class DiffViewTests
         ui.Render("diff-unified", Theme(theme));
 
         await ui.ClickAsync("Split");
-        await ui.UntilAsync(() => ui.Git.SavedStates.Count > 0 && ui.Git.SavedStates[^1].DiffLayout == DiffLayout.Split);
+        await ui.UntilAsync(() => ui.Git.SavedStates.Count > 0 && ui.Git.SavedStates[^1].Settings!.DiffLayout == DiffLayout.Split);
 
         Assert.Contains(InDiff<Border>(ui), border => border.Classes.Contains("filler")); // more additions than removals
         ui.Render("diff-split", Theme(theme));
@@ -148,12 +148,12 @@ public sealed class DiffViewTests
     [AvaloniaFact]
     public async Task A_saved_split_layout_is_applied_when_the_window_opens()
     {
-        using var ui = await StartOnFileAsync(git => git.State = git.State with { DiffLayout = DiffLayout.Split });
+        using var ui = await StartOnFileAsync(git => git.State = git.State with { Settings = new AppSettings { DiffLayout = DiffLayout.Split } });
 
         Assert.True(ui.Ui.Diff.Layout.IsSplit);
         Assert.IsType<DiffSplitRow>(ui.Ui.Diff.Rows[1]);
         Assert.True(ui.Find<Avalonia.Controls.Primitives.ToggleButton>("Split").IsChecked);
-        Assert.DoesNotContain(ui.Git.SavedStates, state => state.DiffLayout != DiffLayout.Split);
+        Assert.DoesNotContain(ui.Git.SavedStates, state => state.Settings!.DiffLayout != DiffLayout.Split);
     }
 
     [AvaloniaFact]

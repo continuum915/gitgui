@@ -83,7 +83,7 @@ public sealed class JsonAppStateStoreTests
         var state = await store.LoadAsync();
 
         Assert.Empty(state.RepositoryGroups);
-        Assert.Equal(("C:/repos/a", ThemePreference.Dark, DiffLayout.Split, true), (state.CurrentRepositoryPath, state.Theme, state.DiffLayout, state.SidebarHidden));
+        Assert.Equal(("C:/repos/a", ThemePreference.Dark, DiffLayout.Split, true), (state.CurrentRepositoryPath, state.Settings!.Theme, state.Settings.DiffLayout, state.SidebarHidden));
         Assert.Equal(["C:/repos/a", "C:/repos/b"], state.RecentRepositoryPaths);
         Assert.Equal(new PaneWidths(250, 340, 500) { Compare = 380 }, state.PaneWidths);
         Assert.Equal((MergeMode.NoFastForward, new ConflictLayout(true, false), true), (state.MergeMode, state.ConflictLayout, state.CherryPickSourceLine));
@@ -97,7 +97,17 @@ public sealed class JsonAppStateStoreTests
         saved.Remove("fileHistory");
         saved.Remove("identities");
         saved["paneWidths"]!.AsObject().Remove("file");
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(FileFromBeforeGroups), saved), saved.ToJsonString());
+        // The theme and layout moved into settings; the old top-level keys are left empty.
+        Assert.Equal(("dark", "split"), (saved["settings"]!["theme"]!.GetValue<string>(), saved["settings"]!["diffLayout"]!.GetValue<string>()));
+        Assert.Null(saved["theme"]);
+        Assert.Null(saved["diffLayout"]);
+        saved.Remove("settings");
+        saved.Remove("theme");
+        saved.Remove("diffLayout");
+        var expected = JsonNode.Parse(FileFromBeforeGroups)!.AsObject();
+        expected.Remove("theme");
+        expected.Remove("diffLayout");
+        Assert.True(JsonNode.DeepEquals(expected, saved), saved.ToJsonString());
     }
 
     [Fact]

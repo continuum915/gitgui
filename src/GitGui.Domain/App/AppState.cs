@@ -9,11 +9,14 @@ public sealed record AppState(
 {
     public static AppState Empty { get; } = new(null, Array.Empty<string>());
 
-    /// <summary>Window theme. Files written before this existed load as <see cref="ThemePreference.System"/>.</summary>
-    public ThemePreference Theme { get; init; } = ThemePreference.System;
+    /// <summary>The app's options; null in files written before Settings existed (see <see cref="AppSettings.From"/>).</summary>
+    public AppSettings? Settings { get; init; }
 
-    /// <summary>Unified or Split diffs, shared by Changes, History and Compare. Older files load as Unified.</summary>
-    public DiffLayout DiffLayout { get; init; } = DiffLayout.Unified;
+    /// <summary>Legacy: the theme as files written before <see cref="Settings"/> kept it. Read only to migrate; saves leave it null.</summary>
+    public ThemePreference? Theme { get; init; }
+
+    /// <summary>Legacy: the diff layout as files written before <see cref="Settings"/> kept it. Read only to migrate; saves leave it null.</summary>
+    public DiffLayout? DiffLayout { get; init; }
 
     /// <summary>The sidebar was collapsed (Ctrl+B) when the app last saved its state.</summary>
     public bool SidebarHidden { get; init; }

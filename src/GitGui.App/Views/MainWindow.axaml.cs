@@ -93,7 +93,7 @@ public partial class MainWindow : Window
         try
         {
             var loaded = await _viewModel.Toolbar.Theme.LoadAsync();
-            _viewModel.Workspace.Diff.Layout.Apply(loaded.DiffLayout);
+            _viewModel.Workspace.Diff.Layout.Apply(loaded.Settings.DiffLayout);
             _viewModel.Sidebar.Apply(loaded.SidebarHidden);
             _viewModel.Workspace.Panes.Apply(loaded.PaneWidths);
             _viewModel.Toolbar.Palette.Recents.Apply(loaded.RecentCommands);

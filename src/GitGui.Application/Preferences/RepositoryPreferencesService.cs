@@ -11,8 +11,7 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
     private readonly IGitRepositoryLocator _locator;
     private string? _current;
     private IReadOnlyList<string> _recents = Array.Empty<string>();
-    private ThemePreference _theme;
-    private DiffLayout _diffLayout;
+    private AppSettings _settings = AppSettings.Default;
     private bool _sidebarHidden;
     private PaneWidths _paneWidths = PaneWidths.Default;
     private IReadOnlyList<string> _recentCommands = Array.Empty<string>();
@@ -36,8 +35,7 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
             var state = await _store.LoadAsync(cancellationToken);
             _current = state.CurrentRepositoryPath;
             _recents = RecentRepositoryList.Normalize(state.RecentRepositoryPaths.Where(_locator.CandidateDirectoryExists));
-            _theme = state.Theme;
-            _diffLayout = state.DiffLayout;
+            _settings = AppSettings.From(state);
             _sidebarHidden = state.SidebarHidden;
             _paneWidths = state.PaneWidths ?? PaneWidths.Default;
             _recentCommands = state.RecentCommands ?? Array.Empty<string>();
@@ -68,16 +66,10 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
         return await SaveAsync("Recent repositories could not be saved", cancellationToken);
     }
 
-    public async Task<PreferencesResult> SetThemeAsync(ThemePreference theme, CancellationToken cancellationToken = default)
+    public async Task<PreferencesResult> UpdateSettingsAsync(Func<AppSettings, AppSettings> change, CancellationToken cancellationToken = default)
     {
-        _theme = Enum.IsDefined(theme) ? theme : ThemePreference.System;
-        return await SaveAsync("The theme could not be saved", cancellationToken);
-    }
-
-    public async Task<PreferencesResult> SetDiffLayoutAsync(DiffLayout layout, CancellationToken cancellationToken = default)
-    {
-        _diffLayout = Enum.IsDefined(layout) ? layout : DiffLayout.Unified;
-        return await SaveAsync("The diff layout could not be saved", cancellationToken);
+        _settings = change(_settings).Normalized();
+        return await SaveAsync("Settings could not be saved", cancellationToken);
     }
 
     public async Task<PreferencesResult> SetSidebarHiddenAsync(bool hidden, CancellationToken cancellationToken = default)
@@ -153,7 +145,7 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
     {
         try
         {
-            await _store.SaveAsync(new AppState(_current, _recents) { Theme = _theme, DiffLayout = _diffLayout, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities }, cancellationToken);
+            await _store.SaveAsync(new AppState(_current, _recents) { Settings = _settings, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities }, cancellationToken);
             return Result(_current);
         }
         catch (OperationCanceledException)
@@ -167,5 +159,5 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
     }
 
     private PreferencesResult Result(string? current, string? warning = null) =>
-        new(current, _recents, warning) { Theme = _theme, DiffLayout = _diffLayout, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities };
+        new(current, _recents, warning) { Settings = _settings, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities };
 }

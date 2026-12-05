@@ -51,7 +51,7 @@ public sealed class ReadmeScreenshotTests
     [AvaloniaFact]
     public async Task Split_diff_in_light()
     {
-        using var ui = await StartAsync(git => git.State = git.State with { DiffLayout = DiffLayout.Split });
+        using var ui = await StartAsync(git => git.State = git.State with { Settings = new AppSettings { DiffLayout = DiffLayout.Split } });
         ui.Ui.Changes.SelectedWorking = ui.Ui.Changes.Working[0];
         await ui.UntilAsync(() => ui.Ui.Diff.Lines.Count > 0);
         await CleanAsync(ui);

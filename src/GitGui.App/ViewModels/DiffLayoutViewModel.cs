@@ -68,7 +68,8 @@ public sealed class DiffLayoutViewModel : ViewModelBase
         await _saving.WaitAsync();
         try
         {
-            var saved = await _preferences.SetDiffLayoutAsync(_layout);
+            var layout = _layout;
+            var saved = await _preferences.UpdateSettingsAsync(settings => settings with { DiffLayout = layout });
             if (saved.Warning is not null)
             {
                 _state.Show(OperationOutcome.Succeeded("Save diff layout", "Diff layout changed.").WithWarnings([saved.Warning]));

@@ -22,13 +22,15 @@ public sealed class JsonAppStateStore : IAppStateStore
             return AppState.Empty;
         }
 
-        // Tolerate hand-edited or partial files: a missing list means "no recents", an unknown theme means System.
+        // Tolerate hand-edited or partial files: a missing list means "no recents", an unknown theme means System. A file written
+        // before Settings existed has its top-level theme and layout moved into Settings, so callers only ever read Settings.
         return state with
         {
             RecentRepositoryPaths = state.RecentRepositoryPaths ?? Array.Empty<string>(),
             RecentCommands = state.RecentCommands ?? Array.Empty<string>(),
-            Theme = Enum.IsDefined(state.Theme) ? state.Theme : ThemePreference.System,
-            DiffLayout = Enum.IsDefined(state.DiffLayout) ? state.DiffLayout : DiffLayout.Unified,
+            Settings = AppSettings.From(state),
+            Theme = null,
+            DiffLayout = null,
             MergeMode = Enum.IsDefined(state.MergeMode) ? state.MergeMode : MergeMode.Default,
             RepositoryGroups = RepairGroups(state.RepositoryGroups),
             Identities = RepairIdentities(state.Identities)

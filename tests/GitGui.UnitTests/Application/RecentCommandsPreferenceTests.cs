@@ -19,15 +19,15 @@ public sealed class RecentCommandsPreferenceTests
     [Fact]
     public async Task The_saved_list_is_loaded_and_saving_it_keeps_every_other_preference()
     {
-        _h.Git.State = new AppState(Harness.RepoA, [Harness.RepoA]) { Theme = ThemePreference.Dark, RecentCommands = ["Fetch"] };
+        _h.Git.State = new AppState(Harness.RepoA, [Harness.RepoA]) { Settings = new AppSettings { Theme = ThemePreference.Dark }, RecentCommands = ["Fetch"] };
         Assert.Equal(["Fetch"], (await _h.Preferences.LoadAsync()).RecentCommands);
 
         await _h.Preferences.SetRecentCommandsAsync(["Push", "Fetch"]);
-        await _h.Preferences.SetThemeAsync(ThemePreference.Light);
+        await _h.Preferences.UpdateSettingsAsync(settings => settings with { Theme = ThemePreference.Light });
 
         var saved = _h.Git.SavedStates[^1];
         Assert.Equal(["Push", "Fetch"], saved.RecentCommands);
-        Assert.Equal((ThemePreference.Light, Harness.RepoA), (saved.Theme, saved.CurrentRepositoryPath));
+        Assert.Equal((ThemePreference.Light, Harness.RepoA), (saved.Settings!.Theme, saved.CurrentRepositoryPath));
     }
 
     [Theory]
