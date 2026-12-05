@@ -16,6 +16,19 @@
   </UserControl.Resources>
 
   <DockPanel>
+    <!-- The filter (Ctrl+F): words in commit messages. While it filters, the match count shows and the graph hides. -->
+    <Panel DockPanel.Dock="Top" Margin="10,8,8,2">
+      <TextBox x:Name="FilterBox" Classes="inp" Padding="26,5,28,5" Text="{Binding Filter.Text}" PlaceholderText="Search commit messages (Ctrl+F)" ToolTip.Tip="Shows the commits whose message contains these words, in any case." AutomationProperties.Name="Filter history">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Escape" Command="{Binding Filter.ClearCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <c:GlyphIcon Classes="small" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.Search}" />
+      <Button Classes="ibtn" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0" IsVisible="{Binding Filter.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Command="{Binding Filter.ClearCommand}" ToolTip.Tip="Clear the filter (Esc)" AutomationProperties.Name="Clear history filter">
+        <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Close}" />
+      </Button>
+    </Panel>
+    <TextBlock DockPanel.Dock="Top" Classes="faint" Margin="10,2,10,4" Text="{Binding Filter.Matches}" IsVisible="{Binding Filter.Matches, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History matches" />
     <TextBlock DockPanel.Dock="Top" Classes="dim" Margin="10,6" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History message" />
     <TextBlock DockPanel.Dock="Top" Classes="faint" Margin="10,6" TextWrapping="Wrap" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
@@ -42,8 +55,10 @@
       </ListBox.ContextMenu>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:CommitRowViewModel">
-          <Grid ColumnDefinitions="48,*,84,34,54" Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
-            <c:CommitGraphCell Row="{Binding Graph}" Filled="{Binding HasRefs}" />
+          <Grid ColumnDefinitions="Auto,*,84,34,54" Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+            <!-- Hidden while filtering: lanes drawn for a filtered list would be wrong. -->
+            <c:CommitGraphCell Width="48" Row="{Binding Graph}" Filled="{Binding HasRefs}" IsVisible="{Binding $parent[ListBox].((vm:HistoryViewModel)DataContext).Filter.ShowsGraph}" />
+            <Border Width="8" IsVisible="{Binding !$parent[ListBox].((vm:HistoryViewModel)DataContext).Filter.ShowsGraph}" />
             <DockPanel Grid.Column="1" ClipToBounds="True">
               <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding Refs}" ItemTemplate="{StaticResource RefPill}" IsVisible="{Binding HasRefs}" Margin="0,0,6,0">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

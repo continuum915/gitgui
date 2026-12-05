@@ -23,7 +23,11 @@ public sealed record HistoryResult<T>(HistoryStatus Status, T? Value = default, 
 /// </summary>
 public sealed record HistoryScope(Guid SessionId, string? HeadId);
 
-public sealed record HistoryPageRequest(HistoryScope Scope, int Skip, int Take);
+public sealed record HistoryPageRequest(HistoryScope Scope, int Skip, int Take)
+{
+    /// <summary>What to list; the empty query lists HEAD's history.</summary>
+    public HistoryQuery Query { get; init; } = HistoryQuery.Empty;
+}
 
 public sealed record CommitDetailsRequest(HistoryScope Scope, string CommitId);
 
@@ -58,7 +62,7 @@ public sealed class HistoryWorkflow : IHistoryWorkflow
 
     public Task<HistoryResult<IReadOnlyList<GitCommitSummary>>> LoadPageAsync(HistoryPageRequest request, CancellationToken cancellationToken = default) =>
         ReadAsync(request.Scope, (snapshot, token) =>
-            _history.GetLogAsync(snapshot.Session.Root, request.Skip, request.Take, snapshot.Session.Executable, token), cancellationToken);
+            _history.GetLogAsync(snapshot.Session.Root, request.Query, request.Skip, request.Take, snapshot.Session.Executable, token), cancellationToken);
 
     public Task<HistoryResult<GitCommitDetails>> LoadDetailsAsync(CommitDetailsRequest request, CancellationToken cancellationToken = default) =>
         ReadAsync(request.Scope, (snapshot, token) =>

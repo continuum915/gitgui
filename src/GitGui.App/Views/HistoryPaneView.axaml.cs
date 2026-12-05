@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using Avalonia.Controls;
 using Avalonia.Input;
 using GitGui.App.ViewModels;
@@ -14,6 +15,19 @@ public partial class HistoryPaneView : UserControl
         InitializeComponent();
         CommitList.AddHandler(ScrollViewer.ScrollChangedEvent, (_, e) => LoadMoreNearEnd(e.Source as ScrollViewer));
         CommitList.KeyDown += OpenEditMenuFromKeyboard;
+        KeyDown += FocusFilterFromKeyboard;
+    }
+
+    // Ctrl+F (Cmd+F on macOS) anywhere in History puts the cursor in the filter box.
+    private void FocusFilterFromKeyboard(object? sender, KeyEventArgs e)
+    {
+        var command = this.GetPlatformSettings()?.HotkeyConfiguration.CommandModifiers ?? KeyModifiers.Control;
+        if (e.Key == Key.F && e.KeyModifiers == command)
+        {
+            FilterBox.Focus();
+            FilterBox.SelectAll();
+            e.Handled = true;
+        }
     }
 
     // Shift+F10 or the Menu key opens the selected commit's actions at its row, as a right-click does.

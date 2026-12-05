@@ -24,11 +24,17 @@ internal sealed class FakeGit :
 
     public Dictionary<string, GitCommitDetails> Details { get; } = new();
 
-    public async Task<IReadOnlyList<GitCommitSummary>> GetLogAsync(string repositoryPath, int skip, int take, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    /// <summary>The query of each log read, in order (alongside <see cref="LogCalls"/>).</summary>
+    public List<HistoryQuery> LogQueries { get; } = new();
+
+    public async Task<IReadOnlyList<GitCommitSummary>> GetLogAsync(string repositoryPath, HistoryQuery query, int skip, int take, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         LogCalls.Add((skip, take));
+        LogQueries.Add(query);
         await RunHistoryHooksAsync(cancellationToken);
-        return Log.Skip(skip).Take(take).ToArray();
+        var text = query.Text?.Trim();
+        return Log.Where(commit => string.IsNullOrEmpty(text) || commit.Subject.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Skip(skip).Take(take).ToArray();
     }
 
     public async Task<GitCommitDetails> GetDetailsAsync(string repositoryPath, string commitId, GitExecutableInfo executable, CancellationToken cancellationToken = default)

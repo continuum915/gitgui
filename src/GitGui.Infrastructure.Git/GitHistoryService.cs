@@ -24,6 +24,7 @@ public sealed partial class GitHistoryService : IGitHistoryService
 
     public async Task<IReadOnlyList<GitCommitSummary>> GetLogAsync(
         string repositoryPath,
+        HistoryQuery query,
         int skip,
         int take,
         GitExecutableInfo executable,
@@ -42,7 +43,7 @@ public sealed partial class GitHistoryService : IGitHistoryService
         var result = await RunAsync(
             repositoryPath,
             executable,
-            [.. Quiet, "log", "-z", "--decorate=full", $"--format={HistoryParser.SummaryFormat}", $"--skip={skip}", $"--max-count={take}", "HEAD", "--"],
+            [.. Quiet, "log", "-z", "--decorate=full", $"--format={HistoryParser.SummaryFormat}", $"--skip={skip}", $"--max-count={take}", .. HistoryLogArguments.For(query)],
             cancellationToken);
         result.EnsureSuccess("Unable to read the history.");
         return HistoryParser.ParseLog(result.StandardOutput);

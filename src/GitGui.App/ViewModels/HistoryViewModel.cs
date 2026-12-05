@@ -1,6 +1,4 @@
-using System.Collections.ObjectModel;
 using GitGui.App.Commands;
-using GitGui.App.Graph;
 using GitGui.Application.History;
 using GitGui.Application.Sessions;
 using GitGui.Domain.Git;
@@ -19,8 +17,8 @@ public sealed class HistoryViewModel : ViewModelBase
     private readonly IRepositorySessionService _sessions;
     private readonly OperationStateViewModel _state;
     private CancellationTokenSource? _loading;
-    private CommitGraphBuilder _graph = new();
     private HistoryScope? _loadedScope;
+    private HistoryQuery? _loadedQuery;
     private CommitRowViewModel? _selected;
     private bool _isActive;
     private bool _hasMore;
@@ -38,6 +36,7 @@ public sealed class HistoryViewModel : ViewModelBase
         _state = state;
         Details = details;
         Reveal = new HistoryReveal(this, sessions, state);
+        Filter.Changed += OnFilterChanged;
         LoadMoreCommand = new AsyncActionCommand(_ => LoadMoreAsync(), state.Report, _ => _hasMore && !_isLoading);
         _sessions.SnapshotChanged += OnSnapshotChanged;
         Details.FileSelected += OnFileSelected;
@@ -49,9 +48,12 @@ public sealed class HistoryViewModel : ViewModelBase
     /// <summary>Raised after a page of commits was added to <see cref="Commits"/>.</summary>
     public event EventHandler? PageLoaded;
 
-    public ObservableCollection<CommitRowViewModel> Commits { get; } = new();
+    public CommitRowList Commits { get; } = new();
 
     public CommitDetailsViewModel Details { get; }
+
+    /// <summary>The filter box above the list (Ctrl+F).</summary>
+    public HistoryFilterViewModel Filter { get; } = new();
 
     /// <summary>Open in History from the File tab: pages until a commit is listed, then selects it.</summary>
     public HistoryReveal Reveal { get; }
@@ -140,16 +142,18 @@ public sealed class HistoryViewModel : ViewModelBase
             return;
         }
 
-        if (scope != _loadedScope)
+        Filter.Follow(scope.SessionId);
+        if (scope != _loadedScope || Filter.Query != _loadedQuery)
         {
             Reset();
-            await LoadPageAsync(scope, 0);
+            await LoadPageAsync(scope, Filter.Query, 0);
         }
     }
 
-    private Task LoadMoreAsync() => _loadedScope is { } scope ? LoadPageAsync(scope, Commits.Count) : Task.CompletedTask;
+    private Task LoadMoreAsync() =>
+        _loadedScope is { } scope && _loadedQuery is { } query ? LoadPageAsync(scope, query, Commits.Count) : Task.CompletedTask;
 
-    private async Task LoadPageAsync(HistoryScope scope, int skip)
+    private async Task LoadPageAsync(HistoryScope scope, HistoryQuery query, int skip)
     {
         _loading?.Cancel();
         _loading?.Dispose();
@@ -158,13 +162,13 @@ public sealed class HistoryViewModel : ViewModelBase
 
         try
         {
-            var result = await _workflow.LoadPageAsync(new HistoryPageRequest(scope, skip, PageSize), source.Token);
+            var result = await _workflow.LoadPageAsync(new HistoryPageRequest(scope, skip, PageSize) { Query = query }, source.Token);
             if (source.IsCancellationRequested || IsDisposed)
             {
                 return;
             }
 
-            Apply(scope, result);
+            Apply(scope, query, result);
         }
         catch (OperationCanceledException)
         {
@@ -179,21 +183,16 @@ public sealed class HistoryViewModel : ViewModelBase
         }
     }
 
-    private void Apply(HistoryScope scope, HistoryResult<IReadOnlyList<GitCommitSummary>> result)
+    private void Apply(HistoryScope scope, HistoryQuery query, HistoryResult<IReadOnlyList<GitCommitSummary>> result)
     {
         switch (result.Status)
         {
             case HistoryStatus.Loaded:
-                _loadedScope = scope;
-                var now = DateTimeOffset.Now;
-                // The graph continues from the previous page, so earlier rows keep their lanes.
-                foreach (var (commit, graph) in result.Value!.Zip(_graph.Add(result.Value!)))
-                {
-                    Commits.Add(new CommitRowViewModel(commit, now) { Graph = graph });
-                }
-
+                (_loadedScope, _loadedQuery) = (scope, query);
+                Commits.Append(result.Value!);
                 HasMore = result.Value!.Count == PageSize;
-                Message = Commits.Count == 0 ? "No commits yet." : null;
+                Message = Commits.Count == 0 && !query.Filters ? "No commits yet." : null;
+                Filter.Listed(Commits.Count, HasMore);
                 PageLoaded?.Invoke(this, EventArgs.Empty);
                 break;
             case HistoryStatus.Failed:
@@ -209,10 +208,9 @@ public sealed class HistoryViewModel : ViewModelBase
     private void Reset()
     {
         _loading?.Cancel();
-        _loadedScope = null;
+        (_loadedScope, _loadedQuery) = (null, null);
         SelectedCommit = null;
         Commits.Clear();
-        _graph = new CommitGraphBuilder();
         HasMore = false;
         Message = null;
         Raise(nameof(Note));
@@ -232,6 +230,8 @@ public sealed class HistoryViewModel : ViewModelBase
         }
     }
 
+    private void OnFilterChanged(object? sender, EventArgs e) => RunOnUiContext(() => Start(EnsureLoadedAsync));
+
     private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot) =>
         RunOnUiContext(() =>
         {
@@ -248,6 +248,8 @@ public sealed class HistoryViewModel : ViewModelBase
     {
         _sessions.SnapshotChanged -= OnSnapshotChanged;
         Details.FileSelected -= OnFileSelected;
+        Filter.Changed -= OnFilterChanged;
+        Filter.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
         Details.Dispose();

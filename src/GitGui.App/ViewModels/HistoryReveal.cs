@@ -24,6 +24,8 @@ public sealed class HistoryReveal(HistoryViewModel history, IRepositorySessionSe
     /// <summary>Selects <paramref name="commitId"/> in History; returns false (after the toast) when it was not found.</summary>
     public async Task<bool> RevealAsync(string commitId)
     {
+        // The commit may not match the filter: list everything again before looking.
+        history.Filter.Reset();
         await history.EnsureLoadedAsync();
         for (var page = 1; ; page++)
         {

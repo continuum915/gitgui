@@ -5,9 +5,10 @@ namespace GitGui.Application.Abstractions;
 /// <summary>Read-only history of the current HEAD. Nothing here changes the repository.</summary>
 public interface IGitHistoryService
 {
-    /// <summary>A page of commits reachable from HEAD, newest first. Empty for a repository with no commits.</summary>
+    /// <summary>A page of the commits <paramref name="query"/> asks for, newest first. Empty for a repository with no commits.</summary>
     Task<IReadOnlyList<GitCommitSummary>> GetLogAsync(
         string repositoryPath,
+        HistoryQuery query,
         int skip,
         int take,
         GitExecutableInfo executable,

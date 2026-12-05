@@ -17,7 +17,7 @@ public sealed class HistoryServiceTests
     }
 
     private Task<IReadOnlyList<GitCommitSummary>> LogAsync(TempRepo repo, int skip = 0, int take = 50) =>
-        _history.GetLogAsync(repo.Root, skip, take, repo.Executable);
+        _history.GetLogAsync(repo.Root, HistoryQuery.Empty, skip, take, repo.Executable);
 
     [Fact]
     public async Task The_log_lists_commits_newest_first_with_parents()
