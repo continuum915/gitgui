@@ -26,6 +26,7 @@ public sealed class SettingsDialogTests
         await ui.PressAsync(Key.OemComma, RawInputModifiers.Control);
         await ui.UntilAsync(() => ui.Ui.Overlay.Dialog?.Title == "Settings");
         Assert.True(ui.Find<Control>("General page").IsEffectivelyVisible);
+        Assert.Equal("Auto-detect", Assert.IsType<TerminalOption>(ui.Find<ComboBox>("Terminal setting").SelectedItem).Label);
         Assert.False(ui.Ui.Shell.Settings.Body!.IsDiffs);
         ui.Render("settings-general", Theme(theme));
 
@@ -77,6 +78,25 @@ public sealed class SettingsDialogTests
 
         await ui.UntilAsync(() => ui.Git.SavedStates.Any(state => state.Settings!.Theme == ThemePreference.Dark));
         Assert.Equal(ThemeVariant.Dark, Avalonia.Application.Current!.RequestedThemeVariant);
+    }
+
+    [AvaloniaFact]
+    public async Task The_terminal_setting_saves_and_open_in_terminal_uses_it()
+    {
+        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        await ui.UntilAsync(() => ui.Ui.Bar.HasRepository);
+        ui.Ui.Shell.Settings.OpenCommand.Execute(null);
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog?.Title == "Settings");
+
+        var combo = ui.Find<ComboBox>("Terminal setting");
+        combo.SelectedItem = combo.Items.OfType<TerminalOption>().Single(option => option.Choice == TerminalChoice.CommandPrompt);
+        await ui.UntilAsync(() => ui.Git.SavedStates.Any(state => state.Settings!.Terminal == TerminalChoice.CommandPrompt));
+        await ui.PressAsync(Key.Escape);
+        await ui.UntilAsync(() => !ui.Ui.Overlay.IsOpen);
+
+        await ui.Ui.Bar.Folder.OpenInTerminalCommand.ExecuteAsync(null);
+
+        Assert.Equal(TerminalChoice.CommandPrompt, Assert.Single(ui.Ui.H.Terminal.Choices));
     }
 
     [AvaloniaFact]

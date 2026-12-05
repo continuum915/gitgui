@@ -25,7 +25,8 @@ internal sealed class Ui
         BranchCreateAt = new BranchCreateAtViewModel(H.BranchCreateAts, H.BranchEdits, H.Sessions, State, Overlay);
         RemoteBranchDelete = new RemoteBranchDeleteViewModel(H.RemoteBranchDeletes, H.Sessions, State, Overlay, BranchUpstream);
         Branches = new BranchesViewModel(H.Branches, H.Sessions, State, BranchActions, new BranchEditDialogs(BranchRename, BranchUpstream, BranchDelete, BranchCreateAt, RemoteBranchDelete));
-        Bar = new RepositoryBarViewModel(H.Open, H.Sessions, State, new RepositoryFolderViewModel(new RepositoryFolderWorkflow(H.Sessions, H.Explorer, H.Terminal), H.Sessions, State));
+        var folder = new RepositoryFolderWorkflow(H.Sessions, H.Explorer, H.Terminal);
+        Bar = new RepositoryBarViewModel(H.Open, H.Sessions, State, new RepositoryFolderViewModel(folder, H.Sessions, State, new TerminalChoiceViewModel(H.Preferences, State, folder)));
         Compare = new CompareViewModel(H.Compares, H.Sessions, State, Bar, new CompareSidesViewModel(H.Compares));
         Discard = new DiscardViewModel(H.Discards, H.Sessions, State, Overlay);
         ConflictEditor = new ConflictEditorHost(H.ConflictEditor, H.Sessions, State, Overlay, new ConflictLayoutViewModel(H.Preferences, State));

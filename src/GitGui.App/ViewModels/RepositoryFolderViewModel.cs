@@ -14,17 +14,21 @@ public sealed class RepositoryFolderViewModel : ViewModelBase
     private readonly IRepositorySessionService _sessions;
     private readonly OperationStateViewModel _state;
 
-    public RepositoryFolderViewModel(IRepositoryFolderWorkflow folder, IRepositorySessionService sessions, OperationStateViewModel state)
+    public RepositoryFolderViewModel(IRepositoryFolderWorkflow folder, IRepositorySessionService sessions, OperationStateViewModel state, TerminalChoiceViewModel terminal)
     {
         _folder = folder;
+        Terminal = terminal;
         _sessions = sessions;
         _state = state;
         _sessions.SnapshotChanged += OnSnapshotChanged;
 
         // Not gated on busy: they read nothing and run no Git, so they are safe during a fetch or rebase.
         OpenInExplorerCommand = new AsyncActionCommand(_ => Run(_folder.OpenInExplorer), state.Report, _ => _sessions.Current is not null);
-        OpenInTerminalCommand = new AsyncActionCommand(_ => Run(_folder.OpenInTerminal), state.Report, _ => _sessions.Current is not null);
+        OpenInTerminalCommand = new AsyncActionCommand(_ => Run(() => _folder.OpenInTerminal(Terminal.Choice)), state.Report, _ => _sessions.Current is not null);
     }
+
+    /// <summary>Which terminal Open in Terminal starts (Settings → General).</summary>
+    public TerminalChoiceViewModel Terminal { get; }
 
     public AsyncActionCommand OpenInExplorerCommand { get; }
 
@@ -46,5 +50,9 @@ public sealed class RepositoryFolderViewModel : ViewModelBase
         OpenInTerminalCommand.RaiseCanExecuteChanged();
     }
 
-    protected override void OnDisposed() => _sessions.SnapshotChanged -= OnSnapshotChanged;
+    protected override void OnDisposed()
+    {
+        _sessions.SnapshotChanged -= OnSnapshotChanged;
+        Terminal.Dispose();
+    }
 }

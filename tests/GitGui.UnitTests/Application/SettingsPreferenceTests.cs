@@ -78,6 +78,20 @@ public sealed class SettingsPreferenceTests
     }
 
     [Fact]
+    public async Task The_terminal_round_trips_and_older_files_load_as_auto_detect()
+    {
+        var path = TempStatePath();
+        await File.WriteAllTextAsync(path, """{ "recentRepositoryPaths": [], "settings": { "theme": "dark" } }""");
+        var store = new JsonAppStateStore(path);
+        Assert.Equal(TerminalChoice.AutoDetect, (await store.LoadAsync()).Settings!.Terminal);
+
+        await store.SaveAsync(new AppState(null, []) { Settings = new AppSettings { Terminal = TerminalChoice.GitBash } });
+
+        Assert.Contains("\"terminal\": \"gitBash\"", await File.ReadAllTextAsync(path));
+        Assert.Equal(TerminalChoice.GitBash, (await store.LoadAsync()).Settings!.Terminal);
+    }
+
+    [Fact]
     public async Task An_undefined_changes_view_is_saved_as_a_list()
     {
         await _h.Preferences.UpdateSettingsAsync(settings => settings with { ChangeList = (ChangeListLayout)5 });

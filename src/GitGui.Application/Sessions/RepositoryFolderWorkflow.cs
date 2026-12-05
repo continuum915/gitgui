@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using GitGui.Application.Abstractions;
 using GitGui.Application.Operations;
+using GitGui.Domain.App;
 
 namespace GitGui.Application.Sessions;
 
@@ -13,8 +14,14 @@ public interface IRepositoryFolderWorkflow
     /// <summary>Shows the open repository's folder in the platform's file manager.</summary>
     OperationOutcome? OpenInExplorer();
 
-    /// <summary>Opens a terminal in the open repository's folder (the worktree's own folder in a worktree).</summary>
-    OperationOutcome? OpenInTerminal();
+    /// <summary>
+    /// Opens <paramref name="choice"/> in the open repository's folder (the worktree's own folder in a worktree). When that
+    /// terminal can't be used the detected one opens, and the outcome says so.
+    /// </summary>
+    OperationOutcome? OpenInTerminal(TerminalChoice choice);
+
+    /// <summary>Why <paramref name="choice"/> can't be used on this machine, or null when it can.</summary>
+    string? TerminalUnavailable(TerminalChoice choice);
 }
 
 public sealed class RepositoryFolderWorkflow : IRepositoryFolderWorkflow
@@ -32,9 +39,19 @@ public sealed class RepositoryFolderWorkflow : IRepositoryFolderWorkflow
 
     public OperationOutcome? OpenInExplorer() => Open("Open in Explorer", "Could not open the folder", _explorer.OpenFolder);
 
-    public OperationOutcome? OpenInTerminal() => Open("Open in Terminal", "Could not open a terminal", _terminal.OpenAt);
+    public OperationOutcome? OpenInTerminal(TerminalChoice choice) => Open("Open in Terminal", "Could not open a terminal", path => _terminal.OpenAt(path, choice));
 
-    private OperationOutcome? Open(string operation, string failure, Action<string> open)
+    public string? TerminalUnavailable(TerminalChoice choice) => _terminal.Unavailable(choice);
+
+    private OperationOutcome? Open(string operation, string failure, Action<string> open) =>
+        Open(operation, failure, path =>
+        {
+            open(path);
+            return null;
+        });
+
+    // open returns a note to show (the chosen terminal was replaced), or null when there is nothing to say.
+    private OperationOutcome? Open(string operation, string failure, Func<string, string?> open)
     {
         if (_sessions.Current is not { } snapshot)
         {
@@ -43,8 +60,9 @@ public sealed class RepositoryFolderWorkflow : IRepositoryFolderWorkflow
 
         try
         {
-            open(snapshot.Session.Root);
-            return null;
+            return open(snapshot.Session.Root) is { } note
+                ? OperationOutcome.Succeeded(operation, "Opened a terminal.").WithWarnings([note])
+                : null;
         }
         catch (Exception exception) when (exception is IOException or Win32Exception or InvalidOperationException or UnauthorizedAccessException)
         {

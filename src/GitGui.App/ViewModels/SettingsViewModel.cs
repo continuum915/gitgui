@@ -33,6 +33,13 @@ public sealed class SettingsTab : ViewModelBase
     internal void Refresh() => Raise(nameof(IsSelected));
 }
 
+/// <summary>The view models the Settings pages are bound to: the same ones the rest of the window uses.</summary>
+public sealed record SettingsSources(
+    ThemeViewModel Theme,
+    TerminalChoiceViewModel Terminal,
+    ChangeListOptionsViewModel Changes,
+    DiffLayoutViewModel Layout);
+
 /// <summary>
 /// The Settings dialog's body. Each control is bound to the same view model the rest of the window uses (the theme, the
 /// Unified/Split switch), so a change applies and saves at once, and a change made elsewhere shows here.
@@ -41,11 +48,12 @@ public sealed class SettingsBody : ViewModelBase
 {
     private SettingsPage _page;
 
-    public SettingsBody(ThemeViewModel theme, ChangeListOptionsViewModel changes, DiffLayoutViewModel layout, SettingsPage page)
+    public SettingsBody(SettingsSources sources, SettingsPage page)
     {
-        Theme = theme;
-        Changes = changes;
-        Layout = layout;
+        Theme = sources.Theme;
+        Terminal = sources.Terminal;
+        Changes = sources.Changes;
+        Layout = sources.Layout;
         Tabs = Enum.GetValues<SettingsPage>().Select(each => new SettingsTab(this, each)).ToArray();
         _page = page;
     }
@@ -81,6 +89,9 @@ public sealed class SettingsBody : ViewModelBase
     /// <summary>General → Theme.</summary>
     public ThemeViewModel Theme { get; }
 
+    /// <summary>General → Open in Terminal uses.</summary>
+    public TerminalChoiceViewModel Terminal { get; }
+
     /// <summary>Changes → Show changes as (the same choice as the Changes pane's Group by folder).</summary>
     public ChangeListOptionsViewModel Changes { get; }
 
@@ -95,16 +106,12 @@ public sealed class SettingsBody : ViewModelBase
 public sealed class SettingsViewModel
 {
     private readonly OverlayViewModel _overlay;
-    private readonly ThemeViewModel _theme;
-    private readonly ChangeListOptionsViewModel _changes;
-    private readonly DiffLayoutViewModel _layout;
+    private readonly SettingsSources _sources;
 
-    public SettingsViewModel(OverlayViewModel overlay, ThemeViewModel theme, ChangeListOptionsViewModel changes, DiffLayoutViewModel layout)
+    public SettingsViewModel(OverlayViewModel overlay, SettingsSources sources)
     {
         _overlay = overlay;
-        _theme = theme;
-        _changes = changes;
-        _layout = layout;
+        _sources = sources;
         OpenCommand = new RelayCommand(() => _ = OpenAsync(SettingsPage.General));
     }
 
@@ -117,7 +124,8 @@ public sealed class SettingsViewModel
     /// <summary>Opens Settings on <paramref name="page"/> and waits until it closes.</summary>
     public async Task OpenAsync(SettingsPage page)
     {
-        var body = Body = new SettingsBody(_theme, _changes, _layout, page);
+        _sources.Terminal.Refresh();
+        var body = Body = new SettingsBody(_sources, page);
         var dialog = new DialogViewModel("Settings")
         {
             Subtitle = "Changes apply immediately and are kept for next time.",

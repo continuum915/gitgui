@@ -95,9 +95,23 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </Border>
-        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto" ColumnSpacing="12" IsVisible="{Binding IsGeneral}" AutomationProperties.Name="General page">
+        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12" IsVisible="{Binding IsGeneral}" AutomationProperties.Name="General page">
           <TextBlock Classes="dim" VerticalAlignment="Center" Text="Theme" />
           <ComboBox Grid.Column="1" Width="180" HorizontalAlignment="Left" ItemsSource="{Binding Theme.Choices}" SelectedItem="{Binding Theme.Preference}" AutomationProperties.Name="Theme setting" />
+          <TextBlock Grid.Row="1" Classes="dim" VerticalAlignment="Center" Text="Open in Terminal uses" />
+          <ComboBox Grid.Row="1" Grid.Column="1" Width="220" HorizontalAlignment="Left" ItemsSource="{Binding Terminal.Options}" SelectedItem="{Binding Terminal.Selected}" AutomationProperties.Name="Terminal setting">
+            <ComboBox.Styles>
+              <Style Selector="ComboBoxItem" x:DataType="vm:TerminalOption">
+                <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+                <Setter Property="ToolTip.Tip" Value="{Binding Reason}" />
+              </Style>
+            </ComboBox.Styles>
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:TerminalOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
         </Grid>
         <Grid ColumnDefinitions="140,*" RowDefinitions="Auto" ColumnSpacing="12" IsVisible="{Binding IsChanges}" AutomationProperties.Name="Changes page">
           <TextBlock Classes="dim" VerticalAlignment="Center" Text="Show changes as" />
