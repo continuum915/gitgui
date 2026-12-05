@@ -17,6 +17,7 @@ using GitGui.Application.Preferences;
 using GitGui.Application.Remote;
 using GitGui.Application.Sessions;
 using GitGui.Application.Stashes;
+using GitGui.Application.Tags;
 using GitGui.Application.Worktrees;
 using GitGui.Infrastructure.Git;
 using GitGui.Infrastructure.Hosting;
@@ -53,7 +54,7 @@ internal static class CompositionRoot
         var branches = Branches(runner, mutations, preferences, (sessions, state, overlay));
         // Settings → Diffs → Ignore whitespace, read by every service that reads diffs for display (never by hunk staging).
         var shown = new DiffWhitespace();
-        var stashes = Stashes(runner, sessions, mutations, (state, overlay), shown);
+        var stashes = Stashes(runner, sessions, mutations, state, overlay, shown);
         var worktrees = Worktrees(new GitWorktreeService(runner), mutations, open, branches, (sessions, state, overlay, repository));
         var remote = Remote(runner, mutations, coordinator, (sessions, state, overlay));
         var lists = new RepositoryMenuListsViewModel(repository, worktrees, state, new RepositoryGroupsViewModel(new RepositoryGroupsWorkflow(open, preferences, locator), repository, state, overlay, worktrees));
@@ -61,7 +62,7 @@ internal static class CompositionRoot
 
         return new MainWindowViewModel(
             new ToolbarViewModel(Picker(runner, (coordinator, installation, open, identities.Remote), lists, (repository, overlay, state)), new BranchFilterViewModel(branches, repository, state), remote, new ThemeViewModel(preferences, state), new CommandPaletteViewModel(new PaletteRecentsViewModel(preferences, state), state.Report)),
-            new SidebarViewModel(repository, workspace, new SidebarListsViewModel(sessions, state, branches, repository, new SidebarSections(stashes.List, worktrees)), preferences, state),
+            new SidebarViewModel(repository, workspace, new SidebarListsViewModel(sessions, state, branches, repository, new SidebarSections(stashes.List, worktrees, new TagListViewModel(new TagWorkflow(sessions, new GitTagService(runner)), sessions, state))), preferences, state),
             workspace,
             overlay,
             new StatusBarViewModel(sessions, state, remote, new OperationProgressViewModel(coordinator, state, overlay),
@@ -253,9 +254,8 @@ internal static class CompositionRoot
     }
 
     // The reads also feed the diff pane, for the stash detail's files.
-    private static (StashWorkflow Reads, StashesViewModel List) Stashes(GitProcessRunner runner, RepositorySessionService sessions, MutationRunner mutations, (OperationStateViewModel State, OverlayViewModel Overlay) shared, DiffWhitespace shown)
+    private static (StashWorkflow Reads, StashesViewModel List) Stashes(GitProcessRunner runner, RepositorySessionService sessions, MutationRunner mutations, OperationStateViewModel state, OverlayViewModel overlay, DiffWhitespace shown)
     {
-        var (state, overlay) = shared;
         var reader = new GitStashService(runner);
         var reads = new StashWorkflow(sessions, reader, new GitHistoryService(runner, shown));
         var changes = new StashChangeWorkflow(mutations, reader, new GitStashChangeService(runner));

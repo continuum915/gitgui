@@ -72,6 +72,7 @@ internal sealed class Harness
         Diffs = new RepositoryDiffWorkflow(Sessions, Git);
         Drafts = new CommitDraftService(Git);
         Stashes = new StashWorkflow(Sessions, Stash, Git);
+        TagReads = new GitGui.Application.Tags.TagWorkflow(Sessions, Tags);
         StashChanges = new StashChangeWorkflow(Mutations, Stash, Stash);
         WorktreeReads = new WorktreeWorkflow(Sessions, Worktrees);
         Identities = new IdentityWorkflow(Sessions, Identity, Mutations, Coordinator);
@@ -110,6 +111,8 @@ internal sealed class Harness
     public GitGui.Application.Diff.DiffWhitespace Whitespace { get; } = new();
 
     public FakeStash Stash { get; }
+
+    public FakeTags Tags { get; } = new();
 
     public FakeMerge Merge { get; }
 
@@ -169,6 +172,8 @@ internal sealed class Harness
     public WorktreeChangeWorkflow WorktreeChanges { get; }
 
     public StashWorkflow Stashes { get; }
+
+    public GitGui.Application.Tags.TagWorkflow TagReads { get; }
 
     public StashChangeWorkflow StashChanges { get; }
 

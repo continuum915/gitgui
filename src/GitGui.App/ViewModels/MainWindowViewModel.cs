@@ -28,6 +28,14 @@ public sealed class MainWindowViewModel : ViewModelBase
         workspace.AttachStashDetail(sidebar.Lists.Stashes.Detail);
         workspace.Changes.Operation.AttachStashes(sidebar.Lists.Stashes.Actions);
         FollowUps.Attach(toolbar, workspace);
+
+        // A tag in the sidebar: History selects its commit. F5 and window focus read the tags again (one made in a terminal).
+        sidebar.Lists.Tags.RevealRequested += (_, commitId) =>
+        {
+            workspace.ShowHistoryCommand.Execute(null);
+            workspace.History.Reveal.Start(commitId, () => { });
+        };
+        toolbar.Repository.Refreshed += (_, _) => sidebar.Lists.Tags.Reload();
     }
 
     public ToolbarViewModel Toolbar { get; }

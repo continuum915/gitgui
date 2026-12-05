@@ -27,6 +27,7 @@ public sealed class SidebarListsViewModel : ViewModelBase
         _workflow = picker.Workflow;
         Stashes = sections.Stashes;
         Worktrees = sections.Worktrees;
+        Tags = sections.Tags;
         _sessions = sessions;
         _state = state;
         _repository = repository;
@@ -44,6 +45,9 @@ public sealed class SidebarListsViewModel : ViewModelBase
     }
 
     public StashesViewModel Stashes { get; }
+
+    /// <summary>The repository's tags, newest first.</summary>
+    public TagListViewModel Tags { get; }
 
     /// <summary>Every worktree of the clone, from Git.</summary>
     public WorktreeListViewModel Worktrees { get; }
@@ -95,6 +99,7 @@ public sealed class SidebarListsViewModel : ViewModelBase
             }
 
             Stashes.IsActive = value;
+            Tags.IsActive = value;
             if (value)
             {
                 Start(EnsureLoadedAsync);
@@ -188,8 +193,9 @@ public sealed class SidebarListsViewModel : ViewModelBase
         _loading?.Dispose();
         Stashes.Dispose();
         Worktrees.Dispose();
+        Tags.Dispose();
     }
 }
 
 /// <summary>The sidebar sections with their own data and lifetimes, handed to <see cref="SidebarListsViewModel"/> together.</summary>
-public sealed record SidebarSections(StashesViewModel Stashes, WorktreeListViewModel Worktrees);
+public sealed record SidebarSections(StashesViewModel Stashes, WorktreeListViewModel Worktrees, TagListViewModel Tags);

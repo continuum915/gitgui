@@ -164,10 +164,13 @@ internal sealed class RealStack
         var stashReader = new GitStashService(runner);
         Stashes = new StashWorkflow(Sessions, stashReader, new GitHistoryService(runner));
         StashChanges = new StashChangeWorkflow(mutations, stashReader, new GitStashChangeService(runner));
+        Tags = new GitGui.Application.Tags.TagWorkflow(Sessions, new GitTagService(runner));
         EditCommits = new GitGui.Application.Rebase.InteractiveRebaseWorkflow(mutations, Sessions, new GitInteractiveRebaseService(runner), new GitHistoryService(runner));
     }
 
     public GitGui.Application.Rebase.InteractiveRebaseWorkflow EditCommits { get; }
+
+    public GitGui.Application.Tags.TagWorkflow Tags { get; }
 
     public LockFileWorkflow LockFiles { get; }
 

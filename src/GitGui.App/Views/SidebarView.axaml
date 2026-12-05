@@ -180,9 +180,34 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <!-- tags: shown, not read yet -->
-        <DockPanel Classes="sec-h" Margin="10,6,8,0"><TextBlock Classes="title" Text="TAGS" /><Panel /></DockPanel>
-        <TextBlock Classes="note-row placeholder" Text="Tags are not listed yet" ToolTip.Tip="Not yet available: tags" />
+        <!-- tags, newest first; the header folds the section -->
+        <DockPanel Classes="sec-h" Margin="10,6,8,0">
+          <Button DockPanel.Dock="Right" Classes="ibtn" Command="{Binding Lists.Tags.ToggleExpandedCommand}" ToolTip.Tip="{Binding Lists.Tags.ToggleTooltip}" AutomationProperties.Name="{Binding Lists.Tags.ToggleTooltip}">
+            <Panel>
+              <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronDown}" IsVisible="{Binding Lists.Tags.IsExpanded}" />
+              <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronRight}" IsVisible="{Binding !Lists.Tags.IsExpanded}" />
+            </Panel>
+          </Button>
+          <TextBlock Classes="title" Text="TAGS" /><TextBlock Classes="n" Text="{Binding Lists.Tags.Count}" /><Panel />
+        </DockPanel>
+        <StackPanel IsVisible="{Binding Lists.Tags.IsExpanded}">
+          <TextBox Classes="inp" Margin="10,2,10,4" FontSize="11.5" IsVisible="{Binding Lists.Tags.ShowsFilter}" Text="{Binding Lists.Tags.Filter}" PlaceholderText="Filter tags" AutomationProperties.Name="Filter tags" />
+          <TextBlock Classes="note-row" IsVisible="{Binding Lists.Tags.HasNote}" Text="{Binding Lists.Tags.Note}" AutomationProperties.Name="Tags note" />
+          <ItemsControl ItemsSource="{Binding Lists.Tags.Rows}" AutomationProperties.Name="Tags">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SidebarTagRow">
+                <Button Classes="row" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Tags.SelectCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Tag {0}'}">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="mono faint" VerticalAlignment="Center" Text="{Binding ShortId}" />
+                    <Border DockPanel.Dock="Right" Classes="wtpill" Margin="0,0,6,0" IsVisible="{Binding IsAnnotated}" ToolTip.Tip="Annotated tag: it has its own message, author and date"><TextBlock Text="annotated" /></Border>
+                    <c:GlyphIcon Classes="small" Margin="0,0,7,0" VerticalAlignment="Center" Data="{x:Static c:Icons.Tag}" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
 
         <!-- stashes, newest first -->
         <DockPanel Classes="sec-h" Margin="10,6,8,0">
