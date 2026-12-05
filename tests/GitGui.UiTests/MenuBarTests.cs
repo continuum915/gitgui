@@ -161,6 +161,7 @@ public sealed class MenuBarTests
         {
             >= Key.D0 and <= Key.D9 => ((int)(gesture.Key - Key.D0)).ToString(System.Globalization.CultureInfo.InvariantCulture),
             Key.Escape => "Esc",
+            Key.OemComma => ",",
             _ => gesture.Key.ToString()
         };
         var modifiers = new List<string>();

@@ -319,6 +319,7 @@
             <StackPanel Spacing="6">
               <TextBlock Classes="faint" FontSize="10.5" FontWeight="SemiBold" Text="THEME" />
               <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Theme.Choices}" SelectedItem="{Binding Theme.Preference}" AutomationProperties.Name="Theme" />
+              <Button Classes="sbtn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding Settings.OpenCommand}" Click="SettingsItem_OnClick" ToolTip.Tip="All settings (Ctrl+,)" AutomationProperties.Name="Settings…" Content="Settings…" />
               <TextBlock Classes="faint" FontSize="10.5" FontWeight="SemiBold" Margin="0,6,0,0" Text="IDENTITIES" />
               <Button Classes="sbtn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding Identities.OpenCommand}" Click="SettingsItem_OnClick" ToolTip.Tip="Who you commit and push as" AutomationProperties.Name="Identities…" Content="Identities…" />
             </StackPanel>

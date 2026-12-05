@@ -15,9 +15,9 @@ public static class PaletteSources
     /// <summary>With an empty filter, the Commands section shows at most this many rows, so the sections after it are in view.</summary>
     public const int CommandsEmptyFilterLimit = 8;
 
-    public static void Attach(CommandPaletteViewModel palette, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace, IdentityChipViewModel identity, HelpViewModel help)
+    public static void Attach(CommandPaletteViewModel palette, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace, IdentityChipViewModel identity, HelpViewModel help, SettingsViewModel settings)
     {
-        IEnumerable<PaletteItem> Commands() => PaletteCommands.From(toolbar, sidebar, workspace).Concat(PaletteFiles.Commands(workspace)).Append(Identity(identity)).Append(SwitchIdentity(identity)).Append(Identities(identity.Identities)).Concat(Help(help));
+        IEnumerable<PaletteItem> Commands() => PaletteCommands.From(toolbar, sidebar, workspace).Concat(PaletteFiles.Commands(workspace)).Append(Identity(identity)).Append(SwitchIdentity(identity)).Append(Settings(settings)).Append(Identities(identity.Identities)).Concat(Help(help));
         palette.AddSource(new PaletteSource(() => Recent(palette.Recents, Commands())) { OnlyWhenEmpty = true });
         palette.AddSource(new PaletteSource(Commands) { EmptyFilterLimit = CommandsEmptyFilterLimit });
         palette.AddSource(new PaletteSource(() => Branches(toolbar))
@@ -54,6 +54,15 @@ public static class PaletteSources
             Reason = () => identity.HasRepository ? null : "Open a repository first",
             Aliases = ["change account", "use another account", "author", "ssh key"],
             RecentKey = "Switch identity…",
+        };
+
+    /// <summary>"Settings…": the app's options (Ctrl+,).</summary>
+    public static PaletteItem Settings(SettingsViewModel settings) =>
+        new(PaletteCommands.Section, "Settings…", settings.OpenCommand)
+        {
+            Shortcut = "Ctrl+,",
+            Aliases = ["preferences", "options", "theme", "diff layout"],
+            RecentKey = "Settings…",
         };
 
     /// <summary>"Identities…": Settings' saved identities page.</summary>

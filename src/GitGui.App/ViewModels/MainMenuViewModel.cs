@@ -70,6 +70,7 @@ public sealed class MainMenuViewModel
             Run("Open in _Explorer", folder.OpenInExplorerCommand, "Ctrl+Shift+E", NeedsRepository),
             Run("Open in _Terminal", folder.OpenInTerminalCommand, "Ctrl+Shift+T", NeedsRepository),
             MenuEntry.Separator(),
+            Run("_Settings…", new RelayCommand(() => toolbar.Settings?.OpenCommand.Execute(null)), "Ctrl+,"),
             Run("_Identities…", new RelayCommand(() => toolbar.Identities?.OpenCommand.Execute(null))),
             MenuEntry.Separator(),
             Run("E_xit", ExitCommand, "Alt+F4"));

@@ -42,6 +42,9 @@ public sealed class ToolbarViewModel : ViewModelBase
 
     public ThemeViewModel Theme { get; }
 
+    /// <summary>The Settings dialog (Ctrl+,); set by the shell, which owns the overlay and the diff layout it shows.</summary>
+    public SettingsViewModel? Settings { get; set; }
+
     /// <summary>Settings → "Identities…"; set by the shell, which owns the status bar that also uses it.</summary>
     public IdentitiesViewModel? Identities { get; set; }
 

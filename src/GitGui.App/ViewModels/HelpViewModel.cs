@@ -52,6 +52,7 @@ public sealed class HelpViewModel
             new("Ctrl+B", "Show or hide the sidebar"),
             new("Ctrl+Shift+E", "Open the repository folder in Explorer"),
             new("Ctrl+Shift+T", "Open a terminal in the repository folder"),
+            new("Ctrl+,", "Settings"),
             new("F1", "Keyboard shortcuts"),
             new("Esc", "Close the dialog, picker or message"),
             new("Alt", "Menu bar (then the underlined letter)")

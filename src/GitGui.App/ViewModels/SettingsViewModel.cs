@@ -1,0 +1,124 @@
+using CommunityToolkit.Mvvm.Input;
+
+namespace GitGui.App.ViewModels;
+
+/// <summary>The Settings dialog's pages, in the order their tabs are shown.</summary>
+public enum SettingsPage
+{
+    General,
+    Diffs
+}
+
+/// <summary>One tab along the top of the Settings dialog.</summary>
+public sealed class SettingsTab : ViewModelBase
+{
+    private readonly SettingsBody _body;
+
+    internal SettingsTab(SettingsBody body, SettingsPage page)
+    {
+        _body = body;
+        Page = page;
+        SelectCommand = new RelayCommand(() => _body.Page = Page);
+    }
+
+    public SettingsPage Page { get; }
+
+    public string Label => Page.ToString();
+
+    public bool IsSelected => _body.Page == Page;
+
+    public IRelayCommand SelectCommand { get; }
+
+    internal void Refresh() => Raise(nameof(IsSelected));
+}
+
+/// <summary>
+/// The Settings dialog's body. Each control is bound to the same view model the rest of the window uses (the theme, the
+/// Unified/Split switch), so a change applies and saves at once, and a change made elsewhere shows here.
+/// </summary>
+public sealed class SettingsBody : ViewModelBase
+{
+    private SettingsPage _page;
+
+    public SettingsBody(ThemeViewModel theme, DiffLayoutViewModel layout, SettingsPage page)
+    {
+        Theme = theme;
+        Layout = layout;
+        Tabs = Enum.GetValues<SettingsPage>().Select(each => new SettingsTab(this, each)).ToArray();
+        _page = page;
+    }
+
+    public IReadOnlyList<SettingsTab> Tabs { get; }
+
+    /// <summary>The page shown.</summary>
+    public SettingsPage Page
+    {
+        get => _page;
+        set
+        {
+            if (SetField(ref _page, value))
+            {
+                Raise(nameof(IsGeneral));
+                Raise(nameof(IsDiffs));
+            }
+
+            foreach (var tab in Tabs)
+            {
+                tab.Refresh();
+            }
+        }
+    }
+
+    public bool IsGeneral => _page == SettingsPage.General;
+
+    public bool IsDiffs => _page == SettingsPage.Diffs;
+
+    /// <summary>General → Theme.</summary>
+    public ThemeViewModel Theme { get; }
+
+    /// <summary>Diffs → Layout.</summary>
+    public DiffLayoutViewModel Layout { get; }
+}
+
+/// <summary>
+/// Settings (Ctrl+,, File → Settings…, the toolbar's Settings popup and the palette): the app's options in one dialog over
+/// the shared overlay. Changes apply immediately; there is no OK button.
+/// </summary>
+public sealed class SettingsViewModel
+{
+    private readonly OverlayViewModel _overlay;
+    private readonly ThemeViewModel _theme;
+    private readonly DiffLayoutViewModel _layout;
+
+    public SettingsViewModel(OverlayViewModel overlay, ThemeViewModel theme, DiffLayoutViewModel layout)
+    {
+        _overlay = overlay;
+        _theme = theme;
+        _layout = layout;
+        OpenCommand = new RelayCommand(() => _ = OpenAsync(SettingsPage.General));
+    }
+
+    /// <summary>Opens Settings on its first page.</summary>
+    public IRelayCommand OpenCommand { get; }
+
+    /// <summary>The open dialog's body, for tests; null while Settings is closed.</summary>
+    public SettingsBody? Body { get; private set; }
+
+    /// <summary>Opens Settings on <paramref name="page"/> and waits until it closes.</summary>
+    public async Task OpenAsync(SettingsPage page)
+    {
+        var body = Body = new SettingsBody(_theme, _layout, page);
+        var dialog = new DialogViewModel("Settings")
+        {
+            Subtitle = "Changes apply immediately and are kept for next time.",
+            Body = body,
+            Width = 560,
+        };
+        dialog.AddButton("Close", "close", DialogButtonKind.Primary);
+        await _overlay.ShowAsync(dialog);
+        if (ReferenceEquals(Body, body))
+        {
+            Body = null;
+        }
+    }
+}

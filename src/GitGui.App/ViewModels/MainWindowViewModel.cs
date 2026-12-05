@@ -19,10 +19,11 @@ public sealed class MainWindowViewModel : ViewModelBase
         Overlay = overlay;
         StatusBar = statusBar;
         Help = new HelpViewModel(overlay, toolbar.Repository);
+        Settings = toolbar.Settings = new SettingsViewModel(overlay, toolbar.Theme, workspace.Diff.Layout);
         Shortcuts = new WindowShortcuts(overlay, toolbar, sidebar, workspace, Help);
         toolbar.Identities = statusBar.Identity.Identities;
         Menu = new MainMenuViewModel(toolbar, sidebar, workspace, overlay, Help);
-        PaletteSources.Attach(toolbar.Palette, toolbar, sidebar, workspace, statusBar.Identity, Help);
+        PaletteSources.Attach(toolbar.Palette, toolbar, sidebar, workspace, statusBar.Identity, Help, Settings);
         workspace.AttachStashDetail(sidebar.Lists.Stashes.Detail);
         workspace.Changes.Operation.AttachStashes(sidebar.Lists.Stashes.Actions);
         FollowUps.Attach(toolbar, workspace);
@@ -45,6 +46,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     /// <summary>The menu bar in the title bar.</summary>
     public MainMenuViewModel Menu { get; }
+
+    /// <summary>The Settings dialog (Ctrl+,).</summary>
+    public SettingsViewModel Settings { get; }
 
     /// <summary>Help: Keyboard shortcuts (F1) and About.</summary>
     public HelpViewModel Help { get; }

@@ -150,6 +150,7 @@ internal sealed class UiDriver : IDisposable
         Key.Apps => PhysicalKey.ContextMenu,
         Key.Tab => PhysicalKey.Tab,
         Key.Space => PhysicalKey.Space,
+        Key.OemComma => PhysicalKey.Comma,
         Key.Up => PhysicalKey.ArrowUp,
         Key.Down => PhysicalKey.ArrowDown,
         Key.Left => PhysicalKey.ArrowLeft,

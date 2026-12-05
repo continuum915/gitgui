@@ -18,6 +18,7 @@
     MinHeight="520">
   <Window.KeyBindings>
     <KeyBinding Gesture="F1" Command="{Binding Shortcuts.ShowShortcuts}" />
+    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding Shortcuts.OpenSettings}" />
     <KeyBinding Gesture="F5" Command="{Binding Shortcuts.Refresh}" />
     <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding Shortcuts.OpenInExplorer}" />
     <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding Shortcuts.OpenInTerminal}" />

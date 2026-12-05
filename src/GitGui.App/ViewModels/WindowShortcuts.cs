@@ -9,6 +9,7 @@ public sealed class WindowShortcuts
     public WindowShortcuts(OverlayViewModel overlay, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace, HelpViewModel help)
     {
         ShowShortcuts = overlay.Gate(help.ShowShortcutsCommand);
+        OpenSettings = overlay.Gate(new RelayCommand(() => toolbar.Settings?.OpenCommand.Execute(null)));
         Refresh = overlay.Gate(toolbar.Repository.RefreshCommand);
         OpenInExplorer = overlay.Gate(toolbar.Repository.Folder.OpenInExplorerCommand);
         OpenInTerminal = overlay.Gate(toolbar.Repository.Folder.OpenInTerminalCommand);
@@ -42,6 +43,9 @@ public sealed class WindowShortcuts
 
     /// <summary>F1: the Keyboard shortcuts dialog.</summary>
     public ICommand ShowShortcuts { get; }
+
+    /// <summary>Ctrl+,: the Settings dialog.</summary>
+    public ICommand OpenSettings { get; }
 
     public ICommand OpenInExplorer { get; }
 
