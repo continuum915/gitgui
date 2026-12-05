@@ -9,7 +9,10 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="16,14" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" AutomationProperties.Name="Commit header">
       <StackPanel Spacing="8">
-        <SelectableTextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Details.Subject}" />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="sbtn" VerticalAlignment="Top" Margin="12,0,0,0" Command="{Binding History.TagActions.CreateCommand, FallbackValue={x:Null}}" ToolTip.Tip="{Binding History.TagActions.CreateTooltip, FallbackValue=''}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Create tag on this commit" Content="Tag…" />
+          <SelectableTextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Details.Subject}" />
+        </DockPanel>
         <SelectableTextBlock Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" MaxHeight="160" Text="{Binding Details.Body}" IsVisible="{Binding Details.HasBody}" />
         <WrapPanel Orientation="Horizontal">
           <TextBlock Classes="dim" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip.Tip="{Binding Details.Date}">

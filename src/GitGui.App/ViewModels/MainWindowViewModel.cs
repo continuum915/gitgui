@@ -29,6 +29,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         workspace.Changes.Operation.AttachStashes(sidebar.Lists.Stashes.Actions);
         FollowUps.Attach(toolbar, workspace);
 
+        workspace.History.TagActions = new HistoryTagActions(workspace.History, sidebar.Lists.Tags.Create);
+
         // A tag in the sidebar: History selects its commit. F5 and window focus read the tags again (one made in a terminal).
         sidebar.Lists.Tags.RevealRequested += (_, commitId) =>
         {

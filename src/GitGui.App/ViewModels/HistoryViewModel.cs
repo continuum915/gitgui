@@ -67,6 +67,9 @@ public sealed class HistoryViewModel : ViewModelBase
     /// <summary>The rows' Create branch here… (branch management); set once by <see cref="FollowUps"/>.</summary>
     public HistoryBranchActions? BranchActions { get; set; }
 
+    /// <summary>The rows' Create tag…; set once by the shell, which owns the tag list.</summary>
+    public HistoryTagActions? TagActions { get; set; }
+
     public bool IsActive
     {
         get => _isActive;

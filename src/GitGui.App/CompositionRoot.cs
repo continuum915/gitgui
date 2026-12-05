@@ -52,17 +52,15 @@ internal static class CompositionRoot
         var identities = Identities(runner, open, preferences, installation);
         var repository = new RepositoryBarViewModel(open, sessions, state, Folder(sessions, state, preferences));
         var branches = Branches(runner, mutations, preferences, (sessions, state, overlay));
-        // Settings → Diffs → Ignore whitespace, read by every service that reads diffs for display (never by hunk staging).
-        var shown = new DiffWhitespace();
-        var stashes = Stashes(runner, sessions, mutations, state, overlay, shown);
+        var sections = Sections(runner, mutations, (sessions, state, overlay));
         var worktrees = Worktrees(new GitWorktreeService(runner), mutations, open, branches, (sessions, state, overlay, repository));
         var remote = Remote(runner, mutations, coordinator, (sessions, state, overlay));
         var lists = new RepositoryMenuListsViewModel(repository, worktrees, state, new RepositoryGroupsViewModel(new RepositoryGroupsWorkflow(open, preferences, locator), repository, state, overlay, worktrees));
-        var workspace = Workspace(runner, mutations, preferences, (stashes.Reads, repository, shown), (sessions, state, overlay));
+        var workspace = Workspace(runner, mutations, preferences, (sections.StashReads, repository, sections.Shown), (sessions, state, overlay));
 
         return new MainWindowViewModel(
             new ToolbarViewModel(Picker(runner, (coordinator, installation, open, identities.Remote), lists, (repository, overlay, state)), new BranchFilterViewModel(branches, repository, state), remote, new ThemeViewModel(preferences, state), new CommandPaletteViewModel(new PaletteRecentsViewModel(preferences, state), state.Report)),
-            new SidebarViewModel(repository, workspace, new SidebarListsViewModel(sessions, state, branches, repository, new SidebarSections(stashes.List, worktrees, new TagListViewModel(new TagWorkflow(sessions, new GitTagService(runner)), sessions, state))), preferences, state),
+            new SidebarViewModel(repository, workspace, new SidebarListsViewModel(sessions, state, branches, repository, new SidebarSections(sections.Stashes, worktrees, sections.Tags)), preferences, state),
             workspace,
             overlay,
             new StatusBarViewModel(sessions, state, remote, new OperationProgressViewModel(coordinator, state, overlay),
@@ -174,24 +172,12 @@ internal static class CompositionRoot
                 CommitActions(runner, mutations, shared),
                 file,
                 new BlameViewModel(file, new FileViewOptionsViewModel(preferences, state, whitespace), state)),
-            Diff(runner, mutations, preferences, new DiffSources(new RepositoryDiffWorkflow(sessions, new GitDiffService(runner, shown)), history, stashReads, compare, files), (shared, whitespace)),
+            new DiffViewModel(
+                new DiffSources(new RepositoryDiffWorkflow(sessions, new GitDiffService(runner, shown)), history, stashReads, compare, files),
+                new DiffLayoutViewModel(preferences, state),
+                new HunkActionsViewModel(new HunkWorkflow(mutations, new GitHunkService(runner), new GitDiscardService(runner)), sessions, state, overlay),
+                whitespace),
             new PaneLayoutViewModel(preferences, state));
-    }
-
-    // The diff pane: its layout, hunk staging (always from the full diff) and the Ignore whitespace option it shares with blame.
-    private static DiffViewModel Diff(
-        GitProcessRunner runner,
-        MutationRunner mutations,
-        RepositoryPreferencesService preferences,
-        DiffSources sources,
-        ((RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) Shared, DiffWhitespaceViewModel Whitespace) context)
-    {
-        var ((sessions, state, overlay), whitespace) = context;
-        return new DiffViewModel(
-            sources,
-            new DiffLayoutViewModel(preferences, state),
-            new HunkActionsViewModel(new HunkWorkflow(mutations, new GitHunkService(runner), new GitDiscardService(runner)), sessions, state, overlay),
-            whitespace);
     }
 
     // History's Revert… and Reset….
@@ -253,12 +239,19 @@ internal static class CompositionRoot
         return new RepositoryFolderViewModel(folder, sessions, state, new TerminalChoiceViewModel(preferences, state, folder));
     }
 
-    // The reads also feed the diff pane, for the stash detail's files.
-    private static (StashWorkflow Reads, StashesViewModel List) Stashes(GitProcessRunner runner, RepositorySessionService sessions, MutationRunner mutations, OperationStateViewModel state, OverlayViewModel overlay, DiffWhitespace shown)
+    // The sidebar's stashes and tags. The stash reads also feed the diff pane (the stash detail's files), so they read diffs
+    // through Settings → Diffs → Ignore whitespace (Shown), which every diff for display shares (never hunk staging).
+    private static (StashWorkflow StashReads, StashesViewModel Stashes, TagListViewModel Tags, DiffWhitespace Shown) Sections(
+        GitProcessRunner runner,
+        MutationRunner mutations,
+        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
     {
+        var (sessions, state, overlay) = shared;
+        var shown = new DiffWhitespace();
         var reader = new GitStashService(runner);
         var reads = new StashWorkflow(sessions, reader, new GitHistoryService(runner, shown));
         var changes = new StashChangeWorkflow(mutations, reader, new GitStashChangeService(runner));
-        return (reads, new(reads, sessions, state, new StashActionsViewModel(changes, sessions, state, overlay)));
+        var tags = new TagListViewModel(new TagWorkflow(sessions, mutations, new GitTagService(runner)), sessions, state, overlay);
+        return (reads, new(reads, sessions, state, new StashActionsViewModel(changes, sessions, state, overlay)), tags, shown);
     }
 }

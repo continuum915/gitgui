@@ -7,4 +7,13 @@ public interface IGitTagService
 {
     /// <summary>Every tag that points at a commit, newest first (<c>git for-each-ref refs/tags --sort=-creatordate</c>).</summary>
     Task<IReadOnlyList<GitTag>> ListAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>Git accepts <paramref name="name"/> as a new tag's name (<c>git check-ref-format refs/tags/&lt;name&gt;</c>).</summary>
+    Task<bool> IsValidNameAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tags <paramref name="commitId"/>: annotated with <paramref name="message"/> (<c>git tag -a</c>, signed when Git's
+    /// configuration says so), or lightweight when it is null.
+    /// </summary>
+    Task CreateAsync(string repositoryPath, string name, string? message, string commitId, GitExecutableInfo executable, CancellationToken cancellationToken = default);
 }

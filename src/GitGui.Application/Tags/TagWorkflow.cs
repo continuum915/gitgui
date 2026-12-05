@@ -1,4 +1,5 @@
 using GitGui.Application.Abstractions;
+using GitGui.Application.Operations;
 using GitGui.Application.Sessions;
 using GitGui.Domain.Git;
 
@@ -16,10 +17,16 @@ public enum TagReadStatus
 
 public sealed record TagResult(TagReadStatus Status, IReadOnlyList<GitTag>? Tags = null, string? Message = null);
 
+/// <summary>
+/// Tag <paramref name="CommitId"/> as <paramref name="Name"/>: annotated when <paramref name="Message"/> has text, else
+/// lightweight. Bound to the session and snapshot revision the user saw.
+/// </summary>
+public sealed record TagCreateRequest(Guid SessionId, int Revision, string Name, string? Message, string CommitId);
+
 /// <summary>What a tag read was issued against: the list is only current for one snapshot revision.</summary>
 public sealed record TagScope(Guid SessionId, int Revision);
 
-/// <summary>The repository's tags for the sidebar. Reads never take the operation lock.</summary>
+/// <summary>The repository's tags: the sidebar's list (reads never take the operation lock) and the writes on them.</summary>
 public interface ITagWorkflow
 {
     /// <summary>The scope of the currently open repository, or null when none is open.</summary>
@@ -27,16 +34,21 @@ public interface ITagWorkflow
 
     /// <summary>Cancellation surfaces as OperationCanceledException.</summary>
     Task<TagResult> LoadAsync(TagScope scope, CancellationToken cancellationToken = default);
+
+    /// <summary>Creates a tag; refused when the name is taken or not a valid tag name.</summary>
+    Task<OperationOutcome> CreateAsync(TagCreateRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class TagWorkflow : ITagWorkflow
 {
     private readonly IRepositorySessionService _sessions;
+    private readonly MutationRunner _runner;
     private readonly IGitTagService _tags;
 
-    public TagWorkflow(IRepositorySessionService sessions, IGitTagService tags)
+    public TagWorkflow(IRepositorySessionService sessions, MutationRunner runner, IGitTagService tags)
     {
         _sessions = sessions;
+        _runner = runner;
         _tags = tags;
     }
 
@@ -63,6 +75,43 @@ public sealed class TagWorkflow : ITagWorkflow
         }
     }
 
+    public Task<OperationOutcome> CreateAsync(TagCreateRequest request, CancellationToken cancellationToken = default)
+    {
+        var name = request.Name.Trim();
+        var message = string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim();
+        var shortId = request.CommitId.Length <= 8 ? request.CommitId : request.CommitId[..8];
+        var plan = new MutationPlan(
+            "Create tag",
+            request.SessionId,
+            request.Revision,
+            async (snapshot, token) =>
+            {
+                var session = snapshot.Session;
+                if (!await _tags.IsValidNameAsync(session.Root, name, session.Executable, token))
+                {
+                    return TagNames.Invalid(name);
+                }
+
+                var tags = await _tags.ListAsync(session.Root, session.Executable, token);
+                return tags.Any(tag => tag.Name == name) ? TagNames.Taken(name) : null;
+            },
+            async (snapshot, token) =>
+            {
+                await _tags.CreateAsync(snapshot.Session.Root, name, message, request.CommitId, snapshot.Session.Executable, token);
+                return $"Created {(message is null ? "tag" : "annotated tag")} {name} at {shortId}.";
+            });
+        return _runner.RunAsync(plan, cancellationToken);
+    }
+
     private static bool Matches(RepositorySnapshot snapshot, TagScope scope) =>
         snapshot.Session.Id == scope.SessionId && snapshot.Revision == scope.Revision;
+}
+
+/// <summary>Why a tag name can't be used, in the words the dialog and the refusal share.</summary>
+public static class TagNames
+{
+    public static string Invalid(string name) =>
+        $"'{name}' is not a valid tag name. Avoid spaces, '~', '^', ':', '?', '*', '[', '..', a leading '-', and a trailing '.' or '.lock'.";
+
+    public static string Taken(string name) => $"A tag named '{name}' already exists. Choose another name; nothing was created.";
 }

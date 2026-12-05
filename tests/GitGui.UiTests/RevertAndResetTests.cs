@@ -97,7 +97,7 @@ public sealed class RevertAndResetTests
         Assert.True(list.ContextMenu!.IsOpen);
 
         var items = ui.Find<ListBox>("Commits").ContextMenu!.Items.Select(item => item is MenuItem menu ? menu.Header?.ToString() : "—").ToList();
-        Assert.Equal(["Create branch here…", "—", "Revert…", $"Reset {SampleRepository.Branch} to here…", "—", "Reword…", "Squash into previous…", "Drop…", "—", "Edit commits from here…"], items);
+        Assert.Equal(["Create branch here…", "Create tag…", "—", "Revert…", $"Reset {SampleRepository.Branch} to here…", "—", "Reword…", "Squash into previous…", "Drop…", "—", "Edit commits from here…"], items);
         var reset = ui.Find<MenuItem>("Reset to here");
         Assert.False(reset.IsEffectivelyEnabled);
         Assert.Equal($"This is where {SampleRepository.Branch} already is", ToolTip.GetTip(reset));
@@ -120,7 +120,7 @@ public sealed class RevertAndResetTests
         };
 
         await OpenMenuAsync(ui, 3);
-        await ChooseAsync(ui, 2); // past Create branch here…
+        await ChooseAsync(ui, 3); // past Create branch here… and Create tag…
         var form = await DialogAsync<RevertForm>(ui);
 
         Assert.Equal("Revert 5e7720b Merge pull request #212 from fix/rounding?", ui.Find<TextBlock>("Dialog title").Text);
@@ -154,7 +154,7 @@ public sealed class RevertAndResetTests
         };
 
         await OpenMenuAsync(ui, 2);
-        await ChooseAsync(ui, 3);
+        await ChooseAsync(ui, 4);
         var form = await DialogAsync<ResetForm>(ui);
 
         Assert.Equal($"Reset {SampleRepository.Branch} to b81d07e Bump Npgsql to 8.0.4", ui.Find<TextBlock>("Dialog title").Text);
@@ -194,7 +194,7 @@ public sealed class RevertAndResetTests
         };
 
         await OpenMenuAsync(ui, 1);
-        await ChooseAsync(ui, 3);
+        await ChooseAsync(ui, 4);
         await DialogAsync<ResetForm>(ui);
         await ui.ClickAsync(ui.FindAll<Button>("Reset").Last());
         await ui.UntilAsync(() => ui.Ui.Overlay.Toast?.HasSecondAction == true);

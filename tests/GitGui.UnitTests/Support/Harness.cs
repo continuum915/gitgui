@@ -72,7 +72,7 @@ internal sealed class Harness
         Diffs = new RepositoryDiffWorkflow(Sessions, Git);
         Drafts = new CommitDraftService(Git);
         Stashes = new StashWorkflow(Sessions, Stash, Git);
-        TagReads = new GitGui.Application.Tags.TagWorkflow(Sessions, Tags);
+        TagReads = new GitGui.Application.Tags.TagWorkflow(Sessions, Mutations, Tags);
         StashChanges = new StashChangeWorkflow(Mutations, Stash, Stash);
         WorktreeReads = new WorktreeWorkflow(Sessions, Worktrees);
         Identities = new IdentityWorkflow(Sessions, Identity, Mutations, Coordinator);

@@ -46,4 +46,30 @@ public sealed class TagsSidebarTests
 
         Assert.Equal("No tags", ui.Find<TextBlock>("Tags note").Text);
     }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Create_tag_from_a_history_commit_shows_the_command_and_adds_the_tag(string theme)
+    {
+        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        await ui.UntilAsync(() => ui.Ui.Bar.HasRepository);
+        ui.Ui.Workspace.ShowHistoryCommand.Execute(null);
+        await ui.UntilAsync(() => ui.Ui.History.Commits.Count > 0);
+        ui.Ui.History.SelectedCommit = ui.Ui.History.Commits[0];
+        await ui.SettleAsync();
+        Assert.True(ui.Find<Button>("Create tag on this commit").IsEffectivelyVisible);
+
+        await ui.ClickAsync("Create tag on this commit");
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog?.Body is App.ViewModels.TagCreateForm);
+        ui.Find<TextBox>("Tag name").Text = "v2.2.0";
+        ui.Find<TextBox>("Tag message").Text = "Transfer limits";
+        await ui.SettleAsync();
+        Assert.StartsWith("git tag -a v2.2.0 -m \"Transfer limits\"", ui.Ui.Overlay.Dialog!.Command);
+        ui.Render("tag-create", Theme(theme));
+
+        await ui.ClickAsync("Create tag");
+        await ui.UntilAsync(() => ui.Ui.SidebarLists.Tags.Count == 1);
+        Assert.Equal("v2.2.0", ui.Ui.SidebarLists.Tags.Rows[0].Name);
+        BindingErrors.AssertNone();
+    }
 }

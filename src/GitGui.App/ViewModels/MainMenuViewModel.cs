@@ -143,6 +143,8 @@ public sealed class MainMenuViewModel
             Run("_Discard all changes…", workspace.Changes.Discard.DiscardAllCommand, reason: () => workspace.Changes.Discard.AllHint),
             MenuEntry.Separator(),
             Branch(toolbar),
+            MenuEntry.Submenu("_Tags",
+                Run("_Create tag at HEAD…", sidebar.Lists.Tags.Create.ShowCommand, reason: () => sidebar.Lists.Tags.Create.Hint ?? (sidebar.Lists.Tags.Create.ShowCommand.CanExecute(null) ? null : "There is no commit to tag yet"))),
             Run("Add _worktree…", add.ShowCommand, reason: () => add.Hint),
             MenuEntry.Submenu("_Groups",
                 Run("_Add to group…", groups.AddOpenCommand, reason: NeedsRepository),

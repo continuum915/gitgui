@@ -12,6 +12,18 @@ internal sealed class FakeTags : IGitTagService
 
     public Exception? ListFailure { get; set; }
 
+    public List<(string Name, string? Message, string CommitId)> Created { get; } = [];
+
+    public Task<bool> IsValidNameAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default) =>
+        Task.FromResult(name.Length > 0 && !name.StartsWith('-') && !name.Contains(' ') && !name.Contains(".."));
+
+    public Task CreateAsync(string repositoryPath, string name, string? message, string commitId, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        Created.Add((name, message, commitId));
+        Tags.Insert(0, new GitTag(name, commitId, message is not null, DateTimeOffset.Now));
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<GitTag>> ListAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         ListCalls++;

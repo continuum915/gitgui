@@ -19,7 +19,7 @@ public sealed record MainPaneMessage(string Title, string Subtitle)
 }
 
 /// <summary>The History main pane: the commit's details (header and files) beside the shared diff.</summary>
-public sealed record CommitDetailContent(CommitDetailsViewModel Details, DiffViewModel Diff);
+public sealed record CommitDetailContent(CommitDetailsViewModel Details, DiffViewModel Diff, HistoryViewModel History);
 
 /// <summary>The main pane for a stash chosen in the sidebar: its header and files beside the shared diff.</summary>
 public sealed record StashDetailContent(StashDetailsViewModel Details, DiffViewModel Diff);
@@ -155,7 +155,7 @@ public sealed class WorkspaceModes(HistoryViewModel history, CompareViewModel co
     public object? Content(DiffViewModel diff) => Mode switch
     {
         WorkspaceMode.Compare => Compare.SelectedFile is null ? MainPaneMessage.SelectCompareFile : diff,
-        WorkspaceMode.History => History.SelectedCommit is null ? MainPaneMessage.SelectCommit : _historyDetail ??= new CommitDetailContent(History.Details, diff),
+        WorkspaceMode.History => History.SelectedCommit is null ? MainPaneMessage.SelectCommit : _historyDetail ??= new CommitDetailContent(History.Details, diff, History),
         WorkspaceMode.File => FileHistory.SelectedRow is null ? MainPaneMessage.SelectRevision : _fileContent ??= new FileHistoryContent(FileHistory, diff, Blame),
         _ => null
     };

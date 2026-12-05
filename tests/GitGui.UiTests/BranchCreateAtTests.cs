@@ -77,7 +77,7 @@ public sealed class BranchCreateAtTests
 
         Assert.True(list.ContextMenu!.IsOpen);
         var items = list.ContextMenu.Items.Select(item => item is MenuItem menu ? menu.Header?.ToString() : "—").ToList();
-        Assert.Equal(["Create branch here…", "—", "Revert…", $"Reset {SampleRepository.Branch} to here…", "—"], items.Take(5));
+        Assert.Equal(["Create branch here…", "Create tag…", "—", "Revert…", $"Reset {SampleRepository.Branch} to here…", "—"], items.Take(6));
         var create = ui.Find<MenuItem>("Create branch here");
         Assert.True(create.IsEffectivelyEnabled);
         ToolTip.SetPlacement(create, PlacementMode.Right);

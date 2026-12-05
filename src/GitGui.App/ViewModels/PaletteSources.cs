@@ -17,7 +17,7 @@ public static class PaletteSources
 
     public static void Attach(CommandPaletteViewModel palette, ToolbarViewModel toolbar, SidebarViewModel sidebar, WorkspaceViewModel workspace, IdentityChipViewModel identity, HelpViewModel help, SettingsViewModel settings)
     {
-        IEnumerable<PaletteItem> Commands() => PaletteCommands.From(toolbar, sidebar, workspace).Concat(PaletteFiles.Commands(workspace)).Append(Identity(identity)).Append(SwitchIdentity(identity)).Append(Settings(settings)).Append(Identities(identity.Identities)).Concat(Help(help));
+        IEnumerable<PaletteItem> Commands() => PaletteCommands.From(toolbar, sidebar, workspace).Concat(PaletteFiles.Commands(workspace)).Append(Identity(identity)).Append(SwitchIdentity(identity)).Append(Settings(settings)).Append(Identities(identity.Identities)).Concat(Tags(sidebar, workspace)).Concat(Help(help));
         palette.AddSource(new PaletteSource(() => Recent(palette.Recents, Commands())) { OnlyWhenEmpty = true });
         palette.AddSource(new PaletteSource(Commands) { EmptyFilterLimit = CommandsEmptyFilterLimit });
         palette.AddSource(new PaletteSource(() => Branches(toolbar))
@@ -55,6 +55,28 @@ public static class PaletteSources
             Aliases = ["change account", "use another account", "author", "ssh key"],
             RecentKey = "Switch identity…",
         };
+
+    /// <summary>"Create tag at HEAD…", and "Create tag at a1b2c3d4…" for History's selected commit.</summary>
+    public static IEnumerable<PaletteItem> Tags(SidebarViewModel sidebar, WorkspaceViewModel workspace)
+    {
+        var create = sidebar.Lists.Tags.Create;
+        string[] aliases = ["tag", "new tag", "release", "version"];
+        yield return new(PaletteCommands.Section, "Create tag at HEAD…", create.ShowCommand)
+        {
+            Reason = () => create.Hint ?? (create.ShowCommand.CanExecute(null) ? null : "There is no commit to tag yet"),
+            Aliases = aliases,
+            RecentKey = "Create tag at HEAD…",
+        };
+        if (workspace.IsHistory && workspace.History.SelectedCommit is { } row && workspace.History.TagActions is { } actions)
+        {
+            yield return new(PaletteCommands.Section, $"Create tag at {row.Summary.ShortId}…", actions.CreateCommand)
+            {
+                Reason = () => actions.Reason(row),
+                Aliases = aliases,
+                RecentKey = "Create tag at a commit…",
+            };
+        }
+    }
 
     /// <summary>"Settings…": the app's options (Ctrl+,).</summary>
     public static PaletteItem Settings(SettingsViewModel settings) =>

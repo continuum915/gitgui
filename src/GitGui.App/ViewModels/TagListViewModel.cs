@@ -44,8 +44,10 @@ public sealed class TagListViewModel : ViewModelBase
     private bool _isActive = true;
     private bool _isExpanded = true;
 
-    public TagListViewModel(ITagWorkflow workflow, IRepositorySessionService sessions, OperationStateViewModel state)
+    public TagListViewModel(ITagWorkflow workflow, IRepositorySessionService sessions, OperationStateViewModel state, OverlayViewModel overlay)
     {
+        Create = new TagCreateViewModel(workflow, sessions, state, overlay, () => _tags.Select(tag => tag.Name).ToArray());
+        Create.Created += OnTagsChanged;
         _workflow = workflow;
         _sessions = sessions;
         _state = state;
@@ -60,6 +62,9 @@ public sealed class TagListViewModel : ViewModelBase
         ToggleExpandedCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
         _sessions.SnapshotChanged += OnSnapshotChanged;
     }
+
+    /// <summary>Create tag… (History, the commit header, the palette and the Repository menu).</summary>
+    public TagCreateViewModel Create { get; }
 
     /// <summary>A tag was clicked: the commit id History should select.</summary>
     public event EventHandler<string>? RevealRequested;
@@ -203,11 +208,15 @@ public sealed class TagListViewModel : ViewModelBase
 
     private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot) => RunOnUiContext(() => Start(EnsureLoadedAsync));
 
+    private void OnTagsChanged(object? sender, EventArgs e) => RunOnUiContext(Reload);
+
     private void Start(Func<Task> work) => Background.Run(work, _state.Report);
 
     protected override void OnDisposed()
     {
         _sessions.SnapshotChanged -= OnSnapshotChanged;
+        Create.Created -= OnTagsChanged;
+        Create.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
     }

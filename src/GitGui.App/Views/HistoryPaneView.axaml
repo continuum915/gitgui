@@ -28,6 +28,7 @@
       <ListBox.ContextMenu>
         <ContextMenu x:Name="EditMenu" AutomationProperties.Name="Commit actions">
           <MenuItem Header="Create branch here…" Command="{Binding BranchActions.CreateCommand}" ToolTip.Tip="{Binding BranchActions.CreateTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Create branch here" />
+          <MenuItem Header="Create tag…" Command="{Binding TagActions.CreateCommand}" ToolTip.Tip="{Binding TagActions.CreateTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Create tag" />
           <Separator />
           <MenuItem Header="Revert…" Command="{Binding CommitActions.RevertCommand}" ToolTip.Tip="{Binding CommitActions.RevertTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Revert" />
           <MenuItem Header="{Binding CommitActions.ResetLabel}" Command="{Binding CommitActions.ResetCommand}" ToolTip.Tip="{Binding CommitActions.ResetTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Reset to here" />

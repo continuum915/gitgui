@@ -320,6 +320,22 @@
         <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Rename problem" />
       </StackPanel>
     </DataTemplate>
+    <DataTemplate DataType="vm:TagCreateForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="dim" FontSize="11.5" Text="Name" />
+          <TextBox Classes="inp" Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" PlaceholderText="v1.2.0" AutomationProperties.Name="Tag name" AttachedToVisualTree="OpenPath_OnAttached">
+            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" /></TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Create tag problem" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Classes="dim" FontSize="11.5" Text="Message (optional)" />
+          <TextBox Classes="inp" Text="{Binding Message}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="140" FontSize="11.5" PlaceholderText="Release notes, or leave empty" AutomationProperties.Name="Tag message" />
+          <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Kind}" AutomationProperties.Name="Tag kind" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="vm:BranchCreateAtForm">
       <StackPanel Spacing="8" Margin="0,0,0,10">
         <StackPanel Spacing="6">
