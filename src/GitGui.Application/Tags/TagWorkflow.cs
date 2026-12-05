@@ -27,6 +27,19 @@ public sealed record TagCreateRequest(Guid SessionId, int Revision, string Name,
 /// <summary>Push the tag <paramref name="Name"/>, or every tag when it is null, to origin (or the only remote).</summary>
 public sealed record TagPushRequest(Guid SessionId, int Revision, string? Name, IProgress<GitProgress>? Progress = null);
 
+/// <summary>
+/// Where a tag can be deleted on the remote: the remote tags go to (null when there is none to choose), whether it has the
+/// tag (null when it could not be asked), and why not, in words for the dialog.
+/// </summary>
+public sealed record TagRemoteCheck(string? Remote, bool? HasTag, string? Problem);
+
+/// <summary>Delete <paramref name="Name"/> here and/or on <paramref name="Remote"/> (null: not on a remote).</summary>
+public sealed record TagDeleteRequest(Guid SessionId, int Revision, string Name, bool Here, string? Remote)
+{
+    /// <summary>The remote delete's progress lines, if anyone shows them.</summary>
+    public IProgress<GitProgress>? Progress { get; init; }
+}
+
 /// <summary>What a tag read was issued against: the list is only current for one snapshot revision.</summary>
 public sealed record TagScope(Guid SessionId, int Revision);
 
@@ -44,6 +57,12 @@ public interface ITagWorkflow
 
     /// <summary>Pushes one tag or all of them; refused without a remote to push to, or when the tag is gone.</summary>
     Task<OperationOutcome> PushAsync(TagPushRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Asks the remote tags go to whether it has <paramref name="name"/> (a network call; no lock). Never throws but for cancellation.</summary>
+    Task<TagRemoteCheck> CheckRemoteAsync(string name, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes a tag on the remote first, then here, so a failed remote delete keeps the tag here.</summary>
+    Task<OperationOutcome> DeleteAsync(TagDeleteRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class TagWorkflow : ITagWorkflow
@@ -151,6 +170,86 @@ public sealed class TagWorkflow : ITagWorkflow
         };
         return _runner.RunAsync(plan, cancellationToken);
     }
+
+    public async Task<TagRemoteCheck> CheckRemoteAsync(string name, CancellationToken cancellationToken = default)
+    {
+        if (_sessions.Current is not { } snapshot)
+        {
+            return new TagRemoteCheck(null, null, "No repository is open.");
+        }
+
+        var (root, executable) = (snapshot.Session.Root, snapshot.Session.Executable);
+        try
+        {
+            if (TagRemote(await _tags.ListRemotesAsync(root, executable, cancellationToken)) is not { } remote)
+            {
+                return new TagRemoteCheck(null, null, "There is no origin to delete it on.");
+            }
+
+            var has = await _tags.ExistsOnRemoteAsync(root, remote, name, executable, cancellationToken);
+            return new TagRemoteCheck(remote, has, has ? null : $"{name} is not on {remote}.");
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return new TagRemoteCheck(null, null, $"Couldn't ask the remote: {exception.Message}");
+        }
+    }
+
+    public Task<OperationOutcome> DeleteAsync(TagDeleteRequest request, CancellationToken cancellationToken = default)
+    {
+        var name = request.Name;
+        var remote = request.Remote;
+        var operation = remote is null ? "Delete tag" : $"Delete tag on {remote}";
+        var plan = new MutationPlan(
+            operation,
+            request.SessionId,
+            request.Revision,
+            async (snapshot, token) =>
+            {
+                if (!request.Here && remote is null)
+                {
+                    return "Choose where to delete the tag; nothing was deleted.";
+                }
+
+                var tags = await _tags.ListAsync(snapshot.Session.Root, snapshot.Session.Executable, token);
+                return request.Here && tags.All(tag => tag.Name != name) ? $"The tag {name} no longer exists here; nothing was deleted." : null;
+            },
+            async (snapshot, token) =>
+            {
+                var (root, executable) = (snapshot.Session.Root, snapshot.Session.Executable);
+                if (remote is not null)
+                {
+                    await _tags.DeleteOnRemoteAsync(root, remote, name, request.Progress, executable, token);
+                }
+
+                if (request.Here)
+                {
+                    await _tags.DeleteAsync(root, name, executable, token);
+                }
+
+                return Deleted(name, request.Here, remote);
+            });
+        if (remote is not null)
+        {
+            plan = plan with
+            {
+                Timeout = RemoteTimeouts.Network,
+                Interrupted = () => RemoteCancels.DeleteOnRemote(remote, name),
+                ReReadAfterInterrupt = true
+            };
+        }
+
+        return _runner.RunAsync(plan, cancellationToken);
+    }
+
+    /// <summary>The toast after a delete: where the tag went, and that it stays here when only the remote's was deleted.</summary>
+    public static string Deleted(string name, bool here, string? remote) => (here, remote) switch
+    {
+        (true, { } where) => $"Deleted {name} here and on {where}.",
+        (true, null) => $"Deleted {name} here.",
+        (_, { } where) => $"Deleted {name} on {where}. It is still here.",
+        _ => $"Deleted {name}."
+    };
 
     /// <summary>Tags go to origin, or to the only remote when there is just one; null when that leaves no choice.</summary>
     public static string? TagRemote(IReadOnlyList<string> remotes) =>

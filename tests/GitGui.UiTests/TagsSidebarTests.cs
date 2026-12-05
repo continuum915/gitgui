@@ -72,4 +72,31 @@ public sealed class TagsSidebarTests
         Assert.Equal("v2.2.0", ui.Ui.SidebarLists.Tags.Rows[0].Name);
         BindingErrors.AssertNone();
     }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Delete_tag_shows_where_it_is_and_warns_before_deleting_on_origin(string theme)
+    {
+        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        await ui.UntilAsync(() => ui.Ui.Bar.HasRepository);
+        ui.Ui.H.Tags.Tags.Add(new GitTag("v2.1.0", "9f3c2a1b7e6d5c4b3a291807f6e5d4c3b2a19080", true, DateTimeOffset.Now));
+        ui.Ui.H.Tags.OnRemote.Add("v2.1.0");
+        ui.Ui.SidebarLists.Tags.Reload();
+        await ui.UntilAsync(() => ui.Ui.SidebarLists.Tags.Count == 1);
+
+        ui.Ui.SidebarLists.Tags.Delete.DeleteCommand.Execute(ui.Ui.SidebarLists.Tags.Rows[0]);
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog?.Body is App.ViewModels.TagDeleteForm { IsChecking: false });
+        await ui.SettleAsync();
+        await ui.ClickAsync("Delete on remote");
+        await ui.SettleAsync();
+
+        Assert.Equal("git push --delete origin refs/tags/v2.1.0\ngit tag -d v2.1.0", ui.Ui.Overlay.Dialog!.Command);
+        Assert.Single(ui.Ui.Overlay.Dialog.Callouts);
+        ui.Render("tag-delete", Theme(theme));
+
+        await ui.ClickAsync("Delete tag");
+        await ui.UntilAsync(() => ui.Ui.SidebarLists.Tags.Count == 0);
+        Assert.Single(ui.Ui.H.Tags.DeletedOnRemote);
+        BindingErrors.AssertNone();
+    }
 }

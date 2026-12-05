@@ -16,6 +16,9 @@ public sealed record SidebarTagRow(GitTag Tag)
 
     public bool IsAnnotated => Tag.IsAnnotated;
 
+    /// <summary>The list, for the row's menu (a context menu is its own popup and can't reach the sidebar).</summary>
+    public TagListViewModel? List { get; init; }
+
     public string Tooltip =>
         $"{Tag.Name} · {(Tag.IsAnnotated ? "annotated" : "lightweight")} tag on {Tag.ShortId}"
         + (Tag.Date is { } date ? $" · {date.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}" : string.Empty)
@@ -49,6 +52,8 @@ public sealed class TagListViewModel : ViewModelBase
         Create = new TagCreateViewModel(workflow, sessions, state, overlay, () => _tags.Select(tag => tag.Name).ToArray());
         Create.Created += OnCreated;
         Push = new TagPushViewModel(workflow, sessions, state);
+        Delete = new TagDeleteViewModel(workflow, sessions, state, overlay);
+        Delete.Deleted += OnDeleted;
         _workflow = workflow;
         _sessions = sessions;
         _state = state;
@@ -69,6 +74,9 @@ public sealed class TagListViewModel : ViewModelBase
 
     /// <summary>Push tag (a row) and Push all tags (the header).</summary>
     public TagPushViewModel Push { get; }
+
+    /// <summary>Delete tag… (a row's menu), here and/or on origin.</summary>
+    public TagDeleteViewModel Delete { get; }
 
     /// <summary>A tag was clicked: the commit id History should select.</summary>
     public event EventHandler<string>? RevealRequested;
@@ -202,7 +210,7 @@ public sealed class TagListViewModel : ViewModelBase
 
     private void Show(string? failure = null)
     {
-        Rows = _tags.Where(tag => tag.Name.Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase)).Select(tag => new SidebarTagRow(tag)).ToArray();
+        Rows = _tags.Where(tag => tag.Name.Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase)).Select(tag => new SidebarTagRow(tag) { List = this }).ToArray();
         Note = failure
             ?? (_sessions.Current is null ? null
                 : _tags.Count == 0 ? "No tags"
@@ -211,6 +219,8 @@ public sealed class TagListViewModel : ViewModelBase
     }
 
     private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot) => RunOnUiContext(() => Start(EnsureLoadedAsync));
+
+    private void OnDeleted(object? sender, EventArgs e) => RunOnUiContext(Reload);
 
     // A created tag shows at once; a push the dialog asked for runs after. A failed push keeps the tag here and says so.
     private void OnCreated(object? sender, TagCreated created) =>
@@ -237,6 +247,8 @@ public sealed class TagListViewModel : ViewModelBase
         Create.Created -= OnCreated;
         Create.Dispose();
         Push.Dispose();
+        Delete.Deleted -= OnDeleted;
+        Delete.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
     }

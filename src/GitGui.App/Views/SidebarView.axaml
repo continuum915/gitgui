@@ -198,6 +198,13 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SidebarTagRow">
                 <Button Classes="row" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Tags.SelectCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Tag {0}'}">
+                  <Button.ContextMenu>
+                    <ContextMenu AutomationProperties.Name="{Binding Name, StringFormat='Actions for tag {0}'}">
+                      <MenuItem Header="Push to origin" Command="{Binding List.Push.PushCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" AutomationProperties.Name="Push tag to origin" />
+                      <Separator />
+                      <MenuItem Header="Delete tag…" Command="{Binding List.Delete.DeleteCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" ToolTip.Tip="{Binding List.Delete.Hint, FallbackValue=''}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Delete tag" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
                   <DockPanel>
                     <Button DockPanel.Dock="Right" Classes="ibtn" Margin="4,0,0,0" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Tags.Push.PushCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Name, StringFormat='Push {0} to origin'}" AutomationProperties.Name="{Binding Name, StringFormat='Push tag {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Up}" /></Button>
                     <TextBlock DockPanel.Dock="Right" Classes="mono faint" VerticalAlignment="Center" Text="{Binding ShortId}" />

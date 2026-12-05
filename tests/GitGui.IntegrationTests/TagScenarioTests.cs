@@ -155,4 +155,44 @@ public sealed class TagScenarioTests
         var current = stack.Sessions.Current!;
         return stack.Tags.PushAsync(new TagPushRequest(current.Session.Id, current.Revision, name));
     }
+
+    [Theory]
+    [InlineData(true, false, "Deleted v1.0 here.", false, true)]
+    [InlineData(false, true, "Deleted v1.0 on origin. It is still here.", true, false)]
+    [InlineData(true, true, "Deleted v1.0 here and on origin.", false, false)]
+    public async Task Deleting_here_on_origin_or_both_removes_exactly_those(bool here, bool onOrigin, string message, bool keptHere, bool keptOnOrigin)
+    {
+        var (local, origin) = await TempRepo.CreateWithOriginAsync();
+        using var _1 = local;
+        using var _2 = origin;
+        await local.GitAsync("tag", "v1.0");
+        await local.GitAsync("push", "-q", "origin", "refs/tags/v1.0");
+        var stack = new RealStack();
+        await stack.OpenAsync(local.Root);
+        var check = await stack.Tags.CheckRemoteAsync("v1.0");
+        Assert.Equal(("origin", (bool?)true), (check.Remote, check.HasTag));
+
+        var current = stack.Sessions.Current!;
+        var outcome = await stack.Tags.DeleteAsync(new TagDeleteRequest(current.Session.Id, current.Revision, "v1.0", here, onOrigin ? "origin" : null));
+
+        Assert.True(outcome.IsSuccess, outcome.Message);
+        Assert.Equal(message, outcome.Message);
+        Assert.Equal(keptHere, (await local.GitAsync("tag", "-l", "v1.0")).Trim() == "v1.0");
+        Assert.Equal(keptOnOrigin, (await origin.GitAsync("tag", "-l", "v1.0")).Trim() == "v1.0");
+    }
+
+    [Fact]
+    public async Task A_remote_that_cannot_be_reached_is_reported_without_throwing()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        await repo.GitAsync("remote", "add", "origin", Path.Combine(Path.GetTempPath(), $"gitgui-missing-{Guid.NewGuid():N}"));
+        await repo.GitAsync("tag", "v1.0");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        var check = await stack.Tags.CheckRemoteAsync("v1.0");
+
+        Assert.Null(check.HasTag);
+        Assert.StartsWith("Couldn't ask the remote", check.Problem);
+    }
 }

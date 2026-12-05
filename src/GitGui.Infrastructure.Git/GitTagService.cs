@@ -51,6 +51,37 @@ public sealed class GitTagService : IGitTagService
         return result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
+    public async Task<bool> ExistsOnRemoteAsync(string repositoryPath, string remote, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        RequireNames(remote, name);
+        var result = await _processRunner.RunAsync(
+            executable.ExecutablePath, repositoryPath, ["ls-remote", "--tags", "--end-of-options", remote, $"refs/tags/{name}"], cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            throw RemoteFailure.For($"Check {remote}", result);
+        }
+
+        return result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Any(line => line.TrimEnd('\r').EndsWith($"\trefs/tags/{name}", StringComparison.Ordinal));
+    }
+
+    public async Task DeleteAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        RequireNames("here", name);
+        var result = await _processRunner.RunAsync(executable.ExecutablePath, repositoryPath, ["tag", "-d", name], cancellationToken);
+        result.EnsureSuccess($"Unable to delete the tag {name}.");
+    }
+
+    public Task DeleteOnRemoteAsync(string repositoryPath, string remote, string name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        RequireNames(remote, name);
+        return RemoteStreaming.RunAsync(
+            _processRunner,
+            new RemoteRun($"Delete on {remote}", repositoryPath, executable, remote, progress),
+            ["push", "--progress", "--delete", "--end-of-options", remote, $"refs/tags/{name}"],
+            cancellationToken);
+    }
+
     public Task PushAsync(string repositoryPath, string remote, string? name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         if (remote.StartsWith('-') || name?.StartsWith('-') == true)
@@ -67,5 +98,14 @@ public sealed class GitTagService : IGitTagService
             new RemoteRun(name is null ? "Push tags" : "Push tag", repositoryPath, executable, remote, progress),
             arguments,
             cancellationToken);
+    }
+
+    // A leading '-' would read as an option, even after a remote name; an empty name is no tag.
+    private static void RequireNames(string remote, string name)
+    {
+        if (remote.StartsWith('-') || name.Length == 0 || name.StartsWith('-'))
+        {
+            throw new ArgumentException("That is not a remote and a tag.", nameof(name));
+        }
     }
 }

@@ -320,6 +320,15 @@
         <TextBlock Classes="warn" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" AutomationProperties.Name="Rename problem" />
       </StackPanel>
     </DataTemplate>
+    <DataTemplate DataType="vm:TagDeleteForm">
+      <StackPanel Spacing="8" Margin="0,0,0,10">
+        <CheckBox Classes="chk" IsChecked="{Binding Here}" Content="Delete here" AutomationProperties.Name="Delete here" />
+        <StackPanel Spacing="2">
+          <CheckBox Classes="chk" IsChecked="{Binding OnRemote}" IsEnabled="{Binding CanDeleteOnRemote}" Content="{Binding OnRemoteLabel}" AutomationProperties.Name="Delete on remote" />
+          <TextBlock Classes="faint" FontSize="11.5" Margin="26,0,0,0" TextWrapping="Wrap" Text="{Binding RemoteText}" AutomationProperties.Name="Remote check" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="vm:TagCreateForm">
       <StackPanel Spacing="8" Margin="0,0,0,10">
         <StackPanel Spacing="6">

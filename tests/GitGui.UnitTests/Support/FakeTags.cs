@@ -44,6 +44,47 @@ internal sealed class FakeTags : IGitTagService
         return Task.CompletedTask;
     }
 
+    /// <summary>The tags the remote has; asking it throws <see cref="RemoteFailure"/> when set.</summary>
+    public HashSet<string> OnRemote { get; } = [];
+
+    public Exception? RemoteFailure { get; set; }
+
+    /// <summary>Holds the remote check until completed, to test the dialog while it waits.</summary>
+    public TaskCompletionSource? RemoteHold { get; set; }
+
+    public List<string> DeletedHere { get; } = [];
+
+    public List<(string Remote, string Name)> DeletedOnRemote { get; } = [];
+
+    public async Task<bool> ExistsOnRemoteAsync(string repositoryPath, string remote, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        if (RemoteHold is { } hold)
+        {
+            await hold.Task.WaitAsync(cancellationToken);
+        }
+
+        return RemoteFailure is not null ? throw RemoteFailure : OnRemote.Contains(name);
+    }
+
+    public Task DeleteAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        DeletedHere.Add(name);
+        Tags.RemoveAll(tag => tag.Name == name);
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteOnRemoteAsync(string repositoryPath, string remote, string name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        if (PushFailure is not null)
+        {
+            return Task.FromException(PushFailure);
+        }
+
+        DeletedOnRemote.Add((remote, name));
+        OnRemote.Remove(name);
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<GitTag>> ListAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         ListCalls++;

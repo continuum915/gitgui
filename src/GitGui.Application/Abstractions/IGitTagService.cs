@@ -25,4 +25,13 @@ public interface IGitTagService
     /// (<c>git push &lt;remote&gt; --tags</c>). Progress, failures and sign-in as for any push.
     /// </summary>
     Task PushAsync(string repositoryPath, string remote, string? name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>Asks <paramref name="remote"/> whether it has the tag (<c>git ls-remote</c>, a network call); throws when it can't be reached.</summary>
+    Task<bool> ExistsOnRemoteAsync(string repositoryPath, string remote, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes the tag here (<c>git tag -d</c>).</summary>
+    Task DeleteAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes the tag on <paramref name="remote"/> (<c>git push --delete &lt;remote&gt; refs/tags/&lt;name&gt;</c>).</summary>
+    Task DeleteOnRemoteAsync(string repositoryPath, string remote, string name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default);
 }
