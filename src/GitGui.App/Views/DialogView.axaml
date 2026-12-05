@@ -334,6 +334,7 @@
           <TextBox Classes="inp" Text="{Binding Message}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="140" FontSize="11.5" PlaceholderText="Release notes, or leave empty" AutomationProperties.Name="Tag message" />
           <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Kind}" AutomationProperties.Name="Tag kind" />
         </StackPanel>
+        <CheckBox Classes="chk" IsChecked="{Binding PushAfter}" Content="Push to origin after creating" AutomationProperties.Name="Push to origin after creating" />
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="vm:BranchCreateAtForm">

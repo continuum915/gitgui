@@ -25,6 +25,11 @@ public sealed partial class TagCreateForm : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsAnnotated), nameof(Kind), nameof(Command))]
     private string _message = string.Empty;
 
+    /// <summary>Push to origin after creating (<c>git push origin refs/tags/&lt;name&gt;</c>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Command))]
+    private bool _pushAfter;
+
     /// <param name="taken">The existing tags' names, for the "already exists" check.</param>
     /// <param name="submit">Enter in the name box creates, when the name allows it.</param>
     public TagCreateForm(TagTarget target, IReadOnlyCollection<string> taken, Action submit)
@@ -74,12 +79,16 @@ public sealed partial class TagCreateForm : ObservableObject
         get
         {
             var name = NewName.Length > 0 ? NewName : "<name>";
-            return NewMessage is { } message
+            var create = NewMessage is { } message
                 ? $"git tag -a {name} -m \"{message.Replace("\"", "\\\"", StringComparison.Ordinal)}\" {Target.ShortId}"
                 : $"git tag {name} {Target.ShortId}";
+            return PushAfter ? $"{create}\ngit push origin refs/tags/{name}" : create;
         }
     }
 }
+
+/// <summary>A tag was created: its name, and whether the dialog asked to push it.</summary>
+public sealed record TagCreated(string Name, bool Push);
 
 /// <summary>
 /// Create tag… from a History commit, the commit detail header, the palette (HEAD) and the Repository menu. Opens the dialog,
@@ -106,8 +115,8 @@ public sealed class TagCreateViewModel : ViewModelBase
         _state.IsBusyChanged += OnChanged;
     }
 
-    /// <summary>Raised after a tag was created.</summary>
-    public event EventHandler? Created;
+    /// <summary>Raised after a tag was created; the tag list reads again and pushes it when asked.</summary>
+    public event EventHandler<TagCreated>? Created;
 
     /// <summary>Opens the dialog. Parameter: a <see cref="TagTarget"/>, or null for HEAD.</summary>
     public AsyncActionCommand ShowCommand { get; }
@@ -159,7 +168,7 @@ public sealed class TagCreateViewModel : ViewModelBase
         _state.Show(outcome);
         if (outcome.IsSuccess)
         {
-            Created?.Invoke(this, EventArgs.Empty);
+            Created?.Invoke(this, new TagCreated(form.NewName, form.PushAfter));
         }
     }
 

@@ -43,4 +43,29 @@ public sealed class GitTagService : IGitTagService
         var result = await _processRunner.RunAsync(executable.ExecutablePath, repositoryPath, arguments, cancellationToken);
         result.EnsureSuccess($"Unable to create the tag {name}.");
     }
+
+    public async Task<IReadOnlyList<string>> ListRemotesAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        var result = await _processRunner.RunAsync(executable.ExecutablePath, repositoryPath, ["remote"], cancellationToken);
+        result.EnsureSuccess("Unable to list the remotes.");
+        return result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    public Task PushAsync(string repositoryPath, string remote, string? name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        if (remote.StartsWith('-') || name?.StartsWith('-') == true)
+        {
+            throw new ArgumentException("That is not a remote and a tag.", nameof(name));
+        }
+
+        // --end-of-options keeps the remote and the ref from ever being read as options. No --no-verify: the server's hooks decide.
+        IReadOnlyList<string> arguments = name is null
+            ? ["push", "--progress", "--tags", "--end-of-options", remote]
+            : ["push", "--progress", "--end-of-options", remote, $"refs/tags/{name}"];
+        return RemoteStreaming.RunAsync(
+            _processRunner,
+            new RemoteRun(name is null ? "Push tags" : "Push tag", repositoryPath, executable, remote, progress),
+            arguments,
+            cancellationToken);
+    }
 }

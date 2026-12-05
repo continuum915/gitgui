@@ -182,6 +182,7 @@
 
         <!-- tags, newest first; the header folds the section -->
         <DockPanel Classes="sec-h" Margin="10,6,8,0">
+          <Button DockPanel.Dock="Right" Classes="ibtn" Command="{Binding Lists.Tags.Push.PushAllCommand}" ToolTip.Tip="Push all tags to origin (git push origin --tags)" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Push all tags"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Up}" /></Button>
           <Button DockPanel.Dock="Right" Classes="ibtn" Command="{Binding Lists.Tags.ToggleExpandedCommand}" ToolTip.Tip="{Binding Lists.Tags.ToggleTooltip}" AutomationProperties.Name="{Binding Lists.Tags.ToggleTooltip}">
             <Panel>
               <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ChevronDown}" IsVisible="{Binding Lists.Tags.IsExpanded}" />
@@ -198,6 +199,7 @@
               <DataTemplate x:DataType="vm:SidebarTagRow">
                 <Button Classes="row" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Tags.SelectCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Tag {0}'}">
                   <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="ibtn" Margin="4,0,0,0" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Tags.Push.PushCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Name, StringFormat='Push {0} to origin'}" AutomationProperties.Name="{Binding Name, StringFormat='Push tag {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Up}" /></Button>
                     <TextBlock DockPanel.Dock="Right" Classes="mono faint" VerticalAlignment="Center" Text="{Binding ShortId}" />
                     <Border DockPanel.Dock="Right" Classes="wtpill" Margin="0,0,6,0" IsVisible="{Binding IsAnnotated}" ToolTip.Tip="Annotated tag: it has its own message, author and date"><TextBlock Text="annotated" /></Border>
                     <c:GlyphIcon Classes="small" Margin="0,0,7,0" VerticalAlignment="Center" Data="{x:Static c:Icons.Tag}" />

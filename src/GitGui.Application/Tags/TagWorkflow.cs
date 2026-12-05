@@ -1,5 +1,6 @@
 using GitGui.Application.Abstractions;
 using GitGui.Application.Operations;
+using GitGui.Application.Remote;
 using GitGui.Application.Sessions;
 using GitGui.Domain.Git;
 
@@ -23,6 +24,9 @@ public sealed record TagResult(TagReadStatus Status, IReadOnlyList<GitTag>? Tags
 /// </summary>
 public sealed record TagCreateRequest(Guid SessionId, int Revision, string Name, string? Message, string CommitId);
 
+/// <summary>Push the tag <paramref name="Name"/>, or every tag when it is null, to origin (or the only remote).</summary>
+public sealed record TagPushRequest(Guid SessionId, int Revision, string? Name, IProgress<GitProgress>? Progress = null);
+
 /// <summary>What a tag read was issued against: the list is only current for one snapshot revision.</summary>
 public sealed record TagScope(Guid SessionId, int Revision);
 
@@ -37,6 +41,9 @@ public interface ITagWorkflow
 
     /// <summary>Creates a tag; refused when the name is taken or not a valid tag name.</summary>
     Task<OperationOutcome> CreateAsync(TagCreateRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Pushes one tag or all of them; refused without a remote to push to, or when the tag is gone.</summary>
+    Task<OperationOutcome> PushAsync(TagPushRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class TagWorkflow : ITagWorkflow
@@ -102,6 +109,52 @@ public sealed class TagWorkflow : ITagWorkflow
             });
         return _runner.RunAsync(plan, cancellationToken);
     }
+
+    public Task<OperationOutcome> PushAsync(TagPushRequest request, CancellationToken cancellationToken = default)
+    {
+        string? remote = null;
+        var operation = request.Name is null ? "Push tags" : "Push tag";
+        var progress = new RemoteProgressTracker(request.Progress);
+        var plan = new MutationPlan(
+            operation,
+            request.SessionId,
+            request.Revision,
+            async (snapshot, token) =>
+            {
+                var session = snapshot.Session;
+                var remotes = await _tags.ListRemotesAsync(session.Root, session.Executable, token);
+                remote = TagRemote(remotes);
+                if (remote is null)
+                {
+                    return remotes.Count == 0
+                        ? "This repository has no remote. Add one in a terminal (git remote add origin <url>), then push."
+                        : "This repository has several remotes and none is called origin. Push the tag in a terminal (git push <remote> <tag>).";
+                }
+
+                var tags = await _tags.ListAsync(session.Root, session.Executable, token);
+                return request.Name switch
+                {
+                    null when tags.Count == 0 => "There are no tags to push.",
+                    { } name when tags.All(tag => tag.Name != name) => $"The tag {name} no longer exists; nothing was pushed.",
+                    _ => null
+                };
+            },
+            async (snapshot, token) =>
+            {
+                await _tags.PushAsync(snapshot.Session.Root, remote!, request.Name, progress, snapshot.Session.Executable, token);
+                return request.Name is { } name ? $"Pushed {name} to {remote}." : $"Pushed all tags to {remote}.";
+            })
+        {
+            Timeout = RemoteTimeouts.Network,
+            Interrupted = () => RemoteCancels.Push(operation, remote, progress),
+            ReReadAfterInterrupt = true
+        };
+        return _runner.RunAsync(plan, cancellationToken);
+    }
+
+    /// <summary>Tags go to origin, or to the only remote when there is just one; null when that leaves no choice.</summary>
+    public static string? TagRemote(IReadOnlyList<string> remotes) =>
+        remotes.Contains("origin") ? "origin" : remotes.Count == 1 ? remotes[0] : null;
 
     private static bool Matches(RepositorySnapshot snapshot, TagScope scope) =>
         snapshot.Session.Id == scope.SessionId && snapshot.Revision == scope.Revision;

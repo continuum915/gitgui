@@ -24,6 +24,26 @@ internal sealed class FakeTags : IGitTagService
         return Task.CompletedTask;
     }
 
+    public List<string> Remotes { get; } = ["origin"];
+
+    public List<(string Remote, string? Name)> Pushed { get; } = [];
+
+    public Exception? PushFailure { get; set; }
+
+    public Task<IReadOnlyList<string>> ListRemotesAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(Remotes.ToArray());
+
+    public Task PushAsync(string repositoryPath, string remote, string? name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        if (PushFailure is not null)
+        {
+            return Task.FromException(PushFailure);
+        }
+
+        Pushed.Add((remote, name));
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<GitTag>> ListAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         ListCalls++;

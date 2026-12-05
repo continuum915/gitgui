@@ -16,4 +16,13 @@ public interface IGitTagService
     /// configuration says so), or lightweight when it is null.
     /// </summary>
     Task CreateAsync(string repositoryPath, string name, string? message, string commitId, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>The remotes' names (<c>git remote</c>), in Git's order.</summary>
+    Task<IReadOnlyList<string>> ListRemotesAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Pushes one tag (<c>git push &lt;remote&gt; refs/tags/&lt;name&gt;</c>), or every tag when <paramref name="name"/> is null
+    /// (<c>git push &lt;remote&gt; --tags</c>). Progress, failures and sign-in as for any push.
+    /// </summary>
+    Task PushAsync(string repositoryPath, string remote, string? name, IProgress<GitProgress>? progress, GitExecutableInfo executable, CancellationToken cancellationToken = default);
 }

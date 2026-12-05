@@ -95,4 +95,64 @@ public sealed class TagScenarioTests
         var current = stack.Sessions.Current!;
         return stack.Tags.CreateAsync(new TagCreateRequest(current.Session.Id, current.Revision, name, message, commitId));
     }
+
+    [Fact]
+    public async Task Pushing_one_tag_sends_only_that_tag_and_push_all_sends_the_rest()
+    {
+        var (local, origin) = await TempRepo.CreateWithOriginAsync();
+        using var _1 = local;
+        using var _2 = origin;
+        await local.GitAsync("tag", "v1.0");
+        await local.GitAsync("tag", "v1.1");
+        var stack = new RealStack();
+        await stack.OpenAsync(local.Root);
+
+        var one = await PushAsync(stack, "v1.0");
+
+        Assert.True(one.IsSuccess, one.Message);
+        Assert.Equal("Pushed v1.0 to origin.", one.Message);
+        Assert.Equal("v1.0", (await origin.GitAsync("tag", "-l")).Trim());
+
+        var all = await PushAsync(stack, null);
+
+        Assert.True(all.IsSuccess, all.Message);
+        Assert.Equal(["v1.0", "v1.1"], (await origin.GitAsync("tag", "-l")).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
+    [Fact]
+    public async Task A_tag_created_then_pushed_arrives_on_origin()
+    {
+        var (local, origin) = await TempRepo.CreateWithOriginAsync();
+        using var _1 = local;
+        using var _2 = origin;
+        var head = (await local.GitAsync("rev-parse", "HEAD")).Trim();
+        var stack = new RealStack();
+        await stack.OpenAsync(local.Root);
+
+        Assert.True((await CreateAsync(stack, "release", "Release", head)).IsSuccess);
+        var pushed = await PushAsync(stack, "release");
+
+        Assert.True(pushed.IsSuccess, pushed.Message);
+        Assert.Equal(head, (await origin.GitAsync("rev-parse", "release^{commit}")).Trim());
+    }
+
+    [Fact]
+    public async Task Pushing_without_a_remote_is_refused()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        await repo.GitAsync("tag", "v1.0");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        var outcome = await PushAsync(stack, "v1.0");
+
+        Assert.False(outcome.IsSuccess);
+        Assert.StartsWith("This repository has no remote.", outcome.Message);
+    }
+
+    private static Task<GitGui.Application.Operations.OperationOutcome> PushAsync(RealStack stack, string? name)
+    {
+        var current = stack.Sessions.Current!;
+        return stack.Tags.PushAsync(new TagPushRequest(current.Session.Id, current.Revision, name));
+    }
 }

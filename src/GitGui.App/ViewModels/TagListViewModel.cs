@@ -47,7 +47,8 @@ public sealed class TagListViewModel : ViewModelBase
     public TagListViewModel(ITagWorkflow workflow, IRepositorySessionService sessions, OperationStateViewModel state, OverlayViewModel overlay)
     {
         Create = new TagCreateViewModel(workflow, sessions, state, overlay, () => _tags.Select(tag => tag.Name).ToArray());
-        Create.Created += OnTagsChanged;
+        Create.Created += OnCreated;
+        Push = new TagPushViewModel(workflow, sessions, state);
         _workflow = workflow;
         _sessions = sessions;
         _state = state;
@@ -65,6 +66,9 @@ public sealed class TagListViewModel : ViewModelBase
 
     /// <summary>Create tag… (History, the commit header, the palette and the Repository menu).</summary>
     public TagCreateViewModel Create { get; }
+
+    /// <summary>Push tag (a row) and Push all tags (the header).</summary>
+    public TagPushViewModel Push { get; }
 
     /// <summary>A tag was clicked: the commit id History should select.</summary>
     public event EventHandler<string>? RevealRequested;
@@ -208,15 +212,31 @@ public sealed class TagListViewModel : ViewModelBase
 
     private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot) => RunOnUiContext(() => Start(EnsureLoadedAsync));
 
-    private void OnTagsChanged(object? sender, EventArgs e) => RunOnUiContext(Reload);
+    // A created tag shows at once; a push the dialog asked for runs after. A failed push keeps the tag here and says so.
+    private void OnCreated(object? sender, TagCreated created) =>
+        RunOnUiContext(() =>
+        {
+            Reload();
+            if (created.Push)
+            {
+                Start(async () =>
+                {
+                    if (await Push.PushAsync(created.Name) is { IsSuccess: false } failed)
+                    {
+                        _state.Show(failed with { Message = $"Created {created.Name} here, but pushing it failed: {failed.Message}" });
+                    }
+                });
+            }
+        });
 
     private void Start(Func<Task> work) => Background.Run(work, _state.Report);
 
     protected override void OnDisposed()
     {
         _sessions.SnapshotChanged -= OnSnapshotChanged;
-        Create.Created -= OnTagsChanged;
+        Create.Created -= OnCreated;
         Create.Dispose();
+        Push.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
     }
