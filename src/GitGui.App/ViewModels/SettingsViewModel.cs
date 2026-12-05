@@ -6,6 +6,7 @@ namespace GitGui.App.ViewModels;
 public enum SettingsPage
 {
     General,
+    Changes,
     Diffs
 }
 
@@ -40,9 +41,10 @@ public sealed class SettingsBody : ViewModelBase
 {
     private SettingsPage _page;
 
-    public SettingsBody(ThemeViewModel theme, DiffLayoutViewModel layout, SettingsPage page)
+    public SettingsBody(ThemeViewModel theme, ChangeListOptionsViewModel changes, DiffLayoutViewModel layout, SettingsPage page)
     {
         Theme = theme;
+        Changes = changes;
         Layout = layout;
         Tabs = Enum.GetValues<SettingsPage>().Select(each => new SettingsTab(this, each)).ToArray();
         _page = page;
@@ -59,6 +61,7 @@ public sealed class SettingsBody : ViewModelBase
             if (SetField(ref _page, value))
             {
                 Raise(nameof(IsGeneral));
+                Raise(nameof(IsChanges));
                 Raise(nameof(IsDiffs));
             }
 
@@ -71,10 +74,15 @@ public sealed class SettingsBody : ViewModelBase
 
     public bool IsGeneral => _page == SettingsPage.General;
 
+    public bool IsChanges => _page == SettingsPage.Changes;
+
     public bool IsDiffs => _page == SettingsPage.Diffs;
 
     /// <summary>General → Theme.</summary>
     public ThemeViewModel Theme { get; }
+
+    /// <summary>Changes → Show changes as (the same choice as the Changes pane's Group by folder).</summary>
+    public ChangeListOptionsViewModel Changes { get; }
 
     /// <summary>Diffs → Layout.</summary>
     public DiffLayoutViewModel Layout { get; }
@@ -88,12 +96,14 @@ public sealed class SettingsViewModel
 {
     private readonly OverlayViewModel _overlay;
     private readonly ThemeViewModel _theme;
+    private readonly ChangeListOptionsViewModel _changes;
     private readonly DiffLayoutViewModel _layout;
 
-    public SettingsViewModel(OverlayViewModel overlay, ThemeViewModel theme, DiffLayoutViewModel layout)
+    public SettingsViewModel(OverlayViewModel overlay, ThemeViewModel theme, ChangeListOptionsViewModel changes, DiffLayoutViewModel layout)
     {
         _overlay = overlay;
         _theme = theme;
+        _changes = changes;
         _layout = layout;
         OpenCommand = new RelayCommand(() => _ = OpenAsync(SettingsPage.General));
     }
@@ -107,7 +117,7 @@ public sealed class SettingsViewModel
     /// <summary>Opens Settings on <paramref name="page"/> and waits until it closes.</summary>
     public async Task OpenAsync(SettingsPage page)
     {
-        var body = Body = new SettingsBody(_theme, _layout, page);
+        var body = Body = new SettingsBody(_theme, _changes, _layout, page);
         var dialog = new DialogViewModel("Settings")
         {
             Subtitle = "Changes apply immediately and are kept for next time.",

@@ -209,7 +209,7 @@ internal static class CompositionRoot
                 discard)),
             new ConflictActionsViewModel(new ConflictWorkflow(mutations, sessions, index), sessions, state, overlay),
             editor,
-            new ChangeListOptionsViewModel(state.Report));
+            new ChangeListOptionsViewModel(preferences, state));
         return new ChangesViewModel(sessions, new RepositoryChangesWorkflow(mutations, index), state, actions);
     }
 

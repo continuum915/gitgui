@@ -29,11 +29,19 @@ public sealed class SettingsDialogTests
         Assert.False(ui.Ui.Shell.Settings.Body!.IsDiffs);
         ui.Render("settings-general", Theme(theme));
 
+        await ui.ClickAsync("Changes settings");
+        await ui.UntilAsync(() => ui.Ui.Shell.Settings.Body!.IsChanges);
+        await ui.ClickAsync("Tree view setting");
+        await ui.UntilAsync(() => ui.Git.SavedStates.Count > 0 && ui.Git.SavedStates[^1].Settings!.ChangeList == ChangeListLayout.Tree);
+        Assert.True(ui.Ui.Changes.Options.IsTree);
+        Assert.True(ui.Find<ToggleButton>("Tree view setting").IsChecked);
+        ui.Render("settings-changes", Theme(theme));
+
         await ui.ClickAsync("Diffs settings");
         await ui.UntilAsync(() => ui.Ui.Shell.Settings.Body!.IsDiffs);
         Assert.True(ui.Find<Control>("Diffs page").IsEffectivelyVisible);
         await ui.ClickAsync("Split layout setting");
-        await ui.UntilAsync(() => ui.Git.SavedStates.Count > 0 && ui.Git.SavedStates[^1].Settings!.DiffLayout == DiffLayout.Split);
+        await ui.UntilAsync(() => ui.Git.SavedStates[^1].Settings!.DiffLayout == DiffLayout.Split);
         Assert.True(ui.Ui.Diff.Layout.IsSplit);
         Assert.True(ui.Find<ToggleButton>("Split layout setting").IsChecked);
         ui.Render("settings-diffs", Theme(theme));
@@ -41,6 +49,20 @@ public sealed class SettingsDialogTests
         await ui.PressAsync(Key.Escape);
         await ui.UntilAsync(() => !ui.Ui.Overlay.IsOpen);
         BindingErrors.AssertNone();
+    }
+
+    [AvaloniaFact]
+    public async Task A_saved_tree_view_is_applied_when_the_window_opens()
+    {
+        using var ui = await UiDriver.StartAsync(git =>
+        {
+            SampleRepository.Arrange(git);
+            git.State = git.State with { Settings = new AppSettings { ChangeList = ChangeListLayout.Tree } };
+        });
+        await ui.UntilAsync(() => ui.Ui.Bar.HasRepository);
+
+        Assert.True(ui.Ui.Changes.Options.IsTree);
+        Assert.DoesNotContain(ui.Git.SavedStates, state => state.Settings!.ChangeList != ChangeListLayout.Tree);
     }
 
     [AvaloniaFact]

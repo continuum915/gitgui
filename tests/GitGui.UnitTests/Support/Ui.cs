@@ -32,7 +32,7 @@ internal sealed class Ui
         Operation = new OperationBarViewModel(H.Aborts, H.Sessions, State, Overlay, new OperationBarParts(new OperationStepsViewModel(H.Continues, H.Sessions, State, Overlay),
             new ConflictAllFilesViewModel(H.ConflictEditor, ConflictEditor, H.Sessions, State, Overlay), Discard));
         ConflictActions = new ConflictActionsViewModel(H.Conflicts, H.Sessions, State, Overlay);
-        Changes = new ChangesViewModel(H.Sessions, H.Changes, State, new ChangeActions(Discard, Operation, ConflictActions, ConflictEditor, new ChangeListOptionsViewModel(State.Report)));
+        Changes = new ChangesViewModel(H.Sessions, H.Changes, State, new ChangeActions(Discard, Operation, ConflictActions, ConflictEditor, new ChangeListOptionsViewModel(H.Preferences, State)));
         FileHistory = new FileHistoryViewModel(new FileHistoryReader(H.Files, H.Sessions, State, Bar));
         Blame = new BlameViewModel(FileHistory, new FileViewOptionsViewModel(H.Preferences, State), State);
         Diff = new DiffViewModel(new DiffSources(H.Diffs, H.History, H.Stashes, H.Compares, H.Files), new DiffLayoutViewModel(H.Preferences, State), new HunkActionsViewModel(H.Hunks, H.Sessions, State, Overlay));

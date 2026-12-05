@@ -99,6 +99,15 @@
           <TextBlock Classes="dim" VerticalAlignment="Center" Text="Theme" />
           <ComboBox Grid.Column="1" Width="180" HorizontalAlignment="Left" ItemsSource="{Binding Theme.Choices}" SelectedItem="{Binding Theme.Preference}" AutomationProperties.Name="Theme setting" />
         </Grid>
+        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto" ColumnSpacing="12" IsVisible="{Binding IsChanges}" AutomationProperties.Name="Changes page">
+          <TextBlock Classes="dim" VerticalAlignment="Center" Text="Show changes as" />
+          <Border Grid.Column="1" Classes="mseg" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+              <ToggleButton IsChecked="{Binding Changes.IsList, Mode=OneWay}" Command="{Binding Changes.ShowListCommand}" AutomationProperties.Name="List view setting" Content="List" />
+              <ToggleButton IsChecked="{Binding Changes.IsTree, Mode=OneWay}" Command="{Binding Changes.ShowTreeCommand}" AutomationProperties.Name="Tree view setting" Content="Tree (group by folder)" />
+            </StackPanel>
+          </Border>
+        </Grid>
         <Grid ColumnDefinitions="140,*" RowDefinitions="Auto" ColumnSpacing="12" IsVisible="{Binding IsDiffs}" AutomationProperties.Name="Diffs page">
           <TextBlock Classes="dim" VerticalAlignment="Center" Text="Layout" />
           <Border Grid.Column="1" Classes="mseg" HorizontalAlignment="Left">

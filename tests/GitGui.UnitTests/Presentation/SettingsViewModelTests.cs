@@ -27,7 +27,7 @@ public sealed class SettingsViewModelTests
         Assert.Equal("Settings", _ui.Overlay.Dialog?.Title);
         Assert.Same(body, _ui.Overlay.Dialog?.Body);
         Assert.Equal(SettingsPage.General, body.Page);
-        Assert.Equal(["General", "Diffs"], body.Tabs.Select(tab => tab.Label));
+        Assert.Equal(["General", "Changes", "Diffs"], body.Tabs.Select(tab => tab.Label));
         Assert.True(body.Tabs[0].IsSelected);
     }
 
@@ -36,10 +36,10 @@ public sealed class SettingsViewModelTests
     {
         var body = await OpenAsync();
 
-        body.Tabs[1].SelectCommand.Execute(null);
+        body.Tabs[2].SelectCommand.Execute(null);
 
-        Assert.Equal((false, true), (body.IsGeneral, body.IsDiffs));
-        Assert.Equal((false, true), (body.Tabs[0].IsSelected, body.Tabs[1].IsSelected));
+        Assert.Equal((false, false, true), (body.IsGeneral, body.IsChanges, body.IsDiffs));
+        Assert.Equal((false, false, true), (body.Tabs[0].IsSelected, body.Tabs[1].IsSelected, body.Tabs[2].IsSelected));
     }
 
     [Fact]
@@ -63,6 +63,42 @@ public sealed class SettingsViewModelTests
 
         Assert.True(_ui.Diff.Layout.IsSplit);
         Assert.Equal(DiffLayout.Split, _ui.H.Git.SavedStates[^1].Settings!.DiffLayout);
+    }
+
+    [Fact]
+    public async Task Choosing_tree_in_settings_groups_the_changes_pane_and_saves_it()
+    {
+        var body = await OpenAsync();
+
+        await body.Changes.ShowTreeCommand.ExecuteAsync(null);
+
+        Assert.True(_ui.Changes.Options.IsTree);
+        await Ui.UntilAsync(() => _ui.H.Git.SavedStates.Count > 0 && _ui.H.Git.SavedStates[^1].Settings!.ChangeList == ChangeListLayout.Tree);
+    }
+
+    [Fact]
+    public async Task Group_by_folder_in_the_changes_pane_saves_and_shows_in_settings()
+    {
+        var body = await OpenAsync();
+
+        await _ui.Changes.Options.ToggleTreeCommand.ExecuteAsync(null);
+
+        Assert.Equal((true, false), (body.Changes.IsTree, body.Changes.IsList));
+        await Ui.UntilAsync(() => _ui.H.Git.SavedStates.Count > 0 && _ui.H.Git.SavedStates[^1].Settings!.ChangeList == ChangeListLayout.Tree);
+
+        await _ui.Changes.Options.ToggleTreeCommand.ExecuteAsync(null);
+
+        await Ui.UntilAsync(() => _ui.H.Git.SavedStates[^1].Settings!.ChangeList == ChangeListLayout.List);
+        Assert.True(body.Changes.IsList);
+    }
+
+    [Fact]
+    public void Applying_the_saved_view_does_not_save_it_again()
+    {
+        _ui.Changes.Options.Apply(ChangeListLayout.Tree);
+
+        Assert.True(_ui.Changes.Options.IsTree);
+        Assert.Empty(_ui.H.Git.SavedStates);
     }
 
     [Fact]

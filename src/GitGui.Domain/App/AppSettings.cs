@@ -14,11 +14,15 @@ public sealed record AppSettings
     /// <summary>Unified or Split diffs, shared by Changes, History and Compare.</summary>
     public DiffLayout DiffLayout { get; init; } = DiffLayout.Unified;
 
+    /// <summary>The Changes pane's flat list or folder tree ("Group by folder").</summary>
+    public ChangeListLayout ChangeList { get; init; } = ChangeListLayout.List;
+
     /// <summary>The same settings with every out-of-range value replaced by its default (hand-edited or newer files).</summary>
     public AppSettings Normalized() => this with
     {
         Theme = Enum.IsDefined(Theme) ? Theme : ThemePreference.System,
-        DiffLayout = Enum.IsDefined(DiffLayout) ? DiffLayout : DiffLayout.Unified
+        DiffLayout = Enum.IsDefined(DiffLayout) ? DiffLayout : DiffLayout.Unified,
+        ChangeList = Enum.IsDefined(ChangeList) ? ChangeList : ChangeListLayout.List
     };
 
     /// <summary>

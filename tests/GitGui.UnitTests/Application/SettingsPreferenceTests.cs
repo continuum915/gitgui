@@ -64,6 +64,28 @@ public sealed class SettingsPreferenceTests
     }
 
     [Fact]
+    public async Task The_changes_view_round_trips_and_older_files_load_as_a_list()
+    {
+        var path = TempStatePath();
+        await File.WriteAllTextAsync(path, """{ "recentRepositoryPaths": [], "settings": { "theme": "dark" } }""");
+        var store = new JsonAppStateStore(path);
+        Assert.Equal(ChangeListLayout.List, (await store.LoadAsync()).Settings!.ChangeList);
+
+        await store.SaveAsync(new AppState(null, []) { Settings = new AppSettings { ChangeList = ChangeListLayout.Tree } });
+
+        Assert.Contains("\"changeList\": \"tree\"", await File.ReadAllTextAsync(path));
+        Assert.Equal(ChangeListLayout.Tree, (await store.LoadAsync()).Settings!.ChangeList);
+    }
+
+    [Fact]
+    public async Task An_undefined_changes_view_is_saved_as_a_list()
+    {
+        await _h.Preferences.UpdateSettingsAsync(settings => settings with { ChangeList = (ChangeListLayout)5 });
+
+        Assert.Equal(ChangeListLayout.List, Assert.Single(_h.Git.SavedStates).Settings!.ChangeList);
+    }
+
+    [Fact]
     public async Task Other_saves_keep_the_settings()
     {
         _h.Git.State = new AppState(null, []) { Settings = DarkSplit };
