@@ -65,6 +65,15 @@ public sealed class GitTagService : IGitTagService
             .Any(line => line.TrimEnd('\r').EndsWith($"\trefs/tags/{name}", StringComparison.Ordinal));
     }
 
+    public async Task CheckOutDetachedAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        RequireNames("here", name);
+
+        // No --force, no --discard-changes, no --merge: Git refuses rather than overwrite uncommitted changes.
+        var result = await _processRunner.RunAsync(executable.ExecutablePath, repositoryPath, ["switch", "--detach", $"refs/tags/{name}"], cancellationToken);
+        result.EnsureSuccess($"Git refused to check out {name}, so nothing was changed. If you have local changes that conflict with it, commit or discard them first.");
+    }
+
     public async Task DeleteAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         RequireNames("here", name);

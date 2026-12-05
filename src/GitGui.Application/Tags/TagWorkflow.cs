@@ -33,6 +33,9 @@ public sealed record TagPushRequest(Guid SessionId, int Revision, string? Name, 
 /// </summary>
 public sealed record TagRemoteCheck(string? Remote, bool? HasTag, string? Problem);
 
+/// <summary>Check out the tag <paramref name="Name"/>'s commit with no branch.</summary>
+public sealed record TagCheckOutRequest(Guid SessionId, int Revision, string Name);
+
 /// <summary>Delete <paramref name="Name"/> here and/or on <paramref name="Remote"/> (null: not on a remote).</summary>
 public sealed record TagDeleteRequest(Guid SessionId, int Revision, string Name, bool Here, string? Remote)
 {
@@ -60,6 +63,9 @@ public interface ITagWorkflow
 
     /// <summary>Asks the remote tags go to whether it has <paramref name="name"/> (a network call; no lock). Never throws but for cancellation.</summary>
     Task<TagRemoteCheck> CheckRemoteAsync(string name, CancellationToken cancellationToken = default);
+
+    /// <summary>Checks out a tag's commit with no branch (detached HEAD); refused while a merge or rebase is in progress.</summary>
+    Task<OperationOutcome> CheckOutDetachedAsync(TagCheckOutRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes a tag on the remote first, then here, so a failed remote delete keeps the tag here.</summary>
     Task<OperationOutcome> DeleteAsync(TagDeleteRequest request, CancellationToken cancellationToken = default);
@@ -193,6 +199,31 @@ public sealed class TagWorkflow : ITagWorkflow
         {
             return new TagRemoteCheck(null, null, $"Couldn't ask the remote: {exception.Message}");
         }
+    }
+
+    public Task<OperationOutcome> CheckOutDetachedAsync(TagCheckOutRequest request, CancellationToken cancellationToken = default)
+    {
+        var name = request.Name;
+        var plan = new MutationPlan(
+            "Check out tag",
+            request.SessionId,
+            request.Revision,
+            async (snapshot, token) =>
+            {
+                if (snapshot.Status.InProgressOperation != GitOperationKind.None)
+                {
+                    return $"{snapshot.Status.InProgressOperation.WithArticle()} is in progress. Finish it, or abort it from the bar above, before checking out a tag.";
+                }
+
+                var tags = await _tags.ListAsync(snapshot.Session.Root, snapshot.Session.Executable, token);
+                return tags.Any(tag => tag.Name == name) ? null : $"The tag {name} no longer exists; nothing was checked out.";
+            },
+            async (snapshot, token) =>
+            {
+                await _tags.CheckOutDetachedAsync(snapshot.Session.Root, name, snapshot.Session.Executable, token);
+                return $"Checked out {name}. HEAD is detached: commits made now belong to no branch until you create one.";
+            });
+        return _runner.RunAsync(plan, cancellationToken);
     }
 
     public Task<OperationOutcome> DeleteAsync(TagDeleteRequest request, CancellationToken cancellationToken = default)

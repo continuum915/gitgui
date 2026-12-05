@@ -29,6 +29,12 @@ public interface IGitTagService
     /// <summary>Asks <paramref name="remote"/> whether it has the tag (<c>git ls-remote</c>, a network call); throws when it can't be reached.</summary>
     Task<bool> ExistsOnRemoteAsync(string repositoryPath, string remote, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Checks out the tag's commit with no branch (<c>git switch --detach refs/tags/&lt;name&gt;</c>). Git refuses, changing
+    /// nothing, when uncommitted changes would be overwritten.
+    /// </summary>
+    Task CheckOutDetachedAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
     /// <summary>Deletes the tag here (<c>git tag -d</c>).</summary>
     Task DeleteAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default);
 

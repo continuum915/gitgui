@@ -200,6 +200,7 @@
                 <Button Classes="row" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Tags.SelectCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Tag {0}'}">
                   <Button.ContextMenu>
                     <ContextMenu AutomationProperties.Name="{Binding Name, StringFormat='Actions for tag {0}'}">
+                      <MenuItem Header="Check out…" Command="{Binding List.CheckOut.CheckOutCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" ToolTip.Tip="{Binding List.CheckOut.Hint, FallbackValue=''}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Check out tag" />
                       <MenuItem Header="Push to origin" Command="{Binding List.Push.PushCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" AutomationProperties.Name="Push tag to origin" />
                       <Separator />
                       <MenuItem Header="Delete tag…" Command="{Binding List.Delete.DeleteCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" ToolTip.Tip="{Binding List.Delete.Hint, FallbackValue=''}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Delete tag" />

@@ -99,4 +99,24 @@ public sealed class TagsSidebarTests
         Assert.Single(ui.Ui.H.Tags.DeletedOnRemote);
         BindingErrors.AssertNone();
     }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task Check_out_a_tag_explains_detached_head_and_offers_a_branch(string theme)
+    {
+        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        await ui.UntilAsync(() => ui.Ui.Bar.HasRepository);
+        ui.Ui.H.Tags.Tags.Add(new GitTag("v2.1.0", "9f3c2a1b7e6d5c4b3a291807f6e5d4c3b2a19080", true, DateTimeOffset.Now));
+        ui.Ui.SidebarLists.Tags.Reload();
+        await ui.UntilAsync(() => ui.Ui.SidebarLists.Tags.Count == 1);
+
+        ui.Ui.SidebarLists.Tags.CheckOut.CheckOutCommand.Execute(ui.Ui.SidebarLists.Tags.Rows[0]);
+        await ui.UntilAsync(() => ui.Ui.Overlay.Dialog?.Title == "Check out v2.1.0");
+        await ui.SettleAsync();
+        ui.Render("tag-check-out", Theme(theme));
+
+        await ui.ClickAsync("Check out detached");
+        await ui.UntilAsync(() => ui.Ui.H.Tags.CheckedOut.Count == 1);
+        BindingErrors.AssertNone();
+    }
 }

@@ -54,6 +54,7 @@ public sealed class TagListViewModel : ViewModelBase
         Push = new TagPushViewModel(workflow, sessions, state);
         Delete = new TagDeleteViewModel(workflow, sessions, state, overlay);
         Delete.Deleted += OnDeleted;
+        CheckOut = new TagCheckOutViewModel(workflow, sessions, state, overlay);
         _workflow = workflow;
         _sessions = sessions;
         _state = state;
@@ -77,6 +78,9 @@ public sealed class TagListViewModel : ViewModelBase
 
     /// <summary>Delete tag… (a row's menu), here and/or on origin.</summary>
     public TagDeleteViewModel Delete { get; }
+
+    /// <summary>Check out… (a row's menu): a branch at the tag, or detached.</summary>
+    public TagCheckOutViewModel CheckOut { get; }
 
     /// <summary>A tag was clicked: the commit id History should select.</summary>
     public event EventHandler<string>? RevealRequested;
@@ -249,6 +253,7 @@ public sealed class TagListViewModel : ViewModelBase
         Push.Dispose();
         Delete.Deleted -= OnDeleted;
         Delete.Dispose();
+        CheckOut.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
     }

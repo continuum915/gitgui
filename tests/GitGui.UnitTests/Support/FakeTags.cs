@@ -54,6 +54,22 @@ internal sealed class FakeTags : IGitTagService
 
     public List<string> DeletedHere { get; } = [];
 
+    public List<string> CheckedOut { get; } = [];
+
+    /// <summary>Thrown by the detached checkout (Git refusing because of local changes).</summary>
+    public Exception? CheckOutFailure { get; set; }
+
+    public Task CheckOutDetachedAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        if (CheckOutFailure is not null)
+        {
+            return Task.FromException(CheckOutFailure);
+        }
+
+        CheckedOut.Add(name);
+        return Task.CompletedTask;
+    }
+
     public List<(string Remote, string Name)> DeletedOnRemote { get; } = [];
 
     public async Task<bool> ExistsOnRemoteAsync(string repositoryPath, string remote, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default)

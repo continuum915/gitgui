@@ -182,6 +182,50 @@ public sealed class TagScenarioTests
     }
 
     [Fact]
+    public async Task Checking_out_a_tag_detaches_head_at_its_commit()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        var tagged = (await repo.GitAsync("rev-parse", "HEAD")).Trim();
+        await repo.GitAsync("tag", "-a", "v1.0", "-m", "One");
+        repo.Write("next.txt", "next\n");
+        await repo.GitAsync("add", "next.txt");
+        await repo.GitAsync("commit", "-q", "-m", "next");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        var current = stack.Sessions.Current!;
+        var outcome = await stack.Tags.CheckOutDetachedAsync(new TagCheckOutRequest(current.Session.Id, current.Revision, "v1.0"));
+
+        Assert.True(outcome.IsSuccess, outcome.Message);
+        Assert.Equal(tagged, (await repo.GitAsync("rev-parse", "HEAD")).Trim());
+        Assert.True(stack.Sessions.Current!.Status.Branch.IsDetached);
+    }
+
+    [Fact]
+    public async Task A_local_change_the_checkout_would_overwrite_is_refused_and_kept()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        repo.Write("f.txt", "one\n");
+        await repo.GitAsync("add", "f.txt");
+        await repo.GitAsync("commit", "-q", "-m", "one");
+        await repo.GitAsync("tag", "v1.0");
+        repo.Write("f.txt", "two\n");
+        await repo.GitAsync("commit", "-q", "-am", "two");
+        repo.Write("f.txt", "mine\n");
+        var head = (await repo.GitAsync("rev-parse", "HEAD")).Trim();
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        var current = stack.Sessions.Current!;
+        var outcome = await stack.Tags.CheckOutDetachedAsync(new TagCheckOutRequest(current.Session.Id, current.Revision, "v1.0"));
+
+        Assert.False(outcome.IsSuccess);
+        Assert.Contains("Git refused to check out v1.0", outcome.Message);
+        Assert.Equal(head, (await repo.GitAsync("rev-parse", "HEAD")).Trim());
+        Assert.Equal("mine\n", repo.Read("f.txt"));
+    }
+
+    [Fact]
     public async Task A_remote_that_cannot_be_reached_is_reported_without_throwing()
     {
         using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
