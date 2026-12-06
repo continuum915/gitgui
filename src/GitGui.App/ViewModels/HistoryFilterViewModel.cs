@@ -18,6 +18,7 @@ public sealed class HistoryFilterViewModel : ViewModelBase
     private HistoryQuery _query = HistoryQuery.Empty;
     private string? _matches;
     private string? _problem;
+    private HistoryBranchesOption _branches = HistoryBranchesOption.Current;
 
     public HistoryFilterViewModel()
     {
@@ -59,6 +60,20 @@ public sealed class HistoryFilterViewModel : ViewModelBase
                 AfterInput(TakeChips);
 
                 _ = ApplyAfterPauseAsync();
+            }
+        }
+    }
+
+    /// <summary>The Branches dropdown: the current branch's history or every branch's. Not a filter; Clear keeps it.</summary>
+    public HistoryBranchesOption Branches
+    {
+        get => _branches;
+        set
+        {
+            if (value is not null && SetField(ref _branches, value))
+            {
+                _waiting?.Cancel();
+                Apply();
             }
         }
     }
@@ -120,8 +135,15 @@ public sealed class HistoryFilterViewModel : ViewModelBase
         Chips.Clear();
         Raise(nameof(HasInput));
         Raise(nameof(Placeholder));
-        Query = HistoryQuery.Empty;
+        Query = HistoryQuery.Empty with { Branches = _branches.Value };
         (Matches, Problem) = (null, null);
+    }
+
+    /// <summary>Switches the dropdown to All branches without asking History to list again (the caller is about to).</summary>
+    public void ShowAllBranches()
+    {
+        SetField(ref _branches, HistoryBranchesOption.All, nameof(Branches));
+        Query = _query with { Branches = HistoryBranches.All };
     }
 
     /// <summary>A filter from one repository is not carried into another: another session clears it.</summary>
@@ -130,6 +152,8 @@ public sealed class HistoryFilterViewModel : ViewModelBase
         if (_sessionId is { } previous && previous != sessionId)
         {
             Reset();
+            SetField(ref _branches, HistoryBranchesOption.Current, nameof(Branches));
+            Query = HistoryQuery.Empty;
         }
 
         _sessionId = sessionId;
@@ -203,7 +227,8 @@ public sealed class HistoryFilterViewModel : ViewModelBase
     private void Apply()
     {
         var text = string.Join(' ', Chips.Select(chip => chip.Token).Append(_text));
-        var (query, problem) = HistoryFilterText.Parse(text, Today());
+        var (parsed, problem) = HistoryFilterText.Parse(text, Today());
+        var query = parsed with { Branches = _branches.Value };
         Problem = problem;
         if (problem is null && query != _query)
         {

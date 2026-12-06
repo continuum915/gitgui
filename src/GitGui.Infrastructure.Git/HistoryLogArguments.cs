@@ -41,7 +41,8 @@ internal static class HistoryLogArguments
             arguments.Add("--follow");
         }
 
-        arguments.AddRange(["HEAD", "--"]);
+        // Every branch, remote branch and tag; date order keeps each child above its parents across the tips.
+        arguments.AddRange(query.Branches == HistoryBranches.All ? ["--date-order", "--branches", "--remotes", "--tags", "--"] : ["HEAD", "--"]);
         if (Pathspec(query.Path) is { } pathspec)
         {
             arguments.Add(pathspec);

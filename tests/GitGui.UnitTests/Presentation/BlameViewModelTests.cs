@@ -215,8 +215,8 @@ public sealed class BlameViewModelTests
 
         _ui.Workspace.File.ShowCommand.Execute(null);
         File.RequestReveal(Outside);
-        await Ui.UntilAsync(() => _ui.Workspace.IsFile && _ui.State.Message?.Contains("not in the first", StringComparison.Ordinal) == true);
-        Assert.Equal($"{Outside[..7]} is not in the first 2,000 commits of main.", _ui.State.Message);
+        await Ui.UntilAsync(() => _ui.Workspace.IsFile && _ui.State.Message?.Contains("not on any branch", StringComparison.Ordinal) == true);
+        Assert.Equal($"{Outside[..7]} is not on any branch, remote branch or tag.", _ui.State.Message);
     }
 
     [Fact]

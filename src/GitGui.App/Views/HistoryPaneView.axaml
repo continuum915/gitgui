@@ -18,38 +18,42 @@
   <DockPanel>
     <!-- The filter (Ctrl+F): finished prefixes become chips inside the box (Backspace at the start removes the last one),
          the rest is searched for in commit messages. While it filters, the match count shows and the graph hides. -->
-    <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="10,8,8,2" Classes="inp" Padding="2,5,4,5" Text="{Binding Filter.Text}" PlaceholderText="{Binding Filter.Placeholder}" ToolTip.Tip="{x:Static vm:HistoryFilterText.Usage}" AutomationProperties.Name="Filter history">
-      <TextBox.KeyBindings>
-        <KeyBinding Gesture="Escape" Command="{Binding Filter.ClearCommand}" />
-      </TextBox.KeyBindings>
-      <TextBox.InnerLeftContent>
-        <StackPanel Orientation="Horizontal" Spacing="4" Margin="8,0,2,0">
-          <c:GlyphIcon Classes="small" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.Search}" />
-          <ItemsControl ItemsSource="{Binding Filter.Chips}" VerticalAlignment="Center" AutomationProperties.Name="History filter chips">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:HistoryFilterChip">
-                <Border Classes="pill local" Padding="5,0,1,0" AutomationProperties.Name="{Binding Label}">
-                  <StackPanel Orientation="Horizontal" Spacing="2">
-                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="10.5" FontWeight="Medium" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" Text="{Binding Label}" />
-                    <Button Classes="ibtn" Width="15" Height="15" Padding="0" VerticalAlignment="Center" ToolTip.Tip="Remove this filter"
-                            Command="{Binding $parent[TextBox].((vm:HistoryViewModel)DataContext).Filter.RemoveChipCommand}" CommandParameter="{Binding}"
-                            AutomationProperties.Name="{Binding Label, StringFormat='Remove {0}'}">
-                      <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Close}" />
-                    </Button>
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </TextBox.InnerLeftContent>
-      <TextBox.InnerRightContent>
-        <Button Classes="ibtn" VerticalAlignment="Center" Margin="0,0,3,0" IsVisible="{Binding Filter.HasInput}" Command="{Binding Filter.ClearCommand}" ToolTip.Tip="Clear the filter (Esc)" AutomationProperties.Name="Clear history filter">
-          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Close}" />
-        </Button>
-      </TextBox.InnerRightContent>
-    </TextBox>
+    <DockPanel DockPanel.Dock="Top" Margin="10,8,8,2">
+      <!-- Current branch or All branches: not a filter, so the graph stays and Clear keeps it. -->
+      <ComboBox DockPanel.Dock="Right" Margin="6,0,0,0" MinHeight="28" VerticalAlignment="Stretch" ItemsSource="{x:Static vm:HistoryBranchesOption.Choices}" SelectedItem="{Binding Filter.Branches}" ToolTip.Tip="Which commits History lists: the current branch's, or every branch, remote branch and tag's." AutomationProperties.Name="History branches" />
+      <TextBox x:Name="FilterBox" Classes="inp" Padding="2,5,4,5" Text="{Binding Filter.Text}" PlaceholderText="{Binding Filter.Placeholder}" ToolTip.Tip="{x:Static vm:HistoryFilterText.Usage}" AutomationProperties.Name="Filter history">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Escape" Command="{Binding Filter.ClearCommand}" />
+        </TextBox.KeyBindings>
+        <TextBox.InnerLeftContent>
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="8,0,2,0">
+            <c:GlyphIcon Classes="small" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.Search}" />
+            <ItemsControl ItemsSource="{Binding Filter.Chips}" VerticalAlignment="Center" AutomationProperties.Name="History filter chips">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HistoryFilterChip">
+                  <Border Classes="pill local" Padding="5,0,1,0" AutomationProperties.Name="{Binding Label}">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                      <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="10.5" FontWeight="Medium" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" Text="{Binding Label}" />
+                      <Button Classes="ibtn" Width="15" Height="15" Padding="0" VerticalAlignment="Center" ToolTip.Tip="Remove this filter"
+                              Command="{Binding $parent[TextBox].((vm:HistoryViewModel)DataContext).Filter.RemoveChipCommand}" CommandParameter="{Binding}"
+                              AutomationProperties.Name="{Binding Label, StringFormat='Remove {0}'}">
+                        <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Close}" />
+                      </Button>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Button Classes="ibtn" VerticalAlignment="Center" Margin="0,0,3,0" IsVisible="{Binding Filter.HasInput}" Command="{Binding Filter.ClearCommand}" ToolTip.Tip="Clear the filter (Esc)" AutomationProperties.Name="Clear history filter">
+            <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Close}" />
+          </Button>
+        </TextBox.InnerRightContent>
+      </TextBox>
+    </DockPanel>
     <TextBlock DockPanel.Dock="Top" Classes="warn" Margin="10,2,10,4" TextWrapping="Wrap" Text="{Binding Filter.Problem}" IsVisible="{Binding Filter.Problem, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History filter problem" />
     <TextBlock DockPanel.Dock="Top" Classes="faint" Margin="10,2,10,4" Text="{Binding Filter.Matches}" IsVisible="{Binding Filter.Matches, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History matches" />
     <TextBlock DockPanel.Dock="Top" Classes="dim" Margin="10,6" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History message" />

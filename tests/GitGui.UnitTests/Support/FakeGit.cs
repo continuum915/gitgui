@@ -24,6 +24,9 @@ internal sealed class FakeGit :
 
     public Dictionary<string, GitCommitDetails> Details { get; } = new();
 
+    /// <summary>Commits only on other branches, remote branches or tags: listed with All branches, not with HEAD's history.</summary>
+    public List<GitCommitSummary> OtherBranchesLog { get; } = new();
+
     /// <summary>The query of each log read, in order (alongside <see cref="LogCalls"/>).</summary>
     public List<HistoryQuery> LogQueries { get; } = new();
 
@@ -32,7 +35,8 @@ internal sealed class FakeGit :
         LogCalls.Add((skip, take));
         LogQueries.Add(query);
         await RunHistoryHooksAsync(cancellationToken);
-        return Log.Where(commit => Matches(query, commit)).Skip(skip).Take(take).ToArray();
+        var listed = query.Branches == HistoryBranches.All ? Log.Concat(OtherBranchesLog).OrderByDescending(commit => commit.AuthorDate) : Log.AsEnumerable();
+        return listed.Where(commit => Matches(query, commit)).Skip(skip).Take(take).ToArray();
     }
 
     public async Task<GitCommitDetails> GetDetailsAsync(string repositoryPath, string commitId, GitExecutableInfo executable, CancellationToken cancellationToken = default)

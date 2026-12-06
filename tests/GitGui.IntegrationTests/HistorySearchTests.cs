@@ -213,4 +213,57 @@ public sealed class HistorySearchTests
         Assert.Equal(["fix orders"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "src/Api", Author = "sam", Text = "fix" }));
         Assert.Equal(["fix orders again", "fix orders"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "src/Api/Orders.cs", Text = "FIX" }));
     }
+
+    [Fact]
+    public async Task All_branches_adds_commits_only_on_other_branches_remotes_and_tags()
+    {
+        var (local, origin) = await TempRepo.CreateWithOriginAsync();
+        using var _1 = local;
+        using var _2 = origin;
+        var main = (await local.GitAsync("branch", "--show-current")).Trim();
+        await local.GitAsync("switch", "-q", "-c", "feature");
+        await CommitAsync(local, "feature.txt", "on feature");
+        await local.GitAsync("switch", "-q", "--detach");
+        await CommitAsync(local, "tagged.txt", "only tagged");
+        await local.GitAsync("tag", "loose");
+        await local.GitAsync("switch", "-q", main);
+        using var other = await TempRepo.CloneAsync(origin);
+        await CommitAsync(other, "remote.txt", "on origin");
+        await other.GitAsync("push", "-q", "origin", "HEAD:refs/heads/elsewhere");
+        await local.GitAsync("fetch", "-q", "origin");
+        await CommitAsync(local, "main.txt", "on main");
+        var stack = new RealStack();
+        await stack.OpenAsync(local.Root);
+
+        var current = await SubjectsAsync(stack, HistoryQuery.Empty);
+        var all = (await SubjectsAsync(stack, HistoryQuery.Empty with { Branches = HistoryBranches.All })).ToList();
+
+        Assert.DoesNotContain("on feature", current);
+        Assert.Contains("on main", current);
+        Assert.Superset(new HashSet<string>(current), new HashSet<string>(all));
+        Assert.Superset(new HashSet<string>(["on feature", "only tagged", "on origin", "on main"]), new HashSet<string>(all));
+        Assert.Equal(all.Count, all.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task All_branches_combines_with_the_words_and_keeps_children_above_parents()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        var main = (await repo.GitAsync("branch", "--show-current")).Trim();
+        await repo.GitAsync("switch", "-q", "-c", "feature");
+        await CommitAsync(repo, "a.txt", "fix on feature");
+        await CommitAsync(repo, "b.txt", "more on feature");
+        await repo.GitAsync("switch", "-q", main);
+        await CommitAsync(repo, "c.txt", "fix on main");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        Assert.Equal(["fix on main"], await SubjectsAsync(stack, HistoryQuery.Empty with { Text = "fix" }));
+        var fixes = await SubjectsAsync(stack, HistoryQuery.Empty with { Text = "fix", Branches = HistoryBranches.All });
+        Assert.Equal(["fix on feature", "fix on main"], fixes.Order());
+
+        var all = (await SubjectsAsync(stack, HistoryQuery.Empty with { Branches = HistoryBranches.All })).ToList();
+        Assert.True(all.IndexOf("more on feature") < all.IndexOf("fix on feature"));
+        Assert.Equal("initial", all[^1]);
+    }
 }

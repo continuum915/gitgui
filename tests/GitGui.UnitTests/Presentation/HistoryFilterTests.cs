@@ -388,4 +388,86 @@ public sealed class HistoryFilterTests
         Assert.False(Filter.HasInput);
         Assert.NotEmpty(Filter.Placeholder);
     }
+
+    [Fact]
+    public async Task All_branches_lists_other_branches_commits_and_keeps_the_graph()
+    {
+        _ui.H.Git.OtherBranchesLog.Add(Commit(-1, "only on a feature branch"));
+        await OpenAsync("alpha", "beta");
+
+        Filter.Branches = HistoryBranchesOption.All;
+        await Ui.UntilAsync(() => History.Commits.Count == 3);
+
+        Assert.Equal("only on a feature branch", History.Commits[0].Subject);
+        Assert.Equal(HistoryBranches.All, _ui.H.Git.LogQueries[^1].Branches);
+        Assert.False(Filter.IsFiltering);
+        Assert.True(Filter.ShowsGraph);
+        Assert.Null(Filter.Matches);
+    }
+
+    [Fact]
+    public async Task All_branches_combines_with_the_words_and_clear_keeps_it()
+    {
+        _ui.H.Git.OtherBranchesLog.Add(Commit(-1, "alpha on a feature branch"));
+        await OpenAsync("alpha", "beta");
+        Filter.Branches = HistoryBranchesOption.All;
+
+        await SearchAsync("alpha", 2);
+        Assert.False(Filter.ShowsGraph);
+
+        Filter.ClearCommand.Execute(null);
+        await Ui.UntilAsync(() => History.Commits.Count == 3);
+        Assert.Equal(HistoryBranchesOption.All, Filter.Branches);
+    }
+
+    [Fact]
+    public async Task Opening_another_repository_goes_back_to_the_current_branch()
+    {
+        await OpenAsync("alpha");
+        Filter.Branches = HistoryBranchesOption.All;
+        await Ui.UntilAsync(() => _ui.H.Git.LogQueries[^1].Branches == HistoryBranches.All);
+
+        _ui.H.Git.AddRepository(Harness.RepoB, Harness.Status() with { Branch = Harness.Status().Branch with { HeadId = "headB" } });
+        await _ui.H.Sessions.OpenAsync(Harness.RepoB);
+        await Ui.UntilAsync(() => _ui.H.Git.LogQueries[^1].Branches == HistoryBranches.Current && History.Commits.Count == 1);
+
+        Assert.Equal(HistoryBranchesOption.Current, Filter.Branches);
+    }
+
+    [Fact]
+    public async Task Revealing_a_commit_on_another_branch_switches_to_all_branches()
+    {
+        var elsewhere = Commit(-1, "tagged on a release branch");
+        _ui.H.Git.OtherBranchesLog.Add(elsewhere);
+        _ui.H.Git.Details[elsewhere.Id] = new GitCommitDetails(elsewhere, "", []);
+        await OpenAsync("alpha", "beta");
+
+        Assert.True(await History.Reveal.RevealAsync(elsewhere.Id));
+
+        Assert.Equal(elsewhere.Id, History.SelectedCommit?.Summary.Id);
+        Assert.Equal(HistoryBranchesOption.All, Filter.Branches);
+    }
+
+    [Fact]
+    public async Task A_commit_no_branch_has_is_reported_and_the_dropdown_goes_back()
+    {
+        await OpenAsync("alpha");
+
+        Assert.False(await History.Reveal.RevealAsync("ffffffffffffffff"));
+
+        Assert.Equal("fffffff is not on any branch, remote branch or tag.", _ui.State.Message);
+        Assert.Equal(HistoryBranchesOption.Current, Filter.Branches);
+    }
+
+    [Fact]
+    public async Task A_commit_past_the_page_limit_keeps_the_current_branch_and_says_how_far_it_looked()
+    {
+        await OpenAsync([.. Enumerable.Range(0, (HistoryReveal.MaxPages * HistoryViewModel.PageSize) + 5).Select(n => $"c{n}")]);
+
+        Assert.False(await History.Reveal.RevealAsync("ffffffffffffffff"));
+
+        Assert.StartsWith("fffffff is not in the first 2,000 commits of ", _ui.State.Message, StringComparison.Ordinal);
+        Assert.Equal(HistoryBranchesOption.Current, Filter.Branches);
+        Assert.DoesNotContain(_ui.H.Git.LogQueries, query => query.Branches == HistoryBranches.All);
+    }
 }

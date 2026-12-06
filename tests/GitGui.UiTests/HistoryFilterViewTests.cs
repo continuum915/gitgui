@@ -177,4 +177,44 @@ public sealed class HistoryFilterViewTests
         Assert.Equal("a", box.Text);
         Assert.Single(ui.Ui.History.Filter.Chips);
     }
+
+    private static GitGui.Domain.Git.GitCommitSummary Elsewhere { get; } =
+        new("e1e2e3e4e5e6e7e8e9e0e1e2e3e4e5e6e7e8e9e0", "Spike: audit trail storage", "Jonas Weber", DateTimeOffset.Now.AddMinutes(-5), []);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task All_branches_in_the_dropdown_lists_other_branches_and_keeps_the_graph(string theme)
+    {
+        using var ui = await StartInHistoryAsync();
+        ui.Git.OtherBranchesLog.Add(Elsewhere);
+        var current = ui.Ui.History.Commits.Count;
+        var dropdown = ui.Find<ComboBox>("History branches");
+        Assert.Equal("Current branch", dropdown.SelectedItem?.ToString());
+
+        dropdown.SelectedIndex = 1;
+        await ui.UntilAsync(() => ui.Ui.History.Commits.Count == current + 1);
+        await ui.SettleAsync();
+
+        Assert.Contains(ui.Ui.History.Commits, row => row.Subject == Elsewhere.Subject);
+        Assert.Equal(current + 1, VisibleGraphCells(ui));
+        Assert.Empty(ui.FindAll<TextBlock>("History matches"));
+        ui.Render("history-all-branches", theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light);
+        BindingErrors.AssertNone();
+    }
+
+    [AvaloniaFact]
+    public async Task Clicking_a_tag_on_another_branch_finds_it_in_all_branches()
+    {
+        using var ui = await StartInHistoryAsync();
+        ui.Git.OtherBranchesLog.Add(Elsewhere);
+        ui.Git.Details[Elsewhere.Id] = new GitGui.Domain.Git.GitCommitDetails(Elsewhere, "", []);
+        ui.Ui.H.Tags.Tags.Add(new GitGui.Domain.Git.GitTag("spike-1", Elsewhere.Id, false, DateTimeOffset.Now));
+        ui.Ui.SidebarLists.Tags.Reload();
+        await ui.UntilAsync(() => ui.Ui.SidebarLists.Tags.Count == 1);
+
+        await ui.ClickAsync("Tag spike-1");
+        await ui.UntilAsync(() => ui.Ui.History.SelectedCommit?.Summary.Id == Elsewhere.Id);
+
+        Assert.Equal("All branches", ui.Find<ComboBox>("History branches").SelectedItem?.ToString());
+    }
 }

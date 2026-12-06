@@ -196,10 +196,10 @@ public sealed class BlameViewTests
 
         await ui.PressAsync(Key.D4, RawInputModifiers.Control);
         await ui.ClickAsync("Open commit");
-        await ui.UntilAsync(() => ui.Ui.Workspace.IsFile && ui.Ui.State.Message?.Contains("not in the first", StringComparison.Ordinal) == true);
+        await ui.UntilAsync(() => ui.Ui.Workspace.IsFile && ui.Ui.State.Message?.Contains("not on any branch", StringComparison.Ordinal) == true);
         await ui.SettleAsync();
 
-        Assert.Equal($"{Validate[..7]} is not in the first 2,000 commits of {SampleRepository.Branch}.", ui.Ui.State.Message);
+        Assert.Equal($"{Validate[..7]} is not on any branch, remote branch or tag.", ui.Ui.State.Message);
         ui.Render("blame-open-in-history-missing", Theme(theme));
         BindingErrors.AssertNone();
     }
