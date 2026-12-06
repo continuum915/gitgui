@@ -1,6 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using GitGui.App.ViewModels;
 using GitGui.Domain.Git;
 using GitGui.UiTests.Support;
@@ -77,6 +80,24 @@ public sealed class SidebarViewTests
         await ui.ClickAsync("Delete branch");
         await ui.UntilAsync(() => ui.Ui.SidebarLists.Branches.Count == 3);
         Assert.Equal(["spike/audit-trail"], ui.Git.DeleteCalls);
+    }
+
+    [AvaloniaFact]
+    public async Task The_sidebar_scrollbar_is_always_full_width_and_sits_beside_the_rows()
+    {
+        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange, height: 420); // short, so the sidebar scrolls
+        await ui.UntilAsync(() => ui.Ui.SidebarLists.Branches.Count == 4);
+
+        var row = ui.Find<Button>("Branch spike/audit-trail");
+        var bar = row.FindAncestorOfType<ScrollViewer>()!.GetVisualDescendants().OfType<ScrollBar>().Single(b => b.Name == "PART_VerticalScrollBar");
+        Assert.True(bar.IsEffectivelyVisible);
+        Assert.True(bar.IsExpanded); // full width without hovering it first
+
+        await ui.HoverAsync(row);
+        var delete = ui.Find<Button>("Delete branch spike/audit-trail");
+        var barLeft = bar.TranslatePoint(default, ui.Window)!.Value.X;
+        var deleteRight = delete.TranslatePoint(new Point(delete.Bounds.Width, 0), ui.Window)!.Value.X;
+        Assert.True(deleteRight <= barLeft, $"the row's last button ends at {deleteRight}, under the scrollbar at {barLeft}");
     }
 
     [AvaloniaFact]
