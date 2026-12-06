@@ -32,9 +32,7 @@ internal sealed class FakeGit :
         LogCalls.Add((skip, take));
         LogQueries.Add(query);
         await RunHistoryHooksAsync(cancellationToken);
-        var text = query.Text?.Trim();
-        return Log.Where(commit => string.IsNullOrEmpty(text) || commit.Subject.Contains(text, StringComparison.OrdinalIgnoreCase))
-            .Skip(skip).Take(take).ToArray();
+        return Log.Where(commit => Matches(query, commit)).Skip(skip).Take(take).ToArray();
     }
 
     public async Task<GitCommitDetails> GetDetailsAsync(string repositoryPath, string commitId, GitExecutableInfo executable, CancellationToken cancellationToken = default)
@@ -47,6 +45,16 @@ internal sealed class FakeGit :
     {
         await RunHistoryHooksAsync(cancellationToken);
         return DiffContent;
+    }
+
+    // The fake's reading of a query: subject and author contain the words, the author date falls within since/until.
+    private static bool Matches(HistoryQuery query, GitCommitSummary commit)
+    {
+        var day = DateOnly.FromDateTime(commit.AuthorDate.LocalDateTime);
+        return (string.IsNullOrWhiteSpace(query.Text) || commit.Subject.Contains(query.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+            && (query.Author is null || commit.AuthorName.Contains(query.Author, StringComparison.OrdinalIgnoreCase))
+            && (query.Since is not { } since || day >= since)
+            && (query.Until is not { } until || day <= until);
     }
 
     private async Task RunHistoryHooksAsync(CancellationToken token)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using GitGui.Domain.Git;
 
 namespace GitGui.Infrastructure.Git;
@@ -10,8 +11,28 @@ internal static class HistoryLogArguments
         var arguments = new List<string>();
         if (!string.IsNullOrWhiteSpace(query.Text))
         {
-            // The words as typed, not a pattern, in any case.
-            arguments.AddRange([$"--grep={query.Text.Trim()}", "--regexp-ignore-case", "--fixed-strings"]);
+            arguments.Add($"--grep={query.Text.Trim()}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Author))
+        {
+            arguments.Add($"--author={query.Author.Trim()}");
+        }
+
+        if (arguments.Count > 0)
+        {
+            // The words as typed, not patterns, in any case (both --grep and --author).
+            arguments.AddRange(["--regexp-ignore-case", "--fixed-strings"]);
+        }
+
+        if (query.Since is { } since)
+        {
+            arguments.Add($"--since={since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} 00:00:00");
+        }
+
+        if (query.Until is { } until)
+        {
+            arguments.Add($"--until={until.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} 23:59:59");
         }
 
         arguments.AddRange(["HEAD", "--"]);

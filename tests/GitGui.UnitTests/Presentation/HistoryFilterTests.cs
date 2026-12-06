@@ -28,7 +28,7 @@ public sealed class HistoryFilterTests
         await _ui.H.Sessions.OpenAsync(Harness.RepoA);
         Filter.Delay = (_, _) => Task.CompletedTask;
         History.IsActive = true;
-        await Ui.UntilAsync(() => History.Commits.Count == Math.Min(subjects.Length, HistoryViewModel.PageSize));
+        await Ui.UntilAsync(() => History.Commits.Count == Math.Min(_ui.H.Git.Log.Count, HistoryViewModel.PageSize));
     }
 
     private async Task SearchAsync(string text, int expected)
@@ -195,6 +195,97 @@ public sealed class HistoryFilterTests
     [InlineData("  fix login ", "fix login")]
     public void The_box_text_becomes_a_message_search(string text, string? expected)
     {
-        Assert.Equal(expected, HistoryFilterViewModel.Parse(text).Text);
+        Assert.Equal(expected, HistoryFilterText.Parse(text, Today).Query.Text);
+    }
+
+    private static readonly DateOnly Today = new(2026, 12, 5); // a Saturday
+
+    [Fact]
+    public void Prefixes_and_words_combine_into_one_query()
+    {
+        var parse = HistoryFilterText.Parse("AUTHOR:sam since:monday login  until:2026-12-04 form", Today);
+
+        Assert.Null(parse.Problem);
+        Assert.Equal(HistoryQuery.Empty with { Author = "sam", Since = new DateOnly(2026, 11, 30), Until = new DateOnly(2026, 12, 4), Text = "login form" }, parse.Query);
+    }
+
+    [Theory]
+    [InlineData("author:\"Sam Lee\" fix", "Sam Lee", "fix")]
+    [InlineData("\"fix  login\"", null, "fix  login")]
+    [InlineData("ticket:42 author:", null, "ticket:42 author:")]
+    [InlineData(@"C:\src", null, @"C:\src")]
+    public void Quotes_group_words_and_unknown_prefixes_are_text(string text, string? author, string? words)
+    {
+        var query = HistoryFilterText.Parse(text, Today).Query;
+
+        Assert.Equal((author, words), (query.Author, query.Text));
+    }
+
+    [Theory]
+    [InlineData("2026-11-01", "2026-11-01")]
+    [InlineData("today", "2026-12-05")]
+    [InlineData("Yesterday", "2026-12-04")]
+    [InlineData("saturday", "2026-12-05")]
+    [InlineData("monday", "2026-11-30")]
+    [InlineData("sunday", "2026-11-29")]
+    [InlineData("3 days ago", "2026-12-02")]
+    [InlineData("1 day ago", "2026-12-04")]
+    [InlineData("2 weeks ago", "2026-11-21")]
+    [InlineData("1 month ago", "2026-11-05")]
+    [InlineData("2 years ago", "2024-12-05")]
+    [InlineData("last week", "2026-11-28")]
+    [InlineData("last month", "2026-11-05")]
+    [InlineData("last year", "2025-12-05")]
+    public void Dates_are_read_as_an_exact_day(string text, string expected)
+    {
+        Assert.True(HistoryDate.TryParse(text, Today, out var date));
+        Assert.Equal(DateOnly.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), date);
+    }
+
+    [Theory]
+    [InlineData("garbage")]
+    [InlineData("2026-13-45")]
+    [InlineData("3 fortnights ago")]
+    [InlineData("last decade")]
+    [InlineData("5")]
+    public void Dates_git_would_guess_at_are_not_understood(string text)
+    {
+        Assert.False(HistoryDate.TryParse(text, Today, out _));
+    }
+
+    [Fact]
+    public async Task A_date_that_is_not_understood_is_reported_and_the_list_stays()
+    {
+        await OpenAsync("alpha", "beta");
+        await SearchAsync("alpha", 1);
+        var reads = _ui.H.Git.LogCalls.Count;
+
+        Filter.Text = "alpha since:someday";
+        await Ui.UntilAsync(() => Filter.Problem is not null);
+
+        Assert.StartsWith("since: doesn't understand \"someday\".", Filter.Problem, StringComparison.Ordinal);
+        Assert.Equal(reads, _ui.H.Git.LogCalls.Count);
+        Assert.Equal("alpha", Assert.Single(History.Commits).Subject);
+
+        Filter.Text = "alpha since:2000-01-01";
+        await Ui.UntilAsync(() => Filter.Problem is null && _ui.H.Git.LogCalls.Count > reads);
+        Assert.Equal(new DateOnly(2000, 1, 1), _ui.H.Git.LogQueries[^1].Since);
+    }
+
+    [Fact]
+    public async Task Author_and_dates_narrow_the_list_together_with_words()
+    {
+        _ui.H.Git.Log.Add(new GitCommitSummary("c1aaaaaaaaaaaaaa", "fix login", "Sam Lee", new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), []));
+        _ui.H.Git.Log.Add(new GitCommitSummary("c2aaaaaaaaaaaaaa", "fix login", "Ann", new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), []));
+        _ui.H.Git.Log.Add(new GitCommitSummary("c3aaaaaaaaaaaaaa", "fix login", "Sam Lee", new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero), []));
+        _ui.H.Git.Log.Add(new GitCommitSummary("c4aaaaaaaaaaaaaa", "readme", "Sam Lee", new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero), []));
+        await OpenAsync();
+        Filter.Today = () => Today;
+
+        Filter.Text = "author:sam since:monday login";
+        await Ui.UntilAsync(() => Filter.Matches == "1 commit matches");
+
+        Assert.Equal("c1aaaaaaaaaaaaaa", Assert.Single(History.Commits).Summary.Id);
+        Assert.Equal(HistoryQuery.Empty with { Author = "sam", Since = new DateOnly(2026, 11, 30), Text = "login" }, _ui.H.Git.LogQueries[^1]);
     }
 }

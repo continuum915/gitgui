@@ -1,0 +1,56 @@
+using System.Text.RegularExpressions;
+using GitGui.Domain.Git;
+
+namespace GitGui.App.ViewModels;
+
+/// <summary>What the filter box text asks for, or why it can't be searched.</summary>
+public sealed record HistoryFilterParse(HistoryQuery Query, string? Problem = null);
+
+/// <summary>
+/// Turns History's filter box text into a query: <c>author:</c>, <c>since:</c> and <c>until:</c> prefixes (a value with spaces
+/// in quotes) and the remaining words, searched for in commit messages. An unknown prefix is just text.
+/// </summary>
+public static partial class HistoryFilterText
+{
+    /// <summary>The filter box's tooltip.</summary>
+    public const string Usage = "Words: commits whose message contains them, in any case.\n"
+        + "author:sam   author:\"Sam Lee\"   part of the author's name or email\n"
+        + "since:monday   until:2026-11-30   since:\"3 days ago\"\n"
+        + "All parts must match.";
+
+    public static HistoryFilterParse Parse(string text, DateOnly today)
+    {
+        var query = HistoryQuery.Empty;
+        var words = new List<string>();
+        foreach (Match token in Token().Matches(text))
+        {
+            var (key, value) = (token.Groups["key"].Value.ToLowerInvariant(), token.Groups["value"].Value);
+            if (key is "since" or "until" && !HistoryDate.TryParse(value, today, out _))
+            {
+                return new HistoryFilterParse(query, $"{key}: doesn't understand \"{value}\". Try {HistoryDate.Forms}.");
+            }
+
+            query = key switch
+            {
+                "author" when value.Length > 0 => query with { Author = value },
+                "since" => query with { Since = Date(value, today) },
+                "until" => query with { Until = Date(value, today) },
+                _ => Words(query, words, token.Value)
+            };
+        }
+
+        return new HistoryFilterParse(words.Count == 0 ? query : query with { Text = string.Join(' ', words) });
+    }
+
+    private static DateOnly Date(string value, DateOnly today) => HistoryDate.TryParse(value, today, out var date) ? date : today;
+
+    private static HistoryQuery Words(HistoryQuery query, List<string> words, string token)
+    {
+        words.Add(token.Length > 1 && token[0] == '"' && token[^1] == '"' ? token[1..^1] : token);
+        return query;
+    }
+
+    // author:"Sam Lee" | since:monday | "quoted words" | word
+    [GeneratedRegex("""(?<key>author|since|until):(?:"(?<value>[^"]*)"|(?<value>\S+))|"[^"]*"|\S+""", RegexOptions.IgnoreCase)]
+    private static partial Regex Token();
+}

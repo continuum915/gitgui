@@ -95,4 +95,19 @@ public sealed class HistoryFilterViewTests
 
         Assert.Equal(string.Empty, ui.Ui.History.Filter.Text);
     }
+
+    [AvaloniaFact]
+    public async Task A_date_that_is_not_understood_is_shown_under_the_box()
+    {
+        using var ui = await StartInHistoryAsync();
+        var all = ui.Ui.History.Commits.Count;
+
+        await ui.TypeAsync(ui.Find<TextBox>("Filter history"), "since:someday");
+        await ui.UntilAsync(() => ui.Ui.History.Filter.Problem is not null);
+        await ui.SettleAsync();
+
+        Assert.StartsWith("since: doesn't understand", ui.Find<TextBlock>("History filter problem").Text, StringComparison.Ordinal);
+        Assert.Equal(all, ui.Ui.History.Commits.Count);
+        ui.Render("history-filter-problem", ThemeVariant.Light);
+    }
 }

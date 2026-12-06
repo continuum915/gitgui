@@ -88,4 +88,58 @@ public sealed class HistorySearchTests
 
         Assert.Equal(["second", "initial"], await SubjectsAsync(stack, HistoryQuery.Empty));
     }
+
+    // A commit by an author on a day; the committer date (what since/until read) is set to the same day afterwards.
+    private static async Task CommitAsAsync(TempRepo repo, string author, string day, string message)
+    {
+        repo.Write($"{Guid.NewGuid():N}.txt", "x");
+        await repo.GitAsync("add", "-A");
+        await repo.GitAsync("-c", $"user.name={author}", "-c", $"user.email={author.Replace(' ', '.').ToLowerInvariant()}@example.com",
+            "commit", "-q", "-m", message, $"--date={day}T12:00:00");
+    }
+
+    private static async Task<RealStack> DatedRepositoryAsync(TempRepo repo)
+    {
+        await CommitAsAsync(repo, "Sam Lee", "2026-11-02", "fix login form");
+        await CommitAsAsync(repo, "Ann Ito", "2026-11-20", "fix login redirect");
+        await CommitAsAsync(repo, "Sam Lee", "2026-11-25", "add readme");
+        await CommitAsAsync(repo, "Sam Lee", "2026-11-30", "login: remember the user");
+        await repo.GitAsync("rebase", "-q", "--root", "--committer-date-is-author-date");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+        return stack;
+    }
+
+    [Fact]
+    public async Task Author_matches_part_of_the_name_or_email_in_any_case()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        var stack = await DatedRepositoryAsync(repo);
+
+        Assert.Equal(["login: remember the user", "add readme", "fix login form"], await SubjectsAsync(stack, HistoryQuery.Empty with { Author = "sam" }));
+        Assert.Equal(["fix login redirect"], await SubjectsAsync(stack, HistoryQuery.Empty with { Author = "ANN.ITO@" }));
+    }
+
+    [Fact]
+    public async Task Since_and_until_include_both_whole_days()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        var stack = await DatedRepositoryAsync(repo);
+
+        var window = HistoryQuery.Empty with { Since = new DateOnly(2026, 11, 20), Until = new DateOnly(2026, 11, 25) };
+
+        Assert.Equal(["add readme", "fix login redirect"], await SubjectsAsync(stack, window));
+        Assert.Equal(["login: remember the user"], await SubjectsAsync(stack, HistoryQuery.Empty with { Since = new DateOnly(2026, 11, 30) }));
+    }
+
+    [Fact]
+    public async Task Author_dates_and_words_must_all_match()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        var stack = await DatedRepositoryAsync(repo);
+
+        var query = HistoryQuery.Empty with { Author = "sam", Since = new DateOnly(2026, 11, 10), Text = "LOGIN" };
+
+        Assert.Equal(["login: remember the user"], await SubjectsAsync(stack, query));
+    }
 }

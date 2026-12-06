@@ -18,13 +18,16 @@ public sealed record HistoryQuery
     /// <summary>Words the commit message must contain, ignoring case.</summary>
     public string? Text { get; init; }
 
+    /// <summary>Part of the author's name or email, ignoring case.</summary>
     public string? Author { get; init; }
 
     public string? Path { get; init; }
 
-    public string? Since { get; init; }
+    /// <summary>The first day listed, from its start (local time).</summary>
+    public DateOnly? Since { get; init; }
 
-    public string? Until { get; init; }
+    /// <summary>The last day listed, to its end (local time).</summary>
+    public DateOnly? Until { get; init; }
 
     public HistoryBranches Branches { get; init; }
 

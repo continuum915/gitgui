@@ -16,6 +16,7 @@ public sealed class HistoryFilterViewModel : ViewModelBase
     private string _text = string.Empty;
     private HistoryQuery _query = HistoryQuery.Empty;
     private string? _matches;
+    private string? _problem;
 
     public HistoryFilterViewModel() => ClearCommand = new RelayCommand(Clear);
 
@@ -24,6 +25,9 @@ public sealed class HistoryFilterViewModel : ViewModelBase
 
     /// <summary>Waits between the last keystroke and the search; tests replace it.</summary>
     public Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = Task.Delay;
+
+    /// <summary>Today, for since: and until:; tests replace it.</summary>
+    public Func<DateOnly> Today { get; set; } = () => DateOnly.FromDateTime(DateTime.Now);
 
     public RelayCommand ClearCommand { get; }
 
@@ -65,6 +69,13 @@ public sealed class HistoryFilterViewModel : ViewModelBase
         private set => SetField(ref _matches, value);
     }
 
+    /// <summary>Why the text can't be searched (a date that isn't understood), or null. The list stays as it was.</summary>
+    public string? Problem
+    {
+        get => _problem;
+        private set => SetField(ref _problem, value);
+    }
+
     /// <summary>Empties the box and lists everything again at once.</summary>
     public void Clear()
     {
@@ -78,7 +89,7 @@ public sealed class HistoryFilterViewModel : ViewModelBase
         _waiting?.Cancel();
         SetField(ref _text, string.Empty, nameof(Text));
         Query = HistoryQuery.Empty;
-        Matches = null;
+        (Matches, Problem) = (null, null);
     }
 
     /// <summary>A filter from one repository is not carried into another: another session clears it.</summary>
@@ -117,17 +128,14 @@ public sealed class HistoryFilterViewModel : ViewModelBase
             return;
         }
 
-        var query = Parse(_text);
-        if (query != _query)
+        var (query, problem) = HistoryFilterText.Parse(_text, Today());
+        Problem = problem;
+        if (problem is null && query != _query)
         {
             Query = query;
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
-
-    /// <summary>Turns the box text into a query: the words are searched for in commit messages.</summary>
-    public static HistoryQuery Parse(string text) =>
-        string.IsNullOrWhiteSpace(text) ? HistoryQuery.Empty : HistoryQuery.Empty with { Text = text.Trim() };
 
     protected override void OnDisposed() => _waiting?.Cancel();
 }

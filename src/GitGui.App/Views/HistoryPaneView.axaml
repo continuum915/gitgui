@@ -18,7 +18,7 @@
   <DockPanel>
     <!-- The filter (Ctrl+F): words in commit messages. While it filters, the match count shows and the graph hides. -->
     <Panel DockPanel.Dock="Top" Margin="10,8,8,2">
-      <TextBox x:Name="FilterBox" Classes="inp" Padding="26,5,28,5" Text="{Binding Filter.Text}" PlaceholderText="Search commit messages (Ctrl+F)" ToolTip.Tip="Shows the commits whose message contains these words, in any case." AutomationProperties.Name="Filter history">
+      <TextBox x:Name="FilterBox" Classes="inp" Padding="26,5,28,5" Text="{Binding Filter.Text}" PlaceholderText="Search messages, author:, since:, until: (Ctrl+F)" ToolTip.Tip="{x:Static vm:HistoryFilterText.Usage}" AutomationProperties.Name="Filter history">
         <TextBox.KeyBindings>
           <KeyBinding Gesture="Escape" Command="{Binding Filter.ClearCommand}" />
         </TextBox.KeyBindings>
@@ -28,6 +28,7 @@
         <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Close}" />
       </Button>
     </Panel>
+    <TextBlock DockPanel.Dock="Top" Classes="warn" Margin="10,2,10,4" TextWrapping="Wrap" Text="{Binding Filter.Problem}" IsVisible="{Binding Filter.Problem, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History filter problem" />
     <TextBlock DockPanel.Dock="Top" Classes="faint" Margin="10,2,10,4" Text="{Binding Filter.Matches}" IsVisible="{Binding Filter.Matches, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History matches" />
     <TextBlock DockPanel.Dock="Top" Classes="dim" Margin="10,6" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.Name="History message" />
     <TextBlock DockPanel.Dock="Top" Classes="faint" Margin="10,6" TextWrapping="Wrap" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
