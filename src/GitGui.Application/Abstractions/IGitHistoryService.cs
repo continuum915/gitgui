@@ -14,6 +14,13 @@ public interface IGitHistoryService
         GitExecutableInfo executable,
         CancellationToken cancellationToken = default);
 
+    /// <summary>The full id of the commit a 4–40 character hexadecimal (short or full) id names, or null when none does (or several).</summary>
+    Task<string?> ResolveCommitAsync(
+        string repositoryPath,
+        string hexId,
+        GitExecutableInfo executable,
+        CancellationToken cancellationToken = default);
+
     /// <summary>The full message and changed files of one commit. The id must be a hexadecimal object id.</summary>
     Task<GitCommitDetails> GetDetailsAsync(
         string repositoryPath,

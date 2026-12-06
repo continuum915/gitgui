@@ -43,6 +43,9 @@ public interface IHistoryWorkflow
 
     Task<HistoryResult<GitCommitDetails>> LoadDetailsAsync(CommitDetailsRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>The full id of the commit <paramref name="hexId"/> (4–40 hex characters) names, or null when none does.</summary>
+    Task<string?> ResolveCommitAsync(HistoryScope scope, string hexId, CancellationToken cancellationToken = default);
+
     Task<HistoryResult<GitDiffContent>> LoadFileDiffAsync(CommitFileRequest request, CancellationToken cancellationToken = default);
 }
 
@@ -63,6 +66,12 @@ public sealed class HistoryWorkflow : IHistoryWorkflow
     public Task<HistoryResult<IReadOnlyList<GitCommitSummary>>> LoadPageAsync(HistoryPageRequest request, CancellationToken cancellationToken = default) =>
         ReadAsync(request.Scope, (snapshot, token) =>
             _history.GetLogAsync(snapshot.Session.Root, request.Query, request.Skip, request.Take, snapshot.Session.Executable, token), cancellationToken);
+
+    public async Task<string?> ResolveCommitAsync(HistoryScope scope, string hexId, CancellationToken cancellationToken = default) =>
+        (await ReadAsync(scope, async (snapshot, token) =>
+            await _history.ResolveCommitAsync(snapshot.Session.Root, hexId, snapshot.Session.Executable, token) ?? string.Empty, cancellationToken)).Value is { Length: > 0 } id
+            ? id
+            : null;
 
     public Task<HistoryResult<GitCommitDetails>> LoadDetailsAsync(CommitDetailsRequest request, CancellationToken cancellationToken = default) =>
         ReadAsync(request.Scope, (snapshot, token) =>

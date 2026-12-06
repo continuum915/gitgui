@@ -217,4 +217,22 @@ public sealed class HistoryFilterViewTests
 
         Assert.Equal("All branches", ui.Find<ComboBox>("History branches").SelectedItem?.ToString());
     }
+
+    [AvaloniaFact]
+    public async Task Pasting_a_commit_id_selects_that_commit_and_empties_the_box()
+    {
+        using var ui = await StartInHistoryAsync();
+        var target = ui.Ui.History.Commits[3].Summary;
+        var all = ui.Ui.History.Commits.Count;
+        var box = ui.Find<TextBox>("Filter history");
+        ui.Ui.History.Filter.Delay = (_, token) => Task.Delay(10, token); // a real pause: the search runs after the box's update
+
+        await ui.TypeAsync(box, target.Id[..7]);
+        await ui.UntilAsync(() => ui.Ui.History.SelectedCommit?.Summary.Id == target.Id);
+        await ui.SettleAsync();
+
+        Assert.Equal(all, ui.Ui.History.Commits.Count);
+        Assert.True(string.IsNullOrEmpty(box.Text));
+        Assert.Same(ui.Ui.History.SelectedCommit, ui.Find<ListBox>("Commits").SelectedItem);
+    }
 }

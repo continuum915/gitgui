@@ -50,6 +50,22 @@ public sealed partial class GitHistoryService : IGitHistoryService
         return HistoryParser.ParseLog(result.StandardOutput);
     }
 
+    public async Task<string?> ResolveCommitAsync(
+        string repositoryPath,
+        string hexId,
+        GitExecutableInfo executable,
+        CancellationToken cancellationToken = default)
+    {
+        if (!HexPrefix().IsMatch(hexId))
+        {
+            return null;
+        }
+
+        // Ambiguous or unknown ids, and ids of trees or blobs, fail quietly.
+        var result = await RunAsync(repositoryPath, executable, ["rev-parse", "--verify", "--quiet", $"{hexId}^{{commit}}"], cancellationToken);
+        return result.ExitCode == 0 ? result.StandardOutput.Trim() : null;
+    }
+
     public async Task<GitCommitDetails> GetDetailsAsync(
         string repositoryPath,
         string commitId,
@@ -162,4 +178,7 @@ public sealed partial class GitHistoryService : IGitHistoryService
 
     [GeneratedRegex("^[0-9a-fA-F]{7,64}$")]
     private static partial Regex HexId();
+
+    [GeneratedRegex("^[0-9a-fA-F]{4,40}$")]
+    private static partial Regex HexPrefix();
 }

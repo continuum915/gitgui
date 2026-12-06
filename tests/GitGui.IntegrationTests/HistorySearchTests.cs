@@ -266,4 +266,44 @@ public sealed class HistorySearchTests
         Assert.True(all.IndexOf("more on feature") < all.IndexOf("fix on feature"));
         Assert.Equal("initial", all[^1]);
     }
+
+    [Fact]
+    public async Task A_short_or_full_commit_id_resolves_and_anything_else_does_not()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        await CommitAsync(repo, "a.txt", "second");
+        var head = (await repo.GitAsync("rev-parse", "HEAD")).Trim();
+        var tree = (await repo.GitAsync("rev-parse", "HEAD^{tree}")).Trim();
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+        var scope = stack.History.CurrentScope!;
+
+        Assert.Equal(head, await stack.History.ResolveCommitAsync(scope, head));
+        Assert.Equal(head, await stack.History.ResolveCommitAsync(scope, head[..7].ToUpperInvariant()));
+        Assert.Equal(head, await stack.History.ResolveCommitAsync(scope, head[..4]));
+        Assert.Null(await stack.History.ResolveCommitAsync(scope, NotAPrefixOf(head, tree)));
+        Assert.Null(await stack.History.ResolveCommitAsync(scope, tree)); // a tree, not a commit
+        Assert.Null(await stack.History.ResolveCommitAsync(scope, "HEAD"));
+        Assert.Null(await stack.History.ResolveCommitAsync(scope, "main~1"));
+        Assert.Null(await stack.History.ResolveCommitAsync(scope, "abc"));
+    }
+
+    [Fact]
+    public async Task A_commit_id_on_another_branch_resolves_too()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        var main = (await repo.GitAsync("branch", "--show-current")).Trim();
+        await repo.GitAsync("switch", "-q", "-c", "feature");
+        await CommitAsync(repo, "a.txt", "on feature");
+        var feature = (await repo.GitAsync("rev-parse", "HEAD")).Trim();
+        await repo.GitAsync("switch", "-q", main);
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        Assert.Equal(feature, await stack.History.ResolveCommitAsync(stack.History.CurrentScope!, feature[..10]));
+    }
+
+    // Eight hex characters that start no object id here.
+    private static string NotAPrefixOf(params string[] ids) =>
+        Enumerable.Range(0, 16).Select(n => new string("0123456789abcdef"[n], 8)).First(candidate => ids.All(id => !id.StartsWith(candidate, StringComparison.Ordinal)));
 }

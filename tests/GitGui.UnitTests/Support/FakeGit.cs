@@ -39,6 +39,14 @@ internal sealed class FakeGit :
         return listed.Where(commit => Matches(query, commit)).Skip(skip).Take(take).ToArray();
     }
 
+    /// <summary>Resolves a hex id against <see cref="Log"/> and <see cref="OtherBranchesLog"/>: one commit must start with it.</summary>
+    public async Task<string?> ResolveCommitAsync(string repositoryPath, string hexId, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        await RunHistoryHooksAsync(cancellationToken);
+        var matches = Log.Concat(OtherBranchesLog).Select(commit => commit.Id).Where(id => id.StartsWith(hexId, StringComparison.OrdinalIgnoreCase)).Distinct().ToArray();
+        return matches.Length == 1 ? matches[0] : null;
+    }
+
     public async Task<GitCommitDetails> GetDetailsAsync(string repositoryPath, string commitId, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         await RunHistoryHooksAsync(cancellationToken);

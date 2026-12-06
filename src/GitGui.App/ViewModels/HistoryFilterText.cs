@@ -73,6 +73,12 @@ public static partial class HistoryFilterText
         return query;
     }
 
+    /// <summary>True when the text is one short or full commit id (4 to 40 hex characters).</summary>
+    public static bool IsCommitId(string text) => CommitId().IsMatch(text.Trim());
+
+    [GeneratedRegex("^[0-9a-fA-F]{4,40}$")]
+    private static partial Regex CommitId();
+
     // A prefix at the start or after a space, with the space that finishes it.
     [GeneratedRegex("""(?<=^|\s)(?<key>author|path|since|until):(?:"(?<value>[^"]*)"|(?<value>[^\s"]+))\s""", RegexOptions.IgnoreCase)]
     private static partial Regex Finished();

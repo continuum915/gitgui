@@ -35,8 +35,8 @@ public sealed class HistoryViewModel : ViewModelBase
         _sessions = sessions;
         _state = state;
         Details = details;
-        Reveal = new HistoryReveal(this, sessions, state);
-        Filter.Changed += OnFilterChanged;
+        Reveal = new HistoryReveal(this, workflow, sessions, state);
+        Filter.Changed += (_, _) => RunOnUiContext(() => Start(EnsureLoadedAsync)); // the filter is owned and disposed here
         LoadMoreCommand = new AsyncActionCommand(_ => LoadMoreAsync(), state.Report, _ => _hasMore && !_isLoading);
         _sessions.SnapshotChanged += OnSnapshotChanged;
         Details.FileSelected += OnFileSelected;
@@ -230,8 +230,6 @@ public sealed class HistoryViewModel : ViewModelBase
         }
     }
 
-    private void OnFilterChanged(object? sender, EventArgs e) => RunOnUiContext(() => Start(EnsureLoadedAsync));
-
     private void OnSnapshotChanged(object? sender, RepositorySnapshot? snapshot) =>
         RunOnUiContext(() =>
         {
@@ -248,7 +246,6 @@ public sealed class HistoryViewModel : ViewModelBase
     {
         _sessions.SnapshotChanged -= OnSnapshotChanged;
         Details.FileSelected -= OnFileSelected;
-        Filter.Changed -= OnFilterChanged;
         Filter.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();

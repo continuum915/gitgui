@@ -29,6 +29,9 @@ public sealed class HistoryFilterViewModel : ViewModelBase
     /// <summary>Raised on the UI context when <see cref="Query"/> changed and History should list again.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>Selects the commit when the text is a commit id that names one (true), instead of searching; set by History.</summary>
+    public Func<string, CancellationToken, Task<bool>>? Jump { get; set; }
+
     /// <summary>Waits between the last keystroke and the search; tests replace it.</summary>
     public Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = Task.Delay;
 
@@ -215,7 +218,8 @@ public sealed class HistoryFilterViewModel : ViewModelBase
             return;
         }
 
-        if (waiting.IsCancellationRequested || IsDisposed)
+        // A pasted commit id selects that commit; hex that names no commit is searched for as words.
+        if (waiting.IsCancellationRequested || IsDisposed || (Chips.Count == 0 && Jump is { } jump && await jump(_text, waiting.Token)))
         {
             return;
         }

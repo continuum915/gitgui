@@ -470,4 +470,66 @@ public sealed class HistoryFilterTests
         Assert.Equal(HistoryBranchesOption.Current, Filter.Branches);
         Assert.DoesNotContain(_ui.H.Git.LogQueries, query => query.Branches == HistoryBranches.All);
     }
+
+    private void AddDetails(params string[] subjects)
+    {
+        foreach (var commit in _ui.H.Git.Log.Concat(_ui.H.Git.OtherBranchesLog).Where(commit => subjects.Contains(commit.Subject)))
+        {
+            _ui.H.Git.Details[commit.Id] = new GitCommitDetails(commit, "", []);
+        }
+    }
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(16)]
+    public async Task A_commit_id_selects_that_commit_instead_of_filtering(int length)
+    {
+        await OpenAsync("alpha", "beta", "gamma");
+        AddDetails("beta");
+        var beta = History.Commits[1].Summary.Id;
+
+        Filter.Text = $" {beta[..length].ToUpperInvariant()} ";
+        await Ui.UntilAsync(() => History.SelectedCommit?.Summary.Id == beta);
+
+        Assert.Equal(3, History.Commits.Count);
+        Assert.Equal(string.Empty, Filter.Text);
+        Assert.False(Filter.IsFiltering);
+        Assert.DoesNotContain(_ui.H.Git.LogQueries, query => query.Text is not null);
+    }
+
+    [Fact]
+    public async Task Hex_that_names_no_commit_is_searched_for_as_words()
+    {
+        await OpenAsync("alpha", "fix cafe menu", "gamma");
+
+        await SearchAsync("cafe", 1);
+
+        Assert.Equal("fix cafe menu", History.Commits[0].Subject);
+        Assert.Null(History.SelectedCommit);
+    }
+
+    [Fact]
+    public async Task Hex_with_chips_is_searched_for_as_words()
+    {
+        await OpenAsync("alpha", "beta");
+        var beta = History.Commits[1].Summary.Id;
+
+        Filter.Text = $"author:ann {beta[..8]}";
+        await Ui.UntilAsync(() => Filter.Query.Text == beta[..8]);
+
+        Assert.Null(History.SelectedCommit);
+    }
+
+    [Fact]
+    public async Task A_commit_id_on_another_branch_is_found_in_all_branches()
+    {
+        _ui.H.Git.OtherBranchesLog.Add(Commit(-1, "on a feature branch"));
+        await OpenAsync("alpha");
+        AddDetails("on a feature branch");
+
+        Filter.Text = Commit(-1, "x").Id[..10];
+        await Ui.UntilAsync(() => History.SelectedCommit?.Subject == "on a feature branch");
+
+        Assert.Equal(HistoryBranchesOption.All, Filter.Branches);
+    }
 }
