@@ -101,6 +101,17 @@ public sealed class SidebarViewTests
     }
 
     [AvaloniaFact]
+    public async Task Every_scroller_in_the_window_keeps_its_scrollbars_full_width()
+    {
+        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange, height: 420);
+        await ui.UntilAsync(() => ui.Ui.SidebarLists.Branches.Count == 4);
+
+        var scrollers = ui.Window.GetVisualDescendants().OfType<ScrollViewer>().ToList();
+        Assert.True(scrollers.Count > 1);
+        Assert.All(scrollers, s => Assert.False(s.AllowAutoHide, $"{s.Name ?? s.Parent?.GetType().Name} auto-hides its scrollbars"));
+    }
+
+    [AvaloniaFact]
     public async Task Remotes_collapse_and_the_sidebar_hides_with_ctrl_b()
     {
         using var ui = await StartAsync();

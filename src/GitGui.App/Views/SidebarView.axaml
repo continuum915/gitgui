@@ -23,8 +23,7 @@
       </StackPanel>
     </Border>
 
-    <!-- no auto-hide: the scrollbar stays full width, in its own column beside the rows rather than over their buttons -->
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="0,0,0,8">
         <!-- worktrees: every worktree of the clone, from Git; the open one first -->
         <DockPanel Classes="sec-h">
