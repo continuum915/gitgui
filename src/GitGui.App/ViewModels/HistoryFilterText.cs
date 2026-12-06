@@ -44,6 +44,27 @@ public static partial class HistoryFilterText
         return new HistoryFilterParse(words.Count == 0 ? query : query with { Text = string.Join(' ', words) });
     }
 
+    /// <summary>
+    /// Takes the finished prefixes out of <paramref name="text"/> as chips: a prefix is finished once a space follows it, and a
+    /// date must be understood. What is left (with the caret's trailing space) stays in the box.
+    /// </summary>
+    public static (IReadOnlyList<HistoryFilterChip> Chips, string Remaining) TakeChips(string text, DateOnly today)
+    {
+        var chips = new List<HistoryFilterChip>();
+        var rest = Finished().Replace(text, match =>
+        {
+            var (key, value) = (match.Groups["key"].Value.ToLowerInvariant(), match.Groups["value"].Value);
+            if (value.Length == 0 || (key is "since" or "until" && !HistoryDate.TryParse(value, today, out _)))
+            {
+                return match.Value;
+            }
+
+            chips.Add(new HistoryFilterChip(key, value));
+            return string.Empty;
+        });
+        return (chips, chips.Count == 0 ? text : rest.TrimStart());
+    }
+
     private static DateOnly Date(string value, DateOnly today) => HistoryDate.TryParse(value, today, out var date) ? date : today;
 
     private static HistoryQuery Words(HistoryQuery query, List<string> words, string token)
@@ -51,6 +72,10 @@ public static partial class HistoryFilterText
         words.Add(token.Length > 1 && token[0] == '"' && token[^1] == '"' ? token[1..^1] : token);
         return query;
     }
+
+    // A prefix at the start or after a space, with the space that finishes it.
+    [GeneratedRegex("""(?<=^|\s)(?<key>author|path|since|until):(?:"(?<value>[^"]*)"|(?<value>[^\s"]+))\s""", RegexOptions.IgnoreCase)]
+    private static partial Regex Finished();
 
     // author:"Sam Lee" | since:monday | "quoted words" | word
     [GeneratedRegex("""(?<key>author|path|since|until):(?:"(?<value>[^"]*)"|(?<value>\S+))|"[^"]*"|\S+""", RegexOptions.IgnoreCase)]

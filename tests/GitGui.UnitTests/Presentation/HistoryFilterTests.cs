@@ -297,4 +297,95 @@ public sealed class HistoryFilterTests
         Assert.Equal("c1aaaaaaaaaaaaaa", Assert.Single(History.Commits).Summary.Id);
         Assert.Equal(HistoryQuery.Empty with { Author = "sam", Since = new DateOnly(2026, 11, 30), Text = "login" }, _ui.H.Git.LogQueries[^1]);
     }
+
+    [Fact]
+    public async Task A_finished_prefix_becomes_a_chip_and_the_words_stay_in_the_box()
+    {
+        await OpenAsync("alpha");
+
+        Filter.Text = "fix author:sam ";
+
+        Assert.Equal(new HistoryFilterChip("author", "sam"), Assert.Single(Filter.Chips));
+        Assert.Equal("fix ", Filter.Text);
+        Assert.Equal(string.Empty, Filter.Placeholder);
+        await Ui.UntilAsync(() => Filter.Query == HistoryQuery.Empty with { Author = "sam", Text = "fix" });
+    }
+
+    [Theory]
+    [InlineData("author:sam")] // not finished: no space yet
+    [InlineData("since:someday ")] // a date that isn't understood stays text (and is reported)
+    [InlineData("ticket:42 ")] // not a prefix
+    [InlineData("xauthor:sam ")] // not at a word start
+    public void Unfinished_or_unknown_prefixes_stay_text(string text)
+    {
+        var (chips, remaining) = HistoryFilterText.TakeChips(text, Today);
+
+        Assert.Empty(chips);
+        Assert.Equal(text, remaining);
+    }
+
+    [Fact]
+    public void Quoted_values_and_dates_become_chips_that_write_back_the_same()
+    {
+        var (chips, remaining) = HistoryFilterText.TakeChips("path:\"docs/user guide.md\" since:monday login", Today);
+
+        Assert.Equal([new HistoryFilterChip("path", "docs/user guide.md"), new HistoryFilterChip("since", "monday")], chips);
+        Assert.Equal("login", remaining);
+        Assert.Equal("path:\"docs/user guide.md\"", chips[0].Token);
+        Assert.Equal("since: monday", chips[1].Label);
+    }
+
+    [Fact]
+    public async Task A_newer_chip_of_the_same_kind_replaces_the_older()
+    {
+        await OpenAsync("alpha");
+
+        Filter.Text = "author:sam ";
+        Filter.Text = "author:ann ";
+
+        Assert.Equal(new HistoryFilterChip("author", "ann"), Assert.Single(Filter.Chips));
+    }
+
+    [Fact]
+    public async Task Removing_a_chip_searches_again_at_once_without_it()
+    {
+        _ui.H.Git.Log.Add(new GitCommitSummary("c1aaaaaaaaaaaaaa", "fix login", "Sam Lee", DateTimeOffset.Now, []));
+        _ui.H.Git.Log.Add(new GitCommitSummary("c2aaaaaaaaaaaaaa", "fix login", "Ann", DateTimeOffset.Now, []));
+        await OpenAsync();
+        Filter.Text = "author:sam login";
+        await Ui.UntilAsync(() => Filter.Matches == "1 commit matches");
+        Filter.Delay = (_, token) => Task.Delay(Timeout.Infinite, token); // removing must not wait
+
+        Filter.RemoveChipCommand.Execute(Filter.Chips[0]);
+        await Ui.UntilAsync(() => Filter.Matches == "2 commits match");
+
+        Assert.Empty(Filter.Chips);
+        Assert.Equal(HistoryQuery.Empty with { Text = "login" }, _ui.H.Git.LogQueries[^1]);
+    }
+
+    [Fact]
+    public async Task Remove_last_takes_the_newest_chip_and_reports_when_there_is_none()
+    {
+        await OpenAsync("alpha");
+        Filter.Text = "author:sam path:src ";
+
+        Assert.True(Filter.RemoveLast());
+        Assert.Equal("author", Assert.Single(Filter.Chips).Key);
+        Assert.True(Filter.RemoveLast());
+        Assert.False(Filter.RemoveLast());
+    }
+
+    [Fact]
+    public async Task Clear_removes_the_chips_too()
+    {
+        await OpenAsync("alpha");
+        Filter.Text = "author:sam alpha";
+        await Ui.UntilAsync(() => Filter.IsFiltering);
+
+        Filter.ClearCommand.Execute(null);
+
+        Assert.Empty(Filter.Chips);
+        Assert.False(Filter.HasInput);
+        Assert.NotEmpty(Filter.Placeholder);
+    }
 }

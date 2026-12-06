@@ -1,11 +1,12 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using GitGui.Domain.Git;
 
 namespace GitGui.App.ViewModels;
 
 /// <summary>
-/// History's filter box: the text typed, turned into a <see cref="HistoryQuery"/> once typing pauses, and the line saying how
-/// many commits match. Session state: never saved, and cleared when another repository opens.
+/// History's filter box: the chips (finished prefixes) and the text typed, turned into a <see cref="HistoryQuery"/> once typing
+/// pauses, and the line saying how many commits match. Session state: never saved, and cleared when another repository opens.
 /// </summary>
 public sealed class HistoryFilterViewModel : ViewModelBase
 {
@@ -18,7 +19,11 @@ public sealed class HistoryFilterViewModel : ViewModelBase
     private string? _matches;
     private string? _problem;
 
-    public HistoryFilterViewModel() => ClearCommand = new RelayCommand(Clear);
+    public HistoryFilterViewModel()
+    {
+        ClearCommand = new RelayCommand(Clear);
+        RemoveChipCommand = new RelayCommand<HistoryFilterChip>(chip => Remove(chip));
+    }
 
     /// <summary>Raised on the UI context when <see cref="Query"/> changed and History should list again.</summary>
     public event EventHandler? Changed;
@@ -26,11 +31,24 @@ public sealed class HistoryFilterViewModel : ViewModelBase
     /// <summary>Waits between the last keystroke and the search; tests replace it.</summary>
     public Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = Task.Delay;
 
+    /// <summary>
+    /// Runs work after the text box's own update; the view posts it to the UI dispatcher, since a text box ignores its source
+    /// changing while it pushes a value. Runs at once by default.
+    /// </summary>
+    public Action<Action> AfterInput { get; set; } = work => work();
+
     /// <summary>Today, for since: and until:; tests replace it.</summary>
     public Func<DateOnly> Today { get; set; } = () => DateOnly.FromDateTime(DateTime.Now);
 
     public RelayCommand ClearCommand { get; }
 
+    /// <summary>Removes one chip and searches again at once.</summary>
+    public RelayCommand<HistoryFilterChip> RemoveChipCommand { get; }
+
+    /// <summary>The finished prefixes, in the order typed; one per kind (a newer one replaces the older).</summary>
+    public ObservableCollection<HistoryFilterChip> Chips { get; } = new();
+
+    /// <summary>The text after the chips. A prefix followed by a space becomes a chip.</summary>
     public string Text
     {
         get => _text;
@@ -38,10 +56,18 @@ public sealed class HistoryFilterViewModel : ViewModelBase
         {
             if (SetField(ref _text, value ?? string.Empty))
             {
+                AfterInput(TakeChips);
+
                 _ = ApplyAfterPauseAsync();
             }
         }
     }
+
+    /// <summary>True while there is anything to clear: chips or text.</summary>
+    public bool HasInput => Chips.Count > 0 || _text.Length > 0;
+
+    /// <summary>What the empty box says; nothing once chips fill it.</summary>
+    public string Placeholder => Chips.Count > 0 ? string.Empty : "Search messages, author:, path:, since:, until: (Ctrl+F)";
 
     /// <summary>What History lists now.</summary>
     public HistoryQuery Query
@@ -76,6 +102,9 @@ public sealed class HistoryFilterViewModel : ViewModelBase
         private set => SetField(ref _problem, value);
     }
 
+    /// <summary>Backspace at the start of the text: removes the last chip. False when there is none.</summary>
+    public bool RemoveLast() => Chips.Count > 0 && Remove(Chips[^1]);
+
     /// <summary>Empties the box and lists everything again at once.</summary>
     public void Clear()
     {
@@ -88,6 +117,9 @@ public sealed class HistoryFilterViewModel : ViewModelBase
     {
         _waiting?.Cancel();
         SetField(ref _text, string.Empty, nameof(Text));
+        Chips.Clear();
+        Raise(nameof(HasInput));
+        Raise(nameof(Placeholder));
         Query = HistoryQuery.Empty;
         (Matches, Problem) = (null, null);
     }
@@ -110,6 +142,42 @@ public sealed class HistoryFilterViewModel : ViewModelBase
             : hasMore ? $"{count}+ commits match"
             : count == 1 ? "1 commit matches" : $"{count} commits match";
 
+    private bool Remove(HistoryFilterChip? chip)
+    {
+        if (chip is null || !Chips.Remove(chip))
+        {
+            return false;
+        }
+
+        Raise(nameof(HasInput));
+        Raise(nameof(Placeholder));
+        _waiting?.Cancel();
+        Apply();
+        return true;
+    }
+
+    private void TakeChips()
+    {
+        var (chips, rest) = HistoryFilterText.TakeChips(_text, Today());
+        foreach (var chip in chips)
+        {
+            if (Chips.FirstOrDefault(existing => existing.Key == chip.Key) is { } older)
+            {
+                Chips.Remove(older);
+            }
+
+            Chips.Add(chip);
+        }
+
+        if (chips.Count > 0)
+        {
+            SetField(ref _text, rest, nameof(Text));
+        }
+
+        Raise(nameof(HasInput));
+        Raise(nameof(Placeholder));
+    }
+
     private async Task ApplyAfterPauseAsync()
     {
         _waiting?.Cancel();
@@ -128,7 +196,14 @@ public sealed class HistoryFilterViewModel : ViewModelBase
             return;
         }
 
-        var (query, problem) = HistoryFilterText.Parse(_text, Today());
+        Apply();
+    }
+
+    // Chips first, then the words: the box as one text.
+    private void Apply()
+    {
+        var text = string.Join(' ', Chips.Select(chip => chip.Token).Append(_text));
+        var (query, problem) = HistoryFilterText.Parse(text, Today());
         Problem = problem;
         if (problem is null && query != _query)
         {

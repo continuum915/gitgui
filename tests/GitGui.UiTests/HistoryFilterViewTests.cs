@@ -19,6 +19,8 @@ public sealed class HistoryFilterViewTests
         await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count == SampleRepository.StagedCount);
         await ui.ClickAsync("Show history");
         await ui.UntilAsync(() => ui.Ui.History.Commits.Count > 0);
+        await ui.HoverAsync(ui.Find<ListBox>("Commits")); // the tab's tooltip would cover the box in snapshots
+        ToolTip.SetIsOpen(ui.Find<Control>("Show history"), false);
         ui.Ui.History.Filter.Delay = (_, _) => Task.CompletedTask;
         return ui;
     }
@@ -109,5 +111,70 @@ public sealed class HistoryFilterViewTests
         Assert.StartsWith("since: doesn't understand", ui.Find<TextBlock>("History filter problem").Text, StringComparison.Ordinal);
         Assert.Equal(all, ui.Ui.History.Commits.Count);
         ui.Render("history-filter-problem", ThemeVariant.Light);
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Themes))]
+    public async Task A_finished_prefix_shows_as_a_chip_in_the_box(string theme)
+    {
+        using var ui = await StartInHistoryAsync();
+        var box = ui.Find<TextBox>("Filter history");
+
+        await ui.TypeAsync(box, "author:mara ");
+        await ui.TypeAsync(box, "path:src/Ledger ");
+        await ui.TypeAsync(box, "limit");
+        await ui.UntilAsync(() => ui.Ui.History.Filter.Matches is not null);
+        await ui.SettleAsync();
+
+        Assert.Equal("limit", box.Text);
+        Assert.True(ui.Find<Border>("author: mara").IsEffectivelyVisible);
+        Assert.True(ui.Find<Border>("path: src/Ledger").IsEffectivelyVisible);
+        var remove = ui.Find<Button>("Remove author: mara");
+        Assert.True(remove.Focusable && remove.IsTabStop);
+        ui.Render("history-filter-chips", theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light);
+        BindingErrors.AssertNone();
+    }
+
+    [AvaloniaFact]
+    public async Task The_chip_button_removes_it()
+    {
+        using var ui = await StartInHistoryAsync();
+        await ui.TypeAsync(ui.Find<TextBox>("Filter history"), "author:mara ");
+        await ui.UntilAsync(() => ui.Ui.History.Filter.IsFiltering);
+
+        await ui.ClickAsync("Remove author: mara");
+        await ui.UntilAsync(() => !ui.Ui.History.Filter.IsFiltering);
+
+        Assert.Empty(ui.FindAll<Border>("author: mara"));
+    }
+
+    [AvaloniaFact]
+    public async Task Backspace_at_the_start_of_the_text_removes_the_last_chip()
+    {
+        using var ui = await StartInHistoryAsync();
+        var box = ui.Find<TextBox>("Filter history");
+        await ui.TypeAsync(box, "author:mara ");
+        await ui.TypeAsync(box, "path:src ");
+        box.CaretIndex = 0;
+
+        await ui.PressAsync(Key.Back);
+
+        Assert.Equal("author", Assert.Single(ui.Ui.History.Filter.Chips).Key);
+        Assert.Empty(ui.FindAll<Border>("path: src"));
+    }
+
+    [AvaloniaFact]
+    public async Task Backspace_inside_the_text_edits_the_text_and_keeps_the_chips()
+    {
+        using var ui = await StartInHistoryAsync();
+        var box = ui.Find<TextBox>("Filter history");
+        await ui.TypeAsync(box, "author:mara ");
+        await ui.TypeAsync(box, "ab");
+        box.CaretIndex = 2;
+
+        await ui.PressAsync(Key.Back);
+
+        Assert.Equal("a", box.Text);
+        Assert.Single(ui.Ui.History.Filter.Chips);
     }
 }
