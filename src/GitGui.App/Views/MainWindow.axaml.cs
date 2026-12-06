@@ -11,6 +11,7 @@ public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly PaneSizer _panes;
+    private WindowState _stateBeforeMinimized = WindowState.Normal;
 
     // Keep the XAML loader/design-time entry point; construction is delegated to the composition root.
     public MainWindow() : this(CompositionRoot.CreateMainWindowViewModel())
@@ -24,7 +25,11 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = _viewModel;
         Opened += OnOpened;
-        Activated += (_, _) => _viewModel.Activated();
+        Activated += (_, _) =>
+        {
+            RestoreIfMinimized();
+            _viewModel.Activated();
+        };
         Closed += (_, _) => _viewModel.Dispose();
         _viewModel.Overlay.PropertyChanged += (_, e) =>
         {
@@ -52,6 +57,25 @@ public partial class MainWindow : Window
                 app.RequestedThemeVariant = _viewModel.Toolbar.Theme.Variant;
             }
         };
+    }
+
+    // With the title bar drawn by the app (ExtendClientAreaToDecorationsHint), Windows activates a minimized window from
+    // its taskbar button without restoring it, so it is restored here, to the state it had before it was minimized.
+    private void RestoreIfMinimized()
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = _stateBeforeMinimized;
+        }
+    }
+
+    protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty && change is { NewValue: WindowState.Minimized, OldValue: WindowState before })
+        {
+            _stateBeforeMinimized = before;
+        }
     }
 
     // Opening a dialog closes any popup (design §7) and takes focus off the panes, so typing goes nowhere behind it.
