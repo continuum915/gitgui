@@ -7,7 +7,7 @@ namespace GitGui.App.ViewModels;
 public sealed record HistoryFilterParse(HistoryQuery Query, string? Problem = null);
 
 /// <summary>
-/// Turns History's filter box text into a query: <c>author:</c>, <c>since:</c> and <c>until:</c> prefixes (a value with spaces
+/// Turns History's filter box text into a query: <c>author:</c>, <c>path:</c>, <c>since:</c> and <c>until:</c> prefixes (a value with spaces
 /// in quotes) and the remaining words, searched for in commit messages. An unknown prefix is just text.
 /// </summary>
 public static partial class HistoryFilterText
@@ -15,6 +15,7 @@ public static partial class HistoryFilterText
     /// <summary>The filter box's tooltip.</summary>
     public const string Usage = "Words: commits whose message contains them, in any case.\n"
         + "author:sam   author:\"Sam Lee\"   part of the author's name or email\n"
+        + "path:src/Api   path:README.md   commits that touched it (a file is followed across renames)\n"
         + "since:monday   until:2026-11-30   since:\"3 days ago\"\n"
         + "All parts must match.";
 
@@ -33,6 +34,7 @@ public static partial class HistoryFilterText
             query = key switch
             {
                 "author" when value.Length > 0 => query with { Author = value },
+                "path" when value.Length > 0 => query with { Path = value },
                 "since" => query with { Since = Date(value, today) },
                 "until" => query with { Until = Date(value, today) },
                 _ => Words(query, words, token.Value)
@@ -51,6 +53,6 @@ public static partial class HistoryFilterText
     }
 
     // author:"Sam Lee" | since:monday | "quoted words" | word
-    [GeneratedRegex("""(?<key>author|since|until):(?:"(?<value>[^"]*)"|(?<value>\S+))|"[^"]*"|\S+""", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("""(?<key>author|path|since|until):(?:"(?<value>[^"]*)"|(?<value>\S+))|"[^"]*"|\S+""", RegexOptions.IgnoreCase)]
     private static partial Regex Token();
 }

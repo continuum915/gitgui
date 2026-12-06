@@ -6,7 +6,8 @@ namespace GitGui.Infrastructure.Git;
 /// <summary>The revisions and limits <c>git log</c> gets for a <see cref="HistoryQuery"/>, ending with <c>--</c>.</summary>
 internal static class HistoryLogArguments
 {
-    public static IReadOnlyList<string> For(HistoryQuery query)
+    /// <param name="followFile">The path is one file: follow it across renames.</param>
+    public static IReadOnlyList<string> For(HistoryQuery query, bool followFile = false)
     {
         var arguments = new List<string>();
         if (!string.IsNullOrWhiteSpace(query.Text))
@@ -35,7 +36,30 @@ internal static class HistoryLogArguments
             arguments.Add($"--until={until.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} 23:59:59");
         }
 
+        if (followFile)
+        {
+            arguments.Add("--follow");
+        }
+
         arguments.AddRange(["HEAD", "--"]);
+        if (Pathspec(query.Path) is { } pathspec)
+        {
+            arguments.Add(pathspec);
+        }
+
         return arguments;
+    }
+
+    /// <summary>The path from the repository root as Git writes it (forward slashes, no leading ./ or /), or null for none.</summary>
+    public static string? Pathspec(string? path)
+    {
+        var trimmed = path?.Replace('\\', '/').Trim().TrimStart('/');
+        while (trimmed?.StartsWith("./", StringComparison.Ordinal) == true)
+        {
+            trimmed = trimmed[2..];
+        }
+
+        trimmed = trimmed?.TrimEnd('/');
+        return string.IsNullOrEmpty(trimmed) || trimmed == "." ? null : trimmed;
     }
 }

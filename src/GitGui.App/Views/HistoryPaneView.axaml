@@ -18,7 +18,7 @@
   <DockPanel>
     <!-- The filter (Ctrl+F): words in commit messages. While it filters, the match count shows and the graph hides. -->
     <Panel DockPanel.Dock="Top" Margin="10,8,8,2">
-      <TextBox x:Name="FilterBox" Classes="inp" Padding="26,5,28,5" Text="{Binding Filter.Text}" PlaceholderText="Search messages, author:, since:, until: (Ctrl+F)" ToolTip.Tip="{x:Static vm:HistoryFilterText.Usage}" AutomationProperties.Name="Filter history">
+      <TextBox x:Name="FilterBox" Classes="inp" Padding="26,5,28,5" Text="{Binding Filter.Text}" PlaceholderText="Search messages, author:, path:, since:, until: (Ctrl+F)" ToolTip.Tip="{x:Static vm:HistoryFilterText.Usage}" AutomationProperties.Name="Filter history">
         <TextBox.KeyBindings>
           <KeyBinding Gesture="Escape" Command="{Binding Filter.ClearCommand}" />
         </TextBox.KeyBindings>

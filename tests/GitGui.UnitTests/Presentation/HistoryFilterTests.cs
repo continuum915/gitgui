@@ -221,6 +221,15 @@ public sealed class HistoryFilterTests
         Assert.Equal((author, words), (query.Author, query.Text));
     }
 
+    [Fact]
+    public void Path_is_a_prefix_and_quotes_keep_spaces()
+    {
+        var query = HistoryFilterText.Parse("path:\"docs/user guide.md\" author:sam typo", Today).Query;
+
+        Assert.Equal(HistoryQuery.Empty with { Path = "docs/user guide.md", Author = "sam", Text = "typo" }, query);
+        Assert.True(query.Filters);
+    }
+
     [Theory]
     [InlineData("2026-11-01", "2026-11-01")]
     [InlineData("today", "2026-12-05")]

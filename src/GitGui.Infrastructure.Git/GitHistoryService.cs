@@ -43,7 +43,8 @@ public sealed partial class GitHistoryService : IGitHistoryService
         var result = await RunAsync(
             repositoryPath,
             executable,
-            [.. Quiet, "log", "-z", "--decorate=full", $"--format={HistoryParser.SummaryFormat}", $"--skip={skip}", $"--max-count={take}", .. HistoryLogArguments.For(query)],
+            [.. Quiet, "log", "-z", "--decorate=full", $"--format={HistoryParser.SummaryFormat}", $"--skip={skip}", $"--max-count={take}",
+                .. HistoryLogArguments.For(query, await IsFileAsync(repositoryPath, query.Path, executable, cancellationToken))],
             cancellationToken);
         result.EnsureSuccess("Unable to read the history.");
         return HistoryParser.ParseLog(result.StandardOutput);
@@ -134,6 +135,19 @@ public sealed partial class GitHistoryService : IGitHistoryService
         }
 
         return (HistoryParser.ParseSummary(string.Join(HistoryParser.Field, fields.Take(HistoryParser.SummaryFields))), fields[HistoryParser.SummaryFields]);
+    }
+
+    // A path: that names one file at HEAD is followed across renames; a folder (or a path HEAD no longer has) is not.
+    private async Task<bool> IsFileAsync(string repositoryPath, string? path, GitExecutableInfo executable, CancellationToken cancellationToken)
+    {
+        if (HistoryLogArguments.Pathspec(path) is not { } pathspec)
+        {
+            return false;
+        }
+
+        var tree = await RunAsync(repositoryPath, executable, ["ls-tree", "-z", "HEAD", "--", pathspec], cancellationToken);
+        return tree.ExitCode == 0 && tree.StandardOutput.Split('\0', StringSplitOptions.RemoveEmptyEntries) is [var entry]
+            && entry.Split(' ') is [_, "blob", ..] && entry.EndsWith($"\t{pathspec}", StringComparison.Ordinal);
     }
 
     private async Task<bool> HasCommitsAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken) =>

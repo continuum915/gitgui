@@ -142,4 +142,75 @@ public sealed class HistorySearchTests
 
         Assert.Equal(["login: remember the user"], await SubjectsAsync(stack, query));
     }
+
+    private static async Task CommitFileAsync(TempRepo repo, string path, string message, string author = "Test User")
+    {
+        repo.Write(path, $"{message}\n");
+        await repo.GitAsync("add", "-A");
+        await repo.GitAsync("-c", $"user.name={author}", "commit", "-q", "-m", message);
+    }
+
+    [Fact]
+    public async Task A_folder_lists_every_commit_touching_anything_under_it()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        await CommitFileAsync(repo, "src/Api/Orders.cs", "orders");
+        await CommitFileAsync(repo, "src/Web/Home.cs", "home");
+        await CommitFileAsync(repo, "src/Api/Deep/Items.cs", "items");
+        await CommitFileAsync(repo, "src/ApiTests/OrdersTests.cs", "tests");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        Assert.Equal(["items", "orders"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "src/Api" }));
+        Assert.Equal(["items", "orders"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = @"src\Api\" }));
+        Assert.Equal(["tests", "items", "home", "orders"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "./src" }));
+    }
+
+    [Fact]
+    public async Task A_single_file_is_followed_across_a_rename()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        repo.Write("docs/guide.md", "# Guide\n\nA long enough body that the rename is detected as one.\nLine three.\nLine four.\n");
+        await repo.GitAsync("add", "-A");
+        await repo.GitAsync("commit", "-q", "-m", "write guide");
+        await CommitFileAsync(repo, "other.txt", "unrelated");
+        await repo.GitAsync("mv", "docs/guide.md", "docs/manual.md");
+        await repo.GitAsync("commit", "-q", "-m", "rename guide to manual");
+        repo.Write("docs/manual.md", repo.Read("docs/manual.md") + "Line five.\n");
+        await repo.GitAsync("commit", "-q", "-am", "extend manual");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        Assert.Equal(["extend manual", "rename guide to manual", "write guide"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "docs/manual.md" }));
+        Assert.Equal(["extend manual", "rename guide to manual", "write guide"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "docs" }));
+    }
+
+    [Fact]
+    public async Task A_file_that_head_no_longer_has_still_lists_its_commits()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        await CommitFileAsync(repo, "old.txt", "add old");
+        await CommitFileAsync(repo, "new.txt", "add new");
+        await repo.GitAsync("rm", "-q", "old.txt");
+        await repo.GitAsync("commit", "-q", "-m", "remove old");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        Assert.Equal(["remove old", "add old"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "old.txt" }));
+    }
+
+    [Fact]
+    public async Task Path_combines_with_author_and_words()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        await CommitFileAsync(repo, "src/Api/Orders.cs", "fix orders", "Sam Lee");
+        await CommitFileAsync(repo, "src/Api/Orders.cs", "fix orders again", "Ann Ito");
+        await CommitFileAsync(repo, "src/Web/Home.cs", "fix home", "Sam Lee");
+        await CommitFileAsync(repo, "src/Api/Items.cs", "add items", "Sam Lee");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+
+        Assert.Equal(["fix orders"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "src/Api", Author = "sam", Text = "fix" }));
+        Assert.Equal(["fix orders again", "fix orders"], await SubjectsAsync(stack, HistoryQuery.Empty with { Path = "src/Api/Orders.cs", Text = "FIX" }));
+    }
 }
