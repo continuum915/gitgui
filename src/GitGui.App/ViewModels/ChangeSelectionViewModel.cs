@@ -56,6 +56,15 @@ public sealed class ChangeSelectionViewModel : ViewModelBase
     /// <summary>More than one row is selected: File history and Blame are off, Stage and Unstage take them all.</summary>
     public bool IsMultiple => Section is { } section && Rows(section).Count > 1;
 
+    /// <summary>One file row is selected: File history and Blame in the lists' menus can act on it.</summary>
+    public bool IsOneFile => File is not null && !IsFolderSelected && !IsMultiple;
+
+    /// <summary>The Changes list menu's item: "Stage", or "Stage 3 files" when the selection holds several files.</summary>
+    public string StageLabel => Label("Stage", ChangeSection.Working);
+
+    /// <summary>The Staged list menu's item: "Unstage", or "Unstage 3 files" when the selection holds several files.</summary>
+    public string UnstageLabel => Label("Unstage", ChangeSection.Staged);
+
     /// <summary>The list the primary row is in, or null when nothing is selected.</summary>
     public ChangeSection? Section => _folder?.Section ?? File?.Section;
 
@@ -91,7 +100,7 @@ public sealed class ChangeSelectionViewModel : ViewModelBase
         }
 
         SetRows(section, rows);
-        Raise(nameof(IsMultiple));
+        RaiseRows();
     }
 
     /// <summary>Selects a file (or nothing) without raising <see cref="Selected"/>; the caller shows its diff.</summary>
@@ -128,7 +137,18 @@ public sealed class ChangeSelectionViewModel : ViewModelBase
             _rebuilding = false;
         }
 
-        Raise(nameof(IsMultiple));
+        RaiseRows();
+    }
+
+    private string Label(string verb, ChangeSection section) =>
+        Paths(section).Count is var count and > 1 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{verb} {count} files") : verb;
+
+    private void RaiseRows()
+    {
+        foreach (var name in new[] { nameof(IsMultiple), nameof(IsOneFile), nameof(StageLabel), nameof(UnstageLabel) })
+        {
+            Raise(name);
+        }
     }
 
     // A row's identity across rebuilds: folders and files are matched by path, never with each other.
@@ -151,10 +171,12 @@ public sealed class ChangeSelectionViewModel : ViewModelBase
     {
         var staged = file is { Section: ChangeSection.Staged };
         (_working, _staged, _folder) = (staged ? null : file, staged ? file : null, folder);
-        foreach (var name in new[] { nameof(Working), nameof(Staged), nameof(File), nameof(WorkingRow), nameof(StagedRow), nameof(Folder), nameof(IsFolderSelected), nameof(Section), nameof(IsMultiple) })
+        foreach (var name in new[] { nameof(Working), nameof(Staged), nameof(File), nameof(WorkingRow), nameof(StagedRow), nameof(Folder), nameof(IsFolderSelected), nameof(Section) })
         {
             Raise(name);
         }
+
+        RaiseRows();
     }
 
     // Choosing a file clears the other list's selection and any folder.

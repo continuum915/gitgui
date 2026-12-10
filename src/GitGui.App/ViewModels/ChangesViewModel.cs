@@ -178,9 +178,9 @@ public sealed class ChangesViewModel : ViewModelBase
             () =>
             {
                 _snapshot = snapshot;
-                _workingList = ChangeListView.Build(ChangeSection.Working, Build(snapshot, ChangeSection.Working, Staging.Stage, Discard.RequestCommand), Options, Staging.StageFolder);
-                _stagedList = ChangeListView.Build(ChangeSection.Staged, Build(snapshot, ChangeSection.Staged, Staging.Unstage), Options, Staging.UnstageFolder);
-                _conflicts = Build(snapshot, ChangeSection.Conflict, null);
+                _workingList = ChangeListView.Build(ChangeSection.Working, Build(snapshot, ChangeSection.Working, Staging.Stage, Staging.StageRow, Discard.RequestCommand), Options, Staging.StageFolder);
+                _stagedList = ChangeListView.Build(ChangeSection.Staged, Build(snapshot, ChangeSection.Staged, Staging.Unstage, Staging.UnstageRow), Options, Staging.UnstageFolder);
+                _conflicts = Build(snapshot, ChangeSection.Conflict, null, null);
                 ConflictEditor.Rows.Attach(_conflicts);
                 foreach (var name in new[] { nameof(WorkingList), nameof(StagedList), nameof(Working), nameof(Staged), nameof(Conflicts), nameof(WorkingCount), nameof(StagedCount), nameof(ConflictCount), nameof(IsClean), nameof(HasLists), nameof(HasStaged), nameof(HasWorking), nameof(ShowsStagedNote), nameof(ShowsWorkingNote), nameof(HasConflicts) })
                 {
@@ -196,7 +196,7 @@ public sealed class ChangesViewModel : ViewModelBase
     // Conflicts never hold more than the one selected row, so only the Staged and Changes lists are looked up.
     private ChangeListView List(ChangeSection section) => section == ChangeSection.Staged ? _stagedList : _workingList;
 
-    private static IReadOnlyList<ChangeEntryViewModel> Build(RepositorySnapshot? snapshot, ChangeSection section, ICommand? command, ICommand? discard = null)
+    private static IReadOnlyList<ChangeEntryViewModel> Build(RepositorySnapshot? snapshot, ChangeSection section, ICommand? command, ICommand? rowCommand, ICommand? discard = null)
     {
         var files = section switch
         {
@@ -204,7 +204,7 @@ public sealed class ChangesViewModel : ViewModelBase
             ChangeSection.Conflict => ChangeSections.Conflicts(snapshot),
             _ => ChangeSections.Working(snapshot)
         };
-        return snapshot is null ? [] : files.Select(file => new ChangeEntryViewModel(file, section, snapshot, command, discard)).ToArray();
+        return snapshot is null ? [] : files.Select(file => new ChangeEntryViewModel(file, section, snapshot, command, discard) { RowCommand = rowCommand }).ToArray();
     }
 
     protected override void OnDisposed()

@@ -77,7 +77,11 @@ public sealed class ChangeEntryViewModel
     /// <summary>The hover button's accessible name: "Stage src/a.cs" or "Unstage src/a.cs".</summary>
     public string? ActionName => ActionLabel is { } label ? $"{label} {Path}" : null;
 
+    /// <summary>Stage or Unstage for this one file (the diff header's button).</summary>
     public ICommand? Command { get; }
+
+    /// <summary>The row's hover button: like <see cref="Command"/>, but for every selected row when this is one of several.</summary>
+    public ICommand? RowCommand { get; init; }
 
     /// <summary>Set only for unstaged tracked files that can be discarded; the row hides its Discard button otherwise.</summary>
     public ICommand? DiscardCommand { get; }

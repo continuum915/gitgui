@@ -17,7 +17,7 @@
             <Button Classes="ibtn" IsVisible="{Binding CanDiscard}" Command="{Binding DiscardCommand}" CommandParameter="{Binding}" ToolTip.Tip="Throw away your changes to this file (a backup is saved first)" AutomationProperties.Name="{Binding Path, StringFormat='Discard changes to {0}'}">
               <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Undo}" />
             </Button>
-            <Button Classes="ibtn" IsVisible="{Binding !IsConflict}" Command="{Binding Command}" CommandParameter="{Binding}" ToolTip.Tip="{Binding ActionLabel}" AutomationProperties.Name="{Binding ActionName}">
+            <Button Classes="ibtn" IsVisible="{Binding !IsConflict}" Command="{Binding RowCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding ActionLabel}" AutomationProperties.Name="{Binding ActionName}">
               <Panel>
                 <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" IsVisible="{Binding IsWorkingSide}" />
                 <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Minus}" IsVisible="{Binding IsStagedSide}" />
@@ -145,10 +145,12 @@
         </DockPanel>
         <ListBox x:Name="StagedRows" Grid.Row="4" Classes="rows" SelectionMode="Multiple" MaxHeight="240" IsVisible="{Binding Changes.StagedList.HasShown}" ItemsSource="{Binding Changes.StagedList.Rows}" SelectedItem="{Binding Changes.Selection.StagedRow}" AutomationProperties.Name="Staged changes">
           <ListBox.ContextMenu>
-            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <!-- Unstage the selected rows, or the row's file history or blame (a right-click on an unselected row selects it alone first) -->
             <ContextMenu AutomationProperties.Name="File actions">
-              <MenuItem Header="File history" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
-              <MenuItem Header="Blame" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+              <MenuItem Header="{Binding Changes.Selection.UnstageLabel}" Command="{Binding Changes.Staging.ActOnStaged}" AutomationProperties.Name="Unstage selected" />
+              <Separator />
+              <MenuItem Header="File history" IsEnabled="{Binding Changes.Selection.IsOneFile}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" IsEnabled="{Binding Changes.Selection.IsOneFile}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
             </ContextMenu>
           </ListBox.ContextMenu>
           <ListBox.KeyBindings>
@@ -170,10 +172,12 @@
         <TextBlock Grid.Row="6" Classes="note-row" IsVisible="{Binding Changes.WorkingList.ShowsFilterNote}" Text="No changed files match the filter" />
         <ListBox x:Name="WorkingRows" Grid.Row="7" Classes="rows" SelectionMode="Multiple" VerticalAlignment="Top" IsVisible="{Binding Changes.WorkingList.HasShown}" ItemsSource="{Binding Changes.WorkingList.Rows}" SelectedItem="{Binding Changes.Selection.WorkingRow}" AutomationProperties.Name="Unstaged changes">
           <ListBox.ContextMenu>
-            <!-- The row's file history or blame (a right-click selects the row first) -->
+            <!-- Stage the selected rows, or the row's file history or blame (a right-click on an unselected row selects it alone first) -->
             <ContextMenu AutomationProperties.Name="File actions">
-              <MenuItem Header="File history" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
-              <MenuItem Header="Blame" IsEnabled="{Binding !Changes.Selection.IsFolderSelected}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
+              <MenuItem Header="{Binding Changes.Selection.StageLabel}" Command="{Binding Changes.Staging.ActOnWorking}" AutomationProperties.Name="Stage selected" />
+              <Separator />
+              <MenuItem Header="File history" IsEnabled="{Binding Changes.Selection.IsOneFile}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
+              <MenuItem Header="Blame" IsEnabled="{Binding Changes.Selection.IsOneFile}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />
             </ContextMenu>
           </ListBox.ContextMenu>
           <ListBox.KeyBindings>

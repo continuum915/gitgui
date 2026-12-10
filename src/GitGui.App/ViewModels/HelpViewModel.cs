@@ -67,7 +67,8 @@ public sealed class HelpViewModel
         ]),
         new("Changes and commit",
         [
-            new("Space / Enter", "Stage or unstage the selected file"),
+            new("Shift+Click / Ctrl+Click", "Select several files (Ctrl+A: all of them)"),
+            new("Space / Enter", "Stage or unstage the selected files"),
             new("Ctrl+Enter", "Commit, from the message box")
         ]),
         new("Conflicts",

@@ -130,6 +130,54 @@ public sealed class ChangeMultiSelectTests
     }
 
     [Fact]
+    public async Task Space_stages_every_selected_file_and_a_folder_brings_the_files_shown_inside_it()
+    {
+        await OpenAsync();
+        await Changes.Options.ToggleTreeCommand.ExecuteAsync(null);
+        Click(Folder("src"), Working("docs/c.md"));
+
+        await Changes.Staging.ActOnWorking.ExecuteAsync(null);
+
+        Assert.Equal("stage", _ui.H.Git.IndexCalls[^1].Operation);
+        Assert.Equal(["docs/c.md", "src/a.cs", "src/b.cs"], _ui.H.Git.IndexCalls[^1].Paths.Order());
+    }
+
+    [Fact]
+    public async Task A_row_button_takes_the_selection_when_its_row_is_in_it_and_only_itself_otherwise()
+    {
+        await OpenAsync();
+        Click(Working("src/a.cs"), Working("src/b.cs"));
+
+        await Changes.Staging.StageRow.ExecuteAsync(Working("src/b.cs"));
+        Assert.Equal(["src/a.cs", "src/b.cs"], _ui.H.Git.IndexCalls[^1].Paths.Order());
+
+        await Changes.Staging.StageRow.ExecuteAsync(Working("docs/c.md"));
+        Assert.Equal(["docs/c.md"], _ui.H.Git.IndexCalls[^1].Paths);
+
+        await Changes.Staging.Stage.ExecuteAsync(Working("src/a.cs")); // the diff header's button: that file alone
+        Assert.Equal(["src/a.cs"], _ui.H.Git.IndexCalls[^1].Paths);
+    }
+
+    [Fact]
+    public async Task The_menu_says_how_many_files_it_acts_on_and_file_history_needs_one_file()
+    {
+        await OpenAsync();
+        Selection.Working = Working("src/a.cs");
+        Assert.Equal("Stage", Selection.StageLabel);
+        Assert.True(Selection.IsOneFile);
+
+        Click(Working("src/a.cs"), Working("src/b.cs"), Working("docs/c.md"));
+        Assert.Equal("Stage 3 files", Selection.StageLabel);
+        Assert.Equal("Unstage", Selection.UnstageLabel);
+        Assert.False(Selection.IsOneFile);
+
+        await Changes.Options.ToggleTreeCommand.ExecuteAsync(null);
+        Click(Folder("src"));
+        Assert.Equal("Stage 2 files", Selection.StageLabel); // files, not rows
+        Assert.False(Selection.IsOneFile);
+    }
+
+    [Fact]
     public async Task A_refresh_that_changes_nothing_keeps_every_selected_row()
     {
         await OpenAsync();
