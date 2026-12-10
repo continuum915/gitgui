@@ -11,7 +11,6 @@ public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly PaneSizer _panes;
-    private WindowState _stateBeforeMinimized = WindowState.Normal;
 
     // Keep the XAML loader/design-time entry point; construction is delegated to the composition root.
     public MainWindow() : this(CompositionRoot.CreateMainWindowViewModel())
@@ -25,11 +24,8 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = _viewModel;
         Opened += OnOpened;
-        Activated += (_, _) =>
-        {
-            RestoreIfMinimized();
-            _viewModel.Activated();
-        };
+        MinimizedRestore.Attach(this);
+        Activated += (_, _) => _viewModel.Activated();
         Closed += (_, _) => _viewModel.Dispose();
         _viewModel.Overlay.PropertyChanged += (_, e) =>
         {
@@ -57,25 +53,6 @@ public partial class MainWindow : Window
                 app.RequestedThemeVariant = _viewModel.Toolbar.Theme.Variant;
             }
         };
-    }
-
-    // With the title bar drawn by the app (ExtendClientAreaToDecorationsHint), Windows activates a minimized window from
-    // its taskbar button without restoring it, so it is restored here, to the state it had before it was minimized.
-    private void RestoreIfMinimized()
-    {
-        if (WindowState == WindowState.Minimized)
-        {
-            WindowState = _stateBeforeMinimized;
-        }
-    }
-
-    protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty && change is { NewValue: WindowState.Minimized, OldValue: WindowState before })
-        {
-            _stateBeforeMinimized = before;
-        }
     }
 
     // Opening a dialog closes any popup (design §7) and takes focus off the panes, so typing goes nowhere behind it.
@@ -116,18 +93,7 @@ public partial class MainWindow : Window
         PlatformKeys.Adapt(this); // Ctrl shortcuts become Cmd on macOS
         try
         {
-            var loaded = await _viewModel.Toolbar.Theme.LoadAsync();
-            _viewModel.Workspace.Diff.Layout.Apply(loaded.Settings.DiffLayout);
-            _viewModel.Workspace.Changes.Options.Apply(loaded.Settings.ChangeList);
-            _viewModel.Workspace.Diff.Whitespace.Apply(loaded.Settings.IgnoreWhitespace);
-            _viewModel.Toolbar.Repository.Folder.Terminal.Apply(loaded.Settings.Terminal);
-            _viewModel.Sidebar.Apply(loaded.SidebarHidden);
-            _viewModel.Workspace.Panes.Apply(loaded.PaneWidths);
-            _viewModel.Toolbar.Palette.Recents.Apply(loaded.RecentCommands);
-            _viewModel.Toolbar.Branches.Actions.Merge.Apply(loaded.MergeMode);
-            _viewModel.Toolbar.Branches.Actions.CherryPick.Apply(loaded.CherryPickSourceLine);
-            _viewModel.Workspace.Changes.ConflictEditor.Layout.Apply(loaded.ConflictLayout);
-            _viewModel.Workspace.Modes.Blame.Options.Apply(loaded.FileHistory);
+            SavedPreferences.Apply(_viewModel, await _viewModel.Toolbar.Theme.LoadAsync());
             _panes.Apply();
         }
         catch (Exception exception)
