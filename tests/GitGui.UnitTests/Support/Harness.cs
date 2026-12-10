@@ -54,6 +54,7 @@ internal sealed class Harness
         CreateWorkflow = new RepositoryCreateWorkflow(Coordinator, Create, Git, Open);
         Mutations = new MutationRunner(Coordinator, Sessions);
         Changes = new RepositoryChangesWorkflow(Mutations, Git);
+        Ignore = new IgnoreWorkflow(Mutations, Sessions, Ignores);
         Discards = new DiscardWorkflow(Mutations, Git);
         Hunks = new HunkWorkflow(Mutations, Git, Git);
         History = new HistoryWorkflow(Sessions, Git);
@@ -113,6 +114,10 @@ internal sealed class Harness
     public FakeStash Stash { get; }
 
     public FakeTags Tags { get; } = new();
+
+    public FakeIgnores Ignores { get; } = new();
+
+    public IgnoreWorkflow Ignore { get; }
 
     public FakeMerge Merge { get; }
 
