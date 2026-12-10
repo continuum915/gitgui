@@ -94,8 +94,10 @@ public sealed class JsonAppStateStoreTests
         Assert.Empty(saved["repositoryGroups"]!.AsArray());
         saved.Remove("repositoryGroups");
         // Keys added by later features (file history) are written with their defaults; the rest must be unchanged.
+        Assert.Equal("repository", saved["ignoreDestination"]!.GetValue<string>());
         saved.Remove("fileHistory");
         saved.Remove("identities");
+        saved.Remove("ignoreDestination");
         saved["paneWidths"]!.AsObject().Remove("file");
         // The theme and layout moved into settings; the old top-level keys are left empty.
         Assert.Equal(("dark", "split"), (saved["settings"]!["theme"]!.GetValue<string>(), saved["settings"]!["diffLayout"]!.GetValue<string>()));

@@ -175,6 +175,7 @@
             <!-- Stage the selected rows, or the row's file history or blame (a right-click on an unselected row selects it alone first) -->
             <ContextMenu AutomationProperties.Name="File actions">
               <MenuItem Header="{Binding Changes.Selection.StageLabel}" Command="{Binding Changes.Staging.ActOnWorking}" AutomationProperties.Name="Stage selected" />
+              <MenuItem Header="Ignore…" Command="{Binding Changes.Ignore.RequestCommand}" ToolTip.Tip="{Binding Changes.Ignore.Tooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Ignore" />
               <Separator />
               <MenuItem Header="File history" IsEnabled="{Binding Changes.Selection.IsOneFile}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.HistoryRequest, FallbackValue={x:Null}}" AutomationProperties.Name="File history" />
               <MenuItem Header="Blame" IsEnabled="{Binding Changes.Selection.IsOneFile}" Command="{Binding File.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Diff.Header.BlameRequest, FallbackValue={x:Null}}" AutomationProperties.Name="Blame" />

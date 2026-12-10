@@ -18,6 +18,7 @@ public static class SavedPreferences
         toolbar.Branches.Actions.Merge.Apply(loaded.MergeMode);
         toolbar.Branches.Actions.CherryPick.Apply(loaded.CherryPickSourceLine);
         workspace.Changes.ConflictEditor.Layout.Apply(loaded.ConflictLayout);
+        workspace.Changes.Ignore.Apply(loaded.IgnoreDestination);
         workspace.Modes.Blame.Options.Apply(loaded.FileHistory);
     }
 }

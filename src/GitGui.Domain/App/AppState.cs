@@ -36,6 +36,9 @@ public sealed record AppState(
     /// <summary>The cherry-pick dialog adds Git's "(cherry picked from commit …)" line (<c>-x</c>). Older files load unticked.</summary>
     public bool CherryPickSourceLine { get; init; }
 
+    /// <summary>Where the Ignore dialog last wrote. Older files load as <see cref="IgnoreDestination.Repository"/> (.gitignore).</summary>
+    public IgnoreDestination IgnoreDestination { get; init; } = IgnoreDestination.Repository;
+
     /// <summary>Repository groups in the repository menu, sorted by name. Older files load with none.</summary>
     public IReadOnlyList<RepositoryGroup> RepositoryGroups { get; init; } = Array.Empty<RepositoryGroup>();
     /// <summary>The File tab's Diff/Blame view and Ignore whitespace; null in older files (Diff, off).</summary>

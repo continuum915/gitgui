@@ -603,6 +603,38 @@
         <TextBlock Classes="faint" FontSize="11.5" Margin="28,-4,0,0" TextWrapping="Wrap" Text="{Binding Note}" />
       </StackPanel>
     </DataTemplate>
+    <DataTemplate DataType="vm:IgnoreForm">
+      <StackPanel Spacing="6" Margin="0,0,0,10">
+        <TextBlock Classes="dim" FontSize="11.5" Text="What to ignore" />
+        <ItemsControl ItemsSource="{Binding Patterns}" AutomationProperties.Name="What to ignore">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:IgnorePatternChoice">
+              <RadioButton Classes="chk" GroupName="IgnorePattern" IsChecked="{Binding IsSelected}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBox Classes="inp" IsVisible="{Binding IsCustom}" Text="{Binding CustomText}" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="{StaticResource MonoFont}" FontSize="11.5" MinHeight="54" MaxHeight="120" VerticalContentAlignment="Top" PlaceholderText="One pattern per line" AutomationProperties.Name="Ignore patterns" />
+        <Border Classes="cmd" IsVisible="{Binding HasLines}" AutomationProperties.Name="Lines to add">
+          <ItemsControl ItemsSource="{Binding Lines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String"><TextBlock Classes="mono" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+        <TextBlock Classes="dim" FontSize="11.5" Margin="0,6,0,0" Text="Where" />
+        <ItemsControl ItemsSource="{Binding Destinations}" AutomationProperties.Name="Where to write">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:IgnoreDestinationChoice">
+              <StackPanel>
+                <RadioButton Classes="chk" GroupName="IgnoreDestination" IsChecked="{Binding IsSelected}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+                <TextBlock Classes="mono faint" FontSize="11" Margin="28,-4,0,2" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasPath}" Text="{Binding Path}" ToolTip.Tip="{Binding Path}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding ShowsShareNote}" Text="{Binding ShareNote}" AutomationProperties.Name="Share note" />
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="vm:StashSaveForm">
       <StackPanel Spacing="6" Margin="0,0,0,10">
         <TextBlock Classes="dim" FontSize="11.5" Text="Message (optional)" />

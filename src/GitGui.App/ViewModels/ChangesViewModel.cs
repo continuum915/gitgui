@@ -23,9 +23,12 @@ public sealed class ChangesViewModel : ViewModelBase
         IRepositorySessionService sessions,
         IRepositoryChangesWorkflow workflow,
         OperationStateViewModel state,
-        ChangeActions actions)
+        ChangeActions actions,
+        IgnoreViewModel ignore)
     {
         _sessions = sessions;
+        Ignore = ignore;
+        Ignore.Attach(Selection);
         _state = state;
         Discard = actions.Discard;
         Operation = actions.Operation;
@@ -48,6 +51,9 @@ public sealed class ChangesViewModel : ViewModelBase
     public event EventHandler<ComparisonSelection?>? ComparisonSelected;
 
     public DiscardViewModel Discard { get; }
+
+    /// <summary>Ignore… for the untracked files selected in the Changes list.</summary>
+    public IgnoreViewModel Ignore { get; }
 
     /// <summary>The bar shown while a merge, rebase, cherry-pick or revert is paused; it reports on these conflicts.</summary>
     public OperationBarViewModel Operation { get; }
@@ -218,6 +224,7 @@ public sealed class ChangesViewModel : ViewModelBase
         Selection.Selected -= OnSelected;
         ConflictEditor.Dispose();
         Discard.Dispose();
+        Ignore.Dispose();
         Operation.Dispose();
         ConflictActions.Dispose();
         Options.Dispose();

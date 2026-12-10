@@ -213,7 +213,8 @@ internal static class CompositionRoot
             new ConflictActionsViewModel(new ConflictWorkflow(mutations, sessions, index), sessions, state, overlay),
             editor,
             new ChangeListOptionsViewModel(preferences, state));
-        return new ChangesViewModel(sessions, new RepositoryChangesWorkflow(mutations, index), state, actions);
+        var ignore = new IgnoreViewModel(new IgnoreWorkflow(mutations, sessions, new GitIgnoreService(runner, IdentityEnvironment.Inherited)), sessions, state, overlay, preferences);
+        return new ChangesViewModel(sessions, new RepositoryChangesWorkflow(mutations, index), state, actions, ignore);
     }
 
     private static CommitViewModel Composer(CommitWorkflow commits, RepositorySessionService sessions, OperationStateViewModel state, OverlayViewModel overlay) =>

@@ -24,6 +24,8 @@ public sealed record PreferencesResult(
 
     public bool CherryPickSourceLine { get; init; }
 
+    public IgnoreDestination IgnoreDestination { get; init; } = IgnoreDestination.Repository;
+
     public IReadOnlyList<RepositoryGroup> RepositoryGroups { get; init; } = Array.Empty<RepositoryGroup>();
     public FileHistoryOptions FileHistory { get; init; } = FileHistoryOptions.Default;
 

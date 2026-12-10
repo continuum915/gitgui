@@ -26,7 +26,7 @@ public static class PaletteCommands
         }
 
         yield return Item("Refresh", repository.RefreshCommand, NeedsRepository, "F5", ["reload", "status"]);
-        foreach (var item in WorkingTree(workspace, sidebar, repository, NeedsRepository))
+        foreach (var item in PaletteWorkingTree.Items(workspace, sidebar, repository, NeedsRepository))
         {
             yield return item;
         }
@@ -137,38 +137,6 @@ public static class PaletteCommands
         yield return Item(force.Label, force.ShowCommand, () => force.Hint, aliases: ["force", "push --force", "overwrite remote"]) with { RecentKey = "Force push…" };
     }
 
-    // Staging, committing, aborting an operation in progress (only while one is) and stashing.
-    private static IEnumerable<PaletteItem> WorkingTree(WorkspaceViewModel workspace, SidebarViewModel sidebar, RepositoryBarViewModel repository, Func<string?> needsRepository)
-    {
-        yield return Item("Stage all", workspace.Changes.StageAllCommand, needsRepository, aliases: ["add"]);
-        yield return Item("Unstage all", workspace.Changes.UnstageAllCommand, needsRepository, aliases: ["reset"]);
-        yield return Item("Commit…", FocusComposer(workspace, repository), needsRepository, aliases: ["message"]);
-        yield return Item("Amend last commit", AmendLast(workspace), () => workspace.Commit.Amend.Unavailable, aliases: ["reword", "commit --amend"]);
-        var discard = workspace.Changes.Discard;
-        yield return Item("Discard all changes…", discard.DiscardAllCommand, () => discard.AllHint, aliases: ["reset --hard", "throw away"]);
-        var operation = workspace.Changes.Operation;
-        var all = operation.AllFiles;
-        if (all.IsVisible)
-        {
-            yield return Item(all.UseOursLabel, all.UseOursCommand, () => all.Hint, aliases: ["ours", "resolve all"]) with { RecentKey = "Use the left side in all files…" };
-            yield return Item(all.UseTheirsLabel, all.UseTheirsCommand, () => all.Hint, aliases: ["theirs", "resolve all"]) with { RecentKey = "Use the right side in all files…" };
-        }
-
-        if (operation.IsOperation)
-        {
-            yield return Item(operation.AbortLabel, operation.AbortCommand, () => operation.AbortHint, aliases: ["abort", "cancel", "stop"]);
-            var steps = operation.Steps;
-            if (steps.IsVisible)
-            {
-                yield return Item(steps.ContinueLabel, steps.ContinueCommand, () => steps.ContinueHint, aliases: ["continue", "go on", "next"]);
-                yield return Item("Skip this commit…", steps.SkipCommand, () => steps.SkipHint, aliases: ["skip", "drop commit"]);
-            }
-        }
-
-        var stashes = sidebar.Lists.Stashes.Actions;
-        yield return Item("Stash changes…", stashes.SaveCommand, () => stashes.SaveHint, aliases: ["save", "shelve"]);
-    }
-
     private static IEnumerable<PaletteItem> Repositories(ToolbarViewModel toolbar, Func<string?> needsRepository)
     {
         var create = toolbar.Picker.Create;
@@ -217,6 +185,6 @@ public static class PaletteCommands
         },
         () => workspace.Commit.Amend.CanAmend);
 
-    private static PaletteItem Item(string label, ICommand command, Func<string?>? reason, string? shortcut = null, IReadOnlyList<string>? aliases = null) =>
+    internal static PaletteItem Item(string label, ICommand command, Func<string?>? reason, string? shortcut = null, IReadOnlyList<string>? aliases = null) =>
         new(Section, label, command) { Reason = reason, Shortcut = shortcut, Aliases = aliases ?? [], RecentKey = label };
 }

@@ -18,6 +18,7 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
     private MergeMode _mergeMode;
     private ConflictLayout _conflictLayout = ConflictLayout.Default;
     private bool _cherryPickSourceLine;
+    private IgnoreDestination _ignoreDestination;
     private IReadOnlyList<RepositoryGroup> _groups = Array.Empty<RepositoryGroup>();
     private FileHistoryOptions _fileHistory = FileHistoryOptions.Default;
     private IReadOnlyList<SavedIdentity> _identities = Array.Empty<SavedIdentity>();
@@ -42,6 +43,7 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
             _mergeMode = state.MergeMode;
             _conflictLayout = state.ConflictLayout ?? ConflictLayout.Default;
             _cherryPickSourceLine = state.CherryPickSourceLine;
+            _ignoreDestination = Enum.IsDefined(state.IgnoreDestination) ? state.IgnoreDestination : IgnoreDestination.Repository;
             _groups = RepositoryGroupList.Normalize(state.RepositoryGroups ?? Array.Empty<RepositoryGroup>());
             _fileHistory = state.FileHistory ?? FileHistoryOptions.Default;
             _identities = state.Identities ?? Array.Empty<SavedIdentity>();
@@ -108,6 +110,12 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
         return await SaveAsync("The cherry-pick option could not be saved", cancellationToken);
     }
 
+    public async Task<PreferencesResult> SetIgnoreDestinationAsync(IgnoreDestination destination, CancellationToken cancellationToken = default)
+    {
+        _ignoreDestination = Enum.IsDefined(destination) ? destination : IgnoreDestination.Repository;
+        return await SaveAsync("The ignore file choice could not be saved", cancellationToken);
+    }
+
     public async Task<PreferencesResult> SetRepositoryGroupsAsync(IReadOnlyList<RepositoryGroup> groups, CancellationToken cancellationToken = default)
     {
         var previous = _groups;
@@ -145,7 +153,7 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
     {
         try
         {
-            await _store.SaveAsync(new AppState(_current, _recents) { Settings = _settings, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities }, cancellationToken);
+            await _store.SaveAsync(new AppState(_current, _recents) { Settings = _settings, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, IgnoreDestination = _ignoreDestination, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities }, cancellationToken);
             return Result(_current);
         }
         catch (OperationCanceledException)
@@ -159,5 +167,5 @@ public sealed class RepositoryPreferencesService : IRepositoryPreferencesService
     }
 
     private PreferencesResult Result(string? current, string? warning = null) =>
-        new(current, _recents, warning) { Settings = _settings, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities };
+        new(current, _recents, warning) { Settings = _settings, SidebarHidden = _sidebarHidden, PaneWidths = _paneWidths, RecentCommands = _recentCommands, MergeMode = _mergeMode, ConflictLayout = _conflictLayout, CherryPickSourceLine = _cherryPickSourceLine, IgnoreDestination = _ignoreDestination, RepositoryGroups = _groups, FileHistory = _fileHistory, Identities = _identities };
 }

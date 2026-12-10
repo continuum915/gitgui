@@ -36,6 +36,9 @@ public interface IRepositoryPreferencesService
     /// <summary>Remembers the cherry-pick dialog's "cherry picked from" choice (<c>-x</c>), keeping every other saved preference.</summary>
     Task<PreferencesResult> SetCherryPickSourceLineAsync(bool add, CancellationToken cancellationToken = default);
 
+    /// <summary>Remembers where the Ignore dialog wrote, keeping every other saved preference.</summary>
+    Task<PreferencesResult> SetIgnoreDestinationAsync(IgnoreDestination destination, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Replaces the repository groups (normalized), keeping every other saved preference. When the save fails the previous groups are
     /// kept, so a later save never writes groups the user was told were not saved.
