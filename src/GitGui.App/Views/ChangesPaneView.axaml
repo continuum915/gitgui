@@ -143,7 +143,7 @@
           </Button>
           <TextBlock Classes="title" Text="STAGED" /><TextBlock Classes="n" Text="{Binding Changes.StagedList.CountText}" /><Panel />
         </DockPanel>
-        <ListBox x:Name="StagedRows" Grid.Row="4" Classes="rows" MaxHeight="240" IsVisible="{Binding Changes.StagedList.HasShown}" ItemsSource="{Binding Changes.StagedList.Rows}" SelectedItem="{Binding Changes.Selection.StagedRow}" AutomationProperties.Name="Staged changes">
+        <ListBox x:Name="StagedRows" Grid.Row="4" Classes="rows" SelectionMode="Multiple" MaxHeight="240" IsVisible="{Binding Changes.StagedList.HasShown}" ItemsSource="{Binding Changes.StagedList.Rows}" SelectedItem="{Binding Changes.Selection.StagedRow}" AutomationProperties.Name="Staged changes">
           <ListBox.ContextMenu>
             <!-- The row's file history or blame (a right-click selects the row first) -->
             <ContextMenu AutomationProperties.Name="File actions">
@@ -168,7 +168,7 @@
         </DockPanel>
         <TextBlock Grid.Row="6" Classes="note-row" IsVisible="{Binding Changes.ShowsWorkingNote}" Text="Everything is staged" />
         <TextBlock Grid.Row="6" Classes="note-row" IsVisible="{Binding Changes.WorkingList.ShowsFilterNote}" Text="No changed files match the filter" />
-        <ListBox x:Name="WorkingRows" Grid.Row="7" Classes="rows" VerticalAlignment="Top" IsVisible="{Binding Changes.WorkingList.HasShown}" ItemsSource="{Binding Changes.WorkingList.Rows}" SelectedItem="{Binding Changes.Selection.WorkingRow}" AutomationProperties.Name="Unstaged changes">
+        <ListBox x:Name="WorkingRows" Grid.Row="7" Classes="rows" SelectionMode="Multiple" VerticalAlignment="Top" IsVisible="{Binding Changes.WorkingList.HasShown}" ItemsSource="{Binding Changes.WorkingList.Rows}" SelectedItem="{Binding Changes.Selection.WorkingRow}" AutomationProperties.Name="Unstaged changes">
           <ListBox.ContextMenu>
             <!-- The row's file history or blame (a right-click selects the row first) -->
             <ContextMenu AutomationProperties.Name="File actions">

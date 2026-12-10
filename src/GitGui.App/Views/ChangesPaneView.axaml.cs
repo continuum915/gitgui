@@ -14,8 +14,8 @@ public partial class ChangesPaneView : UserControl
     public ChangesPaneView()
     {
         InitializeComponent();
-        KeepRows(StagedRows, selection => selection.StagedRow);
-        KeepRows(WorkingRows, selection => selection.WorkingRow);
+        KeepRows(StagedRows, ChangeSection.Staged);
+        KeepRows(WorkingRows, ChangeSection.Working);
         StagedRows.AddHandler(KeyDownEvent, OnRowsKeyDown, RoutingStrategies.Tunnel);
         WorkingRows.AddHandler(KeyDownEvent, OnRowsKeyDown, RoutingStrategies.Tunnel);
 
@@ -57,13 +57,15 @@ public partial class ChangesPaneView : UserControl
         }
     }
 
+    // Shift and Ctrl clicks select more rows; the list binds only the primary row, so the rest are reported here.
     // Opening or closing a folder, staging, or a refresh replaces the rows, and with them the selected and focused row.
     // A folder row selected again while the rows change can be dropped by the list (files are not), so once the new rows
-    // are shown the selection is put back. When the list had the keyboard and nothing else took it, the selected row
-    // gets it back so the arrow keys keep working.
-    private void KeepRows(ListBox list, Func<ChangeSelectionViewModel, object?> selected)
+    // are shown the selection is put back, the other selected rows with it. When the list had the keyboard and nothing
+    // else took it, the selected row gets it back so the arrow keys keep working.
+    private void KeepRows(ListBox list, ChangeSection section)
     {
         var focused = false;
+        list.SelectionChanged += (_, _) => Selection?.Report(section, [.. list.SelectedItems!.Cast<object>()]);
         list.GotFocus += (_, _) => focused = true;
         list.LostFocus += (_, _) => Dispatcher.UIThread.Post(() => focused = list.IsKeyboardFocusWithin || FocusIsGone(list), DispatcherPriority.Input);
         list.PropertyChanged += (_, e) =>
@@ -76,10 +78,10 @@ public partial class ChangesPaneView : UserControl
             Dispatcher.UIThread.Post(
                 () =>
                 {
-                    if (DataContext is WorkspaceViewModel { Changes.Selection: var selection } && selected(selection) is { } row
-                        && !ReferenceEquals(list.SelectedItem, row) && list.Items.Contains(row))
+                    if (Selection is { } selection && (section == ChangeSection.Staged ? selection.StagedRow : selection.WorkingRow) is { } primary
+                        && list.Items.Contains(primary))
                     {
-                        list.SelectedItem = row;
+                        Restore(list, primary, selection.Rows(section));
                     }
 
                     if (focused && FocusIsGone(list))
@@ -89,6 +91,22 @@ public partial class ChangesPaneView : UserControl
                 },
                 DispatcherPriority.Background);
         };
+    }
+
+    private ChangeSelectionViewModel? Selection => (DataContext as WorkspaceViewModel)?.Changes.Selection;
+
+    // Setting the primary row clears the others, so it goes first; the rest are added to it.
+    private static void Restore(ListBox list, object primary, IReadOnlyList<object> rows)
+    {
+        if (!ReferenceEquals(list.SelectedItem, primary))
+        {
+            list.SelectedItem = primary;
+        }
+
+        foreach (var row in rows.Where(row => !list.SelectedItems!.Contains(row) && list.Items.Contains(row)).ToArray())
+        {
+            list.SelectedItems!.Add(row);
+        }
     }
 
     private static bool FocusIsGone(Visual list) =>

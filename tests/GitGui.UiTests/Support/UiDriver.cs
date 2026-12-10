@@ -102,12 +102,15 @@ internal sealed class UiDriver : IDisposable
             .OfType<T>()
             .Where(control => control.IsEffectivelyVisible && AutomationProperties.GetName(control) == automationName);
 
-    public async Task ClickAsync(Control control)
+    public Task ClickAsync(Control control) => ClickAsync(control, RawInputModifiers.None);
+
+    /// <summary>Clicks the middle of <paramref name="control"/> holding <paramref name="modifiers"/> (Shift, Control), with either button.</summary>
+    public async Task ClickAsync(Control control, RawInputModifiers modifiers, MouseButton button = MouseButton.Left)
     {
         var centre = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), Window)
             ?? throw new InvalidOperationException($"{control.GetType().Name} is not in the window.");
-        Window.MouseDown(centre, MouseButton.Left);
-        Window.MouseUp(centre, MouseButton.Left);
+        Window.MouseDown(centre, button, modifiers);
+        Window.MouseUp(centre, button, modifiers);
         await SettleAsync();
     }
 

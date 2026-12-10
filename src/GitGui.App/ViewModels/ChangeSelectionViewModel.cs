@@ -1,14 +1,17 @@
 namespace GitGui.App.ViewModels;
 
 /// <summary>
-/// The Changes pane's selection: one file (in the Conflicts or Changes list, or in Staged) or one folder row. Choosing a
-/// file raises <see cref="Selected"/> with its diff; choosing a folder keeps the diff that was showing.
+/// The Changes pane's selection: one file (in the Conflicts or Changes list, or in Staged) or one folder row, the
+/// primary row. Choosing a file raises <see cref="Selected"/> with its diff; choosing a folder keeps the diff that was
+/// showing. Shift and Ctrl add rows of the same list (<see cref="Rows"/>); the primary row stays the one the diff shows.
 /// </summary>
 public sealed class ChangeSelectionViewModel : ViewModelBase
 {
     private ChangeEntryViewModel? _working;
     private ChangeEntryViewModel? _staged;
     private ChangeFolderViewModel? _folder;
+    private IReadOnlyList<object> _workingRows = [];
+    private IReadOnlyList<object> _stagedRows = [];
     private bool _rebuilding;
 
     /// <summary>Raised with the comparison of a file the user (or code) selected.</summary>
@@ -50,25 +53,97 @@ public sealed class ChangeSelectionViewModel : ViewModelBase
     /// <summary>A folder row is selected: the lists' File history and Blame are off (they act on a file).</summary>
     public bool IsFolderSelected => _folder is not null;
 
+    /// <summary>More than one row is selected: File history and Blame are off, Stage and Unstage take them all.</summary>
+    public bool IsMultiple => Section is { } section && Rows(section).Count > 1;
+
+    /// <summary>The list the primary row is in, or null when nothing is selected.</summary>
+    public ChangeSection? Section => _folder?.Section ?? File?.Section;
+
+    /// <summary>
+    /// The rows selected in <paramref name="section"/>'s list: what the list last reported, when it holds the primary row;
+    /// else the primary row alone; empty when the selection is in another list.
+    /// </summary>
+    public IReadOnlyList<object> Rows(ChangeSection section)
+    {
+        object? primary = _folder is not null ? _folder : File;
+        if (primary is null || Section != section)
+        {
+            return [];
+        }
+
+        var rows = section switch { ChangeSection.Staged => _stagedRows, ChangeSection.Working => _workingRows, _ => [] };
+        return rows.Contains(primary) ? rows : [primary];
+    }
+
+    /// <summary>The distinct files the selected rows in <paramref name="section"/> stand for: a folder gives the shown files inside it.</summary>
+    public IReadOnlyList<string> Paths(ChangeSection section) =>
+        [.. Rows(section).SelectMany(row => row is ChangeFolderViewModel folder ? folder.Paths : [((ChangeEntryViewModel)row).Path]).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The list's selected rows after a Shift or Ctrl click (the list keeps the primary row in step itself). An empty
+    /// report, and anything reported while the rows are replaced, is ignored: the lists clear themselves then.
+    /// </summary>
+    public void Report(ChangeSection section, IReadOnlyList<object> rows)
+    {
+        if (_rebuilding || rows.Count == 0)
+        {
+            return;
+        }
+
+        SetRows(section, rows);
+        Raise(nameof(IsMultiple));
+    }
+
     /// <summary>Selects a file (or nothing) without raising <see cref="Selected"/>; the caller shows its diff.</summary>
     public void Reset(ChangeEntryViewModel? file) => Assign(file, null);
 
     /// <summary>
     /// Replaces the lists, then selects the same folder, or the same file followed by path, in the new rows. The lists
-    /// clear their selection while their items change; those writes are taken as they come and then overwritten.
+    /// clear their selection while their items change; those writes are taken as they come and then overwritten. Other
+    /// selected rows still shown (same list, same path) stay selected; when the primary row is no longer in its list
+    /// (a filter hid it) the first of them takes its place.
     /// </summary>
-    public void Rebuild(Action replace, Func<ChangeEntryViewModel?, ChangeEntryViewModel?> follow, Func<ChangeFolderViewModel, ChangeFolderViewModel?> folder)
+    public void Rebuild(Action replace, Func<ChangeEntryViewModel?, ChangeEntryViewModel?> follow, Func<ChangeFolderViewModel, ChangeFolderViewModel?> folder, Func<ChangeSection, IReadOnlyList<object>> shown)
     {
-        var (previous, previousFolder) = (File, _folder);
+        var (previous, previousFolder, section) = (File, _folder, Section);
+        var keys = section is { } before ? Rows(before).Select(Key).ToHashSet() : [];
         _rebuilding = true;
         try
         {
             replace();
+            IReadOnlyList<object> kept = section is ChangeSection.Working or ChangeSection.Staged ? [.. shown(section.Value).Where(row => keys.Contains(Key(row)))] : [];
             Assign(previousFolder is null ? follow(previous) : null, previousFolder is null ? null : folder(previousFolder));
+            if (kept.Count > 0 && Section != section)
+            {
+                Assign(kept[0] as ChangeEntryViewModel, kept[0] as ChangeFolderViewModel);
+            }
+
+            if (Section == section && kept.Count > 0)
+            {
+                SetRows(section!.Value, kept);
+            }
         }
         finally
         {
             _rebuilding = false;
+        }
+
+        Raise(nameof(IsMultiple));
+    }
+
+    // A row's identity across rebuilds: folders and files are matched by path, never with each other.
+    private static (bool Folder, string Path) Key(object row) =>
+        row is ChangeFolderViewModel folder ? (true, folder.Path) : (false, ((ChangeEntryViewModel)row).Path);
+
+    private void SetRows(ChangeSection section, IReadOnlyList<object> rows)
+    {
+        if (section == ChangeSection.Staged)
+        {
+            _stagedRows = rows;
+        }
+        else
+        {
+            _workingRows = rows;
         }
     }
 
@@ -76,7 +151,7 @@ public sealed class ChangeSelectionViewModel : ViewModelBase
     {
         var staged = file is { Section: ChangeSection.Staged };
         (_working, _staged, _folder) = (staged ? null : file, staged ? file : null, folder);
-        foreach (var name in new[] { nameof(Working), nameof(Staged), nameof(File), nameof(WorkingRow), nameof(StagedRow), nameof(Folder), nameof(IsFolderSelected) })
+        foreach (var name in new[] { nameof(Working), nameof(Staged), nameof(File), nameof(WorkingRow), nameof(StagedRow), nameof(Folder), nameof(IsFolderSelected), nameof(Section), nameof(IsMultiple) })
         {
             Raise(name);
         }

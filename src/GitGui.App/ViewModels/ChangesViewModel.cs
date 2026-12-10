@@ -155,16 +155,20 @@ public sealed class ChangesViewModel : ViewModelBase
             ComparisonSelected?.Invoke(this, Selection.File?.Comparison);
         });
 
-    // The filter, the view or a folder changed: the diff stays, unless the file it shows is no longer listed.
-    private void OnOptionsChanged(object? sender, EventArgs e)
-    {
-        var before = Selection.File;
-        Rebuild(_snapshot);
-        if (before is not null && Selection.File is null)
+    // The filter, the view or a folder changed: the diff stays, unless the file it shows is no longer listed (then it
+    // shows the selected file that took its place, or nothing). Run on the UI context (as a refresh is) so the lists
+    // hear of the new rows while the selection is being carried over; a click's context can differ, and the lists
+    // would then clear their selection after it.
+    private void OnOptionsChanged(object? sender, EventArgs e) =>
+        RunOnUiContext(() =>
         {
-            ComparisonSelected?.Invoke(this, null);
-        }
-    }
+            var before = Selection.File;
+            Rebuild(_snapshot);
+            if (before is not null && (Selection.File?.Path != before.Path || Selection.File.Section != before.Section))
+            {
+                ComparisonSelected?.Invoke(this, Selection.File?.Comparison);
+            }
+        });
 
     // Selection is restored by path (and section) after the lists are replaced, because the list control
     // clears its selection whenever its items change. Rows are rebuilt from fresh entries so the tree layout binds anew.
@@ -184,9 +188,13 @@ public sealed class ChangesViewModel : ViewModelBase
                 }
             },
             previous => ChangeSections.Reselect(previous, [.. _workingList.Files], [.. _stagedList.Files], _conflicts),
-            folder => (folder.Section == ChangeSection.Staged ? _stagedList : _workingList).Folder(folder.Path));
+            folder => List(folder.Section).Folder(folder.Path),
+            section => List(section).Rows);
         Staging.Refresh();
     }
+
+    // Conflicts never hold more than the one selected row, so only the Staged and Changes lists are looked up.
+    private ChangeListView List(ChangeSection section) => section == ChangeSection.Staged ? _stagedList : _workingList;
 
     private static IReadOnlyList<ChangeEntryViewModel> Build(RepositorySnapshot? snapshot, ChangeSection section, ICommand? command, ICommand? discard = null)
     {
