@@ -43,6 +43,7 @@
     <Compile Include="..\GitGui.UnitTests\Support\FakeLockFiles.cs" Link="Support\FakeLockFiles.cs" />
     <Compile Include="..\GitGui.UnitTests\Support\FakeIdentity.cs" Link="Support\FakeIdentity.cs" />
     <Compile Include="..\GitGui.UnitTests\Support\FakeHosting.cs" Link="Support\FakeHosting.cs" />
+    <Compile Include="..\GitGui.UnitTests\Support\FakeIgnores.cs" Link="Support\FakeIgnores.cs" />
   </ItemGroup>
 
   <ItemGroup>
