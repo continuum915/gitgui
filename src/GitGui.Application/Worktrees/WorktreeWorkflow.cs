@@ -19,6 +19,9 @@ public interface IWorktreeWorkflow
     /// <summary>Uncommitted work in one worktree, or null when it cannot be read (a missing folder, say).</summary>
     Task<GitChangeCount?> ChangeCountAsync(string worktreePath, CancellationToken cancellationToken = default);
 
+    /// <summary>The base and each worktree branch's distance from it, or null when there is no base or it cannot be read.</summary>
+    Task<GitBaseDistances?> BaseDistancesAsync(IReadOnlyList<GitWorktree> worktrees, CancellationToken cancellationToken = default);
+
     /// <summary>The main worktree of the clone <paramref name="path"/> belongs to (its identity), or null when Git cannot say.</summary>
     Task<string?> MainWorktreeOfAsync(string path, CancellationToken cancellationToken = default);
 }
@@ -71,6 +74,28 @@ public sealed class WorktreeWorkflow : IWorktreeWorkflow
         try
         {
             return await _worktrees.ChangeCountAsync(worktreePath, snapshot.Session.Executable, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<GitBaseDistances?> BaseDistancesAsync(IReadOnlyList<GitWorktree> worktrees, CancellationToken cancellationToken = default)
+    {
+        if (_sessions.Current is not { } snapshot)
+        {
+            return null;
+        }
+
+        // Older Git counts one branch per call, so it gets the same cap as the change counts.
+        var branches = worktrees.Where(worktree => worktree is { Branch: not null, IsMissing: false, IsBare: false }).Select(worktree => worktree.Branch!).Distinct().ToArray();
+        var executable = snapshot.Session.Executable;
+        var counted = GitBaseDistance.CanCountInOneCall(executable.Version) ? branches : branches.Take(CountLimit).ToArray();
+        try
+        {
+            var main = worktrees.FirstOrDefault(worktree => worktree.IsMain)?.Branch;
+            return await _worktrees.BaseDistancesAsync(snapshot.Session.Root, main, counted, executable, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

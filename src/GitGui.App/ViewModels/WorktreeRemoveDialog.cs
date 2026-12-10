@@ -5,7 +5,8 @@ namespace GitGui.App.ViewModels;
 /// <summary>
 /// The Remove worktree confirmation for a worktree's state: a record whose folder is gone,
 /// a clean worktree (normal confirmation), one with changes or a lock (danger confirmation, "warn, don't restrict"). The open
-/// worktree says the window moves to the main worktree first. The branch is always kept.
+/// worktree says the window moves to the main worktree first. The branch is always kept; whether its work is in the base
+/// (as the row last read it) is said, but does not change how hard the confirmation is.
 /// </summary>
 public static class WorktreeRemoveDialog
 {
@@ -22,6 +23,11 @@ public static class WorktreeRemoveDialog
                 Command(row.Path, "--force"), "Remove anyway", kept), WorktreeRemoveForce.Changes),
             _ => (Plain($"Remove worktree {row.Name}?", $"The folder {row.Path} is deleted. {kept}", row.Path, "Remove"), WorktreeRemoveForce.None)
         };
+
+        if (!row.IsMissing && row.Base is { } text)
+        {
+            dialog.Callouts.Add(new Callout(CalloutKind.Info, text.RemoveLine));
+        }
 
         if (row.IsOpen)
         {

@@ -28,9 +28,10 @@ public sealed class SidebarWorktreeTests
                 FakeWorktrees.Make(Gone, "audit-log", missing: true)]);
             git.Worktrees.Counts[@"C:\src\ledger-service.rounding"] = new GitGui.Domain.Git.GitChangeCount(2, 0);
             git.AddRepository(Spike, SampleRepository.Status());
+            git.Worktrees.ArrangeDistances((SampleRepository.Branch, 3, 2), ("fix/rounding", 0, 1), ("release/2.4", 14, 0));
         });
         await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0 && ui.Ui.Worktrees.Rows.Count == 6);
-        await ui.UntilAsync(() => ui.Ui.Worktrees.Rows.Any(row => row.HasChanges));
+        await ui.UntilAsync(() => ui.Ui.Worktrees.Rows.Any(row => row.HasChanges) && ui.Ui.Worktrees.Rows.Any(row => row.IsMerged));
         ui.Ui.Overlay.CloseToastCommand.Execute(null);
         await ui.SettleAsync();
         return ui;
@@ -47,6 +48,9 @@ public sealed class SidebarWorktreeTests
         Assert.True(ui.Find<Button>("Worktree audit").IsEffectivelyVisible);
         Assert.Equal("Clean up (1)", ui.Find<Button>("Clean up missing worktrees").Content);
         Assert.Equal("ledger-service", ui.Find<TextBlock>("Clone name").Text);
+        Assert.Equal("3 not in main", ui.Ui.Worktrees.Open!.BaseLabel);
+        Assert.True(ui.Ui.Worktrees.Rows.Single(row => row.Name == "rounding").IsMerged);
+        Assert.Equal("14 not in main", ui.Ui.Worktrees.Rows.Single(row => row.Name == "ledger-service-usb").BaseLabel);
         ui.Render("sidebar-worktrees", Theme(theme));
         BindingErrors.AssertNone();
     }

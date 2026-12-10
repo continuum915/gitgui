@@ -125,8 +125,9 @@ public sealed class ReadmeScreenshotTests
                 GitGui.UnitTests.Support.FakeWorktrees.Make(@"C:\src\ledger-service.spike", null),
                 GitGui.UnitTests.Support.FakeWorktrees.Make(@"E:\ledger-service-usb", "release/2.4", locked: true, lockReason: "on a USB drive")]);
             git.Worktrees.Counts[@"C:\src\ledger-service.rounding"] = new GitChangeCount(2, 0);
+            git.Worktrees.ArrangeDistances((SampleRepository.Branch, 3, 2), ("fix/rounding", 0, 1), ("release/2.4", 14, 0));
         });
-        await ui.UntilAsync(() => ui.Ui.Worktrees.Rows.Count == 5 && ui.Ui.Worktrees.Rows.Any(row => row.HasChanges));
+        await ui.UntilAsync(() => ui.Ui.Worktrees.Rows.Count == 5 && ui.Ui.Worktrees.Rows.Any(row => row.HasChanges) && ui.Ui.Worktrees.Rows.Any(row => row.IsMerged));
         await CleanAsync(ui);
         ui.Render("readme-worktrees", ThemeVariant.Dark);
     }

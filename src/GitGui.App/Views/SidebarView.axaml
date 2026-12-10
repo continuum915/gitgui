@@ -36,13 +36,17 @@
             <Border Grid.RowSpan="2" Classes="stripe" Margin="0,6" CornerRadius="1" Background="{DynamicResource Clone0Brush}" />
             <c:GlyphIcon Grid.Column="2" Grid.RowSpan="2" Classes="small accent" VerticalAlignment="Center" Data="{x:Static c:Icons.Check}" />
             <TextBlock Grid.Column="4" FontWeight="Medium" VerticalAlignment="Bottom" Text="{Binding Repository.RepositoryName}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Grid.Column="4" Grid.Row="1" Classes="mono faint" VerticalAlignment="Top" Text="{Binding Repository.Branch}" TextTrimming="CharacterEllipsis" />
+            <Grid Grid.Column="4" Grid.Row="1" ColumnDefinitions="*,Auto" VerticalAlignment="Top">
+              <TextBlock Classes="mono faint" Text="{Binding Repository.Branch}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" Classes="mono faint" Margin="6,0,0,0" Text="{Binding Lists.Worktrees.Open.BaseLabel, FallbackValue=''}" IsVisible="{Binding Lists.Worktrees.Open.BaseLabel, FallbackValue=False, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{Binding Lists.Worktrees.Open.Base.Explanation, FallbackValue={x:Null}}" AutomationProperties.Name="Commits not in the base" />
+            </Grid>
             <StackPanel Grid.Column="5" Grid.RowSpan="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
               <Panel Classes="pointer-only">
                 <Button Classes="ibtn" IsVisible="{Binding Lists.Worktrees.Open.CanRemove, FallbackValue=False}" Command="{Binding Lists.Worktrees.Actions.RemoveCommand}" CommandParameter="{Binding Lists.Worktrees.Open}" ToolTip.Tip="Remove this worktree…" AutomationProperties.Name="Remove the open worktree"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
               </Panel>
               <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsMain, FallbackValue=False}"><TextBlock Text="main" /></Border>
               <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsLocked, FallbackValue=False}" ToolTip.Tip="{Binding Lists.Worktrees.Open.Tooltip, FallbackValue=''}"><TextBlock Text="locked" /></Border>
+              <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsMerged, FallbackValue=False}" ToolTip.Tip="{Binding Lists.Worktrees.Open.Base.Explanation, FallbackValue=''}"><TextBlock Text="merged" /></Border>
               <TextBlock Classes="mono" Foreground="{DynamicResource ModBrush}" IsVisible="{Binding Workspace.ChangeCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="Changed files not yet committed" AutomationProperties.Name="Uncommitted files">
                 <Run Text="●" /><Run Text="{Binding Workspace.ChangeCountText}" />
               </TextBlock>
@@ -58,11 +62,15 @@
                   <Border Grid.RowSpan="2" Classes="stripe" Margin="0,6" CornerRadius="1" Background="{DynamicResource Clone0Brush}" />
                   <c:GlyphIcon Grid.Column="2" Grid.RowSpan="2" Classes="small" VerticalAlignment="Center" Data="{x:Static c:Icons.Worktree}" />
                   <TextBlock Grid.Column="4" FontWeight="Medium" VerticalAlignment="Bottom" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Classes.faint="{Binding IsMissing}" />
-                  <TextBlock Grid.Column="4" Grid.Row="1" Classes="mono faint" VerticalAlignment="Top" Text="{Binding BranchText}" TextTrimming="CharacterEllipsis" />
+                  <Grid Grid.Column="4" Grid.Row="1" ColumnDefinitions="*,Auto" VerticalAlignment="Top">
+                    <TextBlock Classes="mono faint" Text="{Binding BranchText}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Classes="mono faint" Margin="6,0,0,0" Text="{Binding BaseLabel}" IsVisible="{Binding BaseLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </Grid>
                   <StackPanel Grid.Column="5" Grid.RowSpan="2" Classes="hide-on-hover" Orientation="Horizontal" Spacing="5" Margin="6,0,0,0" VerticalAlignment="Center">
                     <Border Classes="wtpill" IsVisible="{Binding IsMain}"><TextBlock Text="main" /></Border>
                     <Border Classes="wtpill" IsVisible="{Binding IsLocked}"><TextBlock Text="locked" /></Border>
                     <Border Classes="wtpill" IsVisible="{Binding IsMissing}"><TextBlock Text="missing" /></Border>
+                    <Border Classes="wtpill" IsVisible="{Binding IsMerged}"><TextBlock Text="merged" /></Border>
                     <TextBlock Classes="mono" Foreground="{DynamicResource ModBrush}" IsVisible="{Binding HasChanges}" Text="{Binding ChangeText}" ToolTip.Tip="Changed files not yet committed" />
                   </StackPanel>
                   <StackPanel Grid.Column="5" Grid.RowSpan="2" Classes="hov" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0" VerticalAlignment="Center">

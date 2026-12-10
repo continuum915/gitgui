@@ -90,6 +90,9 @@ public sealed class GitWorktreeService : IGitWorktreeService
         return new GitChangeCount(lines.Length - untracked, untracked);
     }
 
+    public Task<GitBaseDistances?> BaseDistancesAsync(string repositoryPath, string? mainBranch, IReadOnlyList<string> branches, GitExecutableInfo executable, CancellationToken cancellationToken = default) =>
+        new BaseDistanceReader(_processRunner).ReadAsync(repositoryPath, mainBranch, branches, executable, cancellationToken);
+
     // Git's own words for the two common refusals; anything else keeps Git's text in the details.
     private static string RemoveRefusal(string path, GitCommandResult result) =>
         result.StandardError.Contains("modified or untracked files", StringComparison.OrdinalIgnoreCase)

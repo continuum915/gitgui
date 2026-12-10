@@ -86,6 +86,24 @@ internal sealed class FakeWorktrees(FakeGit git) : IGitWorktreeService
         return Task.CompletedTask;
     }
 
+    /// <summary>What <see cref="BaseDistancesAsync"/> returns; null means the clone has no base.</summary>
+    public GitBaseDistances? Distances { get; set; }
+
+    public List<IReadOnlyList<string>> DistanceCalls { get; } = new();
+
+    public Exception? DistanceFailure { get; set; }
+
+    /// <summary>Sets <see cref="Distances"/> against origin/main: (branch, not in main, main only) per branch.</summary>
+    public void ArrangeDistances(params (string Branch, int NotInBase, int BaseOnly)[] branches) =>
+        Distances = new GitBaseDistances(new GitBase("refs/remotes/origin/main", "origin/main", "main"),
+            branches.ToDictionary(branch => branch.Branch, branch => new GitBaseDistance(branch.NotInBase, branch.BaseOnly)));
+
+    public Task<GitBaseDistances?> BaseDistancesAsync(string repositoryPath, string? mainBranch, IReadOnlyList<string> branches, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        DistanceCalls.Add(branches);
+        return DistanceFailure is not null ? Task.FromException<GitBaseDistances?>(DistanceFailure) : Task.FromResult(Distances);
+    }
+
     public Task<GitChangeCount> ChangeCountAsync(string worktreePath, GitExecutableInfo executable, CancellationToken cancellationToken = default) =>
         Task.FromResult(Counts.TryGetValue(worktreePath, out var count) ? count : new GitChangeCount(0, 0));
 }

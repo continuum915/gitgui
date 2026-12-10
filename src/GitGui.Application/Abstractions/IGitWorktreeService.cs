@@ -22,4 +22,11 @@ public interface IGitWorktreeService
 
     /// <summary>Changed and untracked files in the worktree at <paramref name="worktreePath"/>.</summary>
     Task<GitChangeCount> ChangeCountAsync(string worktreePath, GitExecutableInfo executable, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The base (origin's default branch; else that of the remote <paramref name="mainBranch"/> tracks; else a local main or
+    /// master) and each of <paramref name="branches"/> counted against it, from local refs. Null when there is no base. On Git
+    /// older than 2.41 this is one Git call per branch, so callers cap the list.
+    /// </summary>
+    Task<GitBaseDistances?> BaseDistancesAsync(string repositoryPath, string? mainBranch, IReadOnlyList<string> branches, GitExecutableInfo executable, CancellationToken cancellationToken = default);
 }

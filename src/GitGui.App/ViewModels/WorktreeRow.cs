@@ -5,7 +5,7 @@ namespace GitGui.App.ViewModels;
 
 /// <summary>
 /// A worktree of the clone in the sidebar (and the repository menu): its short folder name, branch or detached commit, pills
-/// (main, locked, missing) and, once read in the background, its uncommitted-file count.
+/// (main, locked, missing, merged) and, once read in the background, its uncommitted-file count and its commits not in the base.
 /// </summary>
 public sealed partial class WorktreeRow : ObservableObject
 {
@@ -13,6 +13,11 @@ public sealed partial class WorktreeRow : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasChanges))]
     private string _changeText = string.Empty;
+
+    /// <summary>The branch measured against the base, or null when there is nothing to show or it is not read yet.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BaseLabel), nameof(IsMerged), nameof(Tooltip))]
+    private WorktreeBaseText? _base;
 
     public WorktreeRow(GitWorktree worktree, string? mainRoot, bool isOpen)
     {
@@ -45,6 +50,11 @@ public sealed partial class WorktreeRow : ObservableObject
 
     public bool HasChanges => ChangeText.Length > 0;
 
+    /// <summary>"3 not in main" beside the branch (never trimmed: a long branch name is), or empty; merged shows a pill instead.</summary>
+    public string BaseLabel => Base is { IsMerged: false } text ? text.Short : string.Empty;
+
+    public bool IsMerged => Base?.IsMerged == true;
+
     /// <summary>Every worktree but the main one can be removed (the open one too).</summary>
     public bool CanRemove => !IsMain && !Worktree.IsBare;
 
@@ -53,7 +63,9 @@ public sealed partial class WorktreeRow : ObservableObject
 
     public string CompareTooltip => IsMissing ? $"The folder {Path} is gone" : Worktree.IsBare ? "A bare worktree has no files to compare" : "Compare with this worktree";
 
-    public string Tooltip => Worktree switch
+    public string Tooltip => Base is { } text ? $"{StateTooltip}\n{text.Explanation}" : StateTooltip;
+
+    private string StateTooltip => Worktree switch
     {
         { IsMissing: true } => $"{Path} no longer exists. Click to clean up Git's record of it.",
         { IsLocked: true } => $"{Path}\nLocked{(Worktree.LockReason is { } reason ? $": {reason}" : string.Empty)}. Click to open it.",
@@ -63,4 +75,6 @@ public sealed partial class WorktreeRow : ObservableObject
 
     public void SetChanges(GitChangeCount? count) =>
         ChangeText = count is { Total: > 0 } ? $"●{count.Total}" : string.Empty;
+
+    public void SetBase(GitBaseDistances? distances) => Base = WorktreeBaseText.For(distances, Worktree);
 }

@@ -2,12 +2,14 @@ using GitGui.App.Commands;
 using GitGui.Application.Branches;
 using GitGui.Application.Sessions;
 using GitGui.Application.Worktrees;
+using GitGui.Domain.Git;
 
 namespace GitGui.App.ViewModels;
 
 /// <summary>
 /// Every worktree of the open clone, from Git, for the sidebar and the repository menu. It
-/// reloads with the snapshot and after worktree writes, then reads each worktree's uncommitted-file count in the background.
+/// reloads with the snapshot and after worktree writes, then reads in the background each branch's distance from the base
+/// (one call) and each worktree's uncommitted-file count.
 /// </summary>
 public sealed class WorktreeListViewModel : ViewModelBase
 {
@@ -103,7 +105,25 @@ public sealed class WorktreeListViewModel : ViewModelBase
             .OrderByDescending(row => row.IsMain)
             .ThenBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        await CountChangesAsync(_rows, source.Token);
+        var rows = _rows;
+        await ReadBaseAsync(result.Worktrees!, rows, source.Token);
+        await CountChangesAsync(rows, source.Token);
+    }
+
+    // Every refresh bumps the snapshot revision and reloads the list, so a fetch that moves the base reaches the rows.
+    private async Task ReadBaseAsync(IReadOnlyList<GitWorktree> worktrees, IReadOnlyList<WorktreeRow> rows, CancellationToken token)
+    {
+        var distances = await _workflow.BaseDistancesAsync(worktrees, token);
+        if (!token.IsCancellationRequested)
+        {
+            RunOnUiContext(() =>
+            {
+                foreach (var row in rows)
+                {
+                    row.SetBase(distances);
+                }
+            });
+        }
     }
 
     // One status read per worktree, after the list is shown. The open worktree's count comes from its snapshot.
