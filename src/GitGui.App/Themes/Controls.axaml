@@ -442,6 +442,10 @@
       </DrawingBrush>
     </Setter>
   </Style>
+  <!-- scrollbars never auto-hide: they stay full width, in their own column beside the content rather than over it.
+       Set on every templated control, not just ScrollViewer: TextBox, ListBox and the like hand their own
+       ScrollViewer.AllowAutoHide down to the ScrollViewer in their template, which would override a ScrollViewer style. -->
+  <Style Selector=":is(TemplatedControl)"><Setter Property="ScrollViewer.AllowAutoHide" Value="False" /></Style>
   <!-- unified diffs scroll sideways; split diffs wrap instead -->
   <Style Selector="ScrollViewer.diff"><Setter Property="HorizontalScrollBarVisibility" Value="Auto" /></Style>
   <Style Selector="ScrollViewer.diff.split"><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" /></Style>
