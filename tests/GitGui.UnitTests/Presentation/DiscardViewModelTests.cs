@@ -130,4 +130,74 @@ public sealed class DiscardViewModelTests
         Assert.Equal(OperationStatus.Rejected, outcome.Status);
         Assert.Empty(_ui.H.Git.DiscardCalls);
     }
+
+    private void Select(params string[] paths)
+    {
+        var rows = paths.Select(path => (object)_ui.Changes.WorkingList.Files.Single(entry => entry.Path == path)).ToArray();
+        _ui.Changes.Selection.WorkingRow = rows[0];
+        _ui.Changes.Selection.Report(ChangeSection.Working, rows);
+    }
+
+    private async Task OpenWithAsync(params GitFileStatus[] files)
+    {
+        await _ui.H.OpenAAsync(files);
+        _ui.H.Git.Statuses[Harness.RepoA] = Harness.Status(files);
+        await Ui.UntilAsync(() => _ui.Changes.WorkingList.Files.Count() == files.Length);
+    }
+
+    [Fact]
+    public async Task Discarding_a_multi_selection_asks_once_lists_the_files_and_discards_them_together()
+    {
+        await OpenWithAsync(Harness.Modified("a.txt"), Harness.Modified("src/b.cs"), Harness.Modified("c.md"));
+        Select("a.txt", "src/b.cs");
+
+        Assert.Equal("Discard changes to 2 files…", _ui.Discard.SelectedLabel);
+        _ = _ui.Discard.DiscardSelectedCommand.ExecuteAsync(null);
+        var dialog = Assert.IsType<DialogViewModel>(_ui.Overlay.Dialog);
+        Assert.Equal("Discard changes to 2 files?", dialog.Title);
+        Assert.Contains("src/b.cs", dialog.Subtitle);
+        Assert.Contains("git restore -- a.txt src/b.cs", dialog.Command);
+        Choose(dialog, DialogViewModel.Confirmed);
+        await Ui.UntilAsync(() => _ui.H.Git.DiscardCalls.Count == 1 && _ui.State.Message is not null);
+
+        Assert.Equal(["a.txt", "src/b.cs"], _ui.H.Git.DiscardCalls[0].Paths);
+        Assert.Equal("Discarded unstaged changes to 2 files. To get them back: git stash apply abc1234def", _ui.State.Message);
+    }
+
+    [Fact]
+    public async Task One_selected_file_reads_as_a_plain_discard()
+    {
+        await OpenWithAsync(Harness.Modified("a.txt"), Harness.Modified("c.md"));
+        Select("c.md");
+
+        Assert.Equal("Discard changes…", _ui.Discard.SelectedLabel);
+        _ = _ui.Discard.DiscardSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal("Discard changes to c.md?", Assert.IsType<DialogViewModel>(_ui.Overlay.Dialog).Title);
+    }
+
+    [Fact]
+    public async Task An_untracked_file_in_the_selection_turns_discard_off_with_the_reason()
+    {
+        await OpenWithAsync(Harness.Modified("a.txt"), Harness.File("new.txt", GitFileState.Untracked, GitFileState.Untracked));
+        Select("a.txt", "new.txt");
+
+        Assert.False(_ui.Discard.DiscardSelectedCommand.CanExecute(null));
+        Assert.StartsWith("Untracked files have no earlier version", _ui.Discard.SelectedTooltip, StringComparison.Ordinal);
+
+        Select("a.txt");
+        await Ui.UntilAsync(() => _ui.Discard.DiscardSelectedCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task The_workflow_refuses_the_whole_request_when_one_file_changed_since()
+    {
+        await OpenWithAsync(Harness.Modified("a.txt"));
+        var snapshot = _ui.H.Sessions.Current!;
+
+        var outcome = await _ui.H.Discards.DiscardAsync(new GitGui.Application.Changes.DiscardRequest(snapshot.Session.Id, snapshot.Revision, ["a.txt", "gone.txt"]));
+
+        Assert.Equal(OperationStatus.Rejected, outcome.Status);
+        Assert.Empty(_ui.H.Git.DiscardCalls);
+    }
 }

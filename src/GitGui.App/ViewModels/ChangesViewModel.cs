@@ -31,6 +31,7 @@ public sealed class ChangesViewModel : ViewModelBase
         Ignore.Attach(Selection);
         _state = state;
         Discard = actions.Discard;
+        Discard.Attach(Selection);
         Operation = actions.Operation;
         ConflictActions = actions.Conflicts;
         ConflictActions.Resolved += OnConflictResolved;

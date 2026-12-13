@@ -6,7 +6,14 @@ using GitGui.Domain.Git;
 namespace GitGui.Application.Changes;
 
 /// <summary>A discard bound to the session and snapshot revision the user confirmed against.</summary>
-public sealed record DiscardRequest(Guid SessionId, int Revision, string Path);
+/// <summary>Discard the unstaged changes to <paramref name="Paths"/> (one or more tracked files), as of the snapshot at <paramref name="Revision"/>.</summary>
+public sealed record DiscardRequest(Guid SessionId, int Revision, IReadOnlyList<string> Paths)
+{
+    public DiscardRequest(Guid sessionId, int revision, string path)
+        : this(sessionId, revision, [path])
+    {
+    }
+}
 
 /// <summary>Discard all: every change, conflicts included; untracked files only when <paramref name="IncludeUntracked"/>.</summary>
 public sealed record DiscardAllRequest(Guid SessionId, int Revision, bool IncludeUntracked);
@@ -43,8 +50,9 @@ public sealed class DiscardWorkflow : IDiscardWorkflow
             async (snapshot, token) =>
             {
                 var session = snapshot.Session;
-                var backup = await _discard.DiscardAsync(session.Root, [request.Path], session.Executable, token);
-                return $"Discarded unstaged changes to {request.Path}. To get them back: git stash apply {backup}";
+                var backup = await _discard.DiscardAsync(session.Root, request.Paths, session.Executable, token);
+                var what = request.Paths is [var only] ? only : $"{request.Paths.Count} files";
+                return $"Discarded unstaged changes to {what}. To get them back: git stash apply {backup}";
             });
 
         return _runner.RunAsync(plan, cancellationToken);
@@ -103,12 +111,16 @@ public sealed class DiscardWorkflow : IDiscardWorkflow
         return string.Join(" · ", parts);
     }
 
+    // All or nothing: one file that can't be discarded refuses the whole request.
     private static string? Check(DiscardRequest request, RepositorySnapshot snapshot) =>
-        snapshot.Find(request.Path) switch
+        request.Paths.Count == 0 ? "There are no changes to discard." : request.Paths.Select(path => Check(path, snapshot)).FirstOrDefault(reason => reason is not null);
+
+    private static string? Check(string path, RepositorySnapshot snapshot) =>
+        snapshot.Find(path) switch
         {
-            null => $"'{request.Path}' is no longer listed. Review the current changes and try again.",
-            { IsUnmerged: true } => $"'{request.Path}' has merge conflicts. Resolve them in your merge tool first.",
-            var file when !CanDiscard(file) => $"'{request.Path}' has no tracked changes to discard.",
+            null => $"'{path}' is no longer listed. Review the current changes and try again.",
+            { IsUnmerged: true } => $"'{path}' has merge conflicts. Resolve them in your merge tool first.",
+            var file when !CanDiscard(file) => $"'{path}' has no tracked changes to discard.",
             _ => null
         };
 }
