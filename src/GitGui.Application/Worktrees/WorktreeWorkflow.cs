@@ -24,6 +24,9 @@ public interface IWorktreeWorkflow
 
     /// <summary>The main worktree of the clone <paramref name="path"/> belongs to (its identity), or null when Git cannot say.</summary>
     Task<string?> MainWorktreeOfAsync(string path, CancellationToken cancellationToken = default);
+
+    /// <summary>Every worktree of the clone <paramref name="path"/> belongs to, main first, or null when Git cannot say (or no Git is known yet).</summary>
+    Task<IReadOnlyList<GitWorktree>?> ListOfAsync(string path, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Reads the clone's worktrees for the sidebar, the repository menu and the dialogs.</summary>
@@ -103,7 +106,10 @@ public sealed class WorktreeWorkflow : IWorktreeWorkflow
         }
     }
 
-    public async Task<string?> MainWorktreeOfAsync(string path, CancellationToken cancellationToken = default)
+    public async Task<string?> MainWorktreeOfAsync(string path, CancellationToken cancellationToken = default) =>
+        (await ListOfAsync(path, cancellationToken))?.FirstOrDefault(worktree => worktree.IsMain)?.Path;
+
+    public async Task<IReadOnlyList<GitWorktree>?> ListOfAsync(string path, CancellationToken cancellationToken = default)
     {
         if (_sessions.Current is not { } snapshot)
         {
@@ -112,7 +118,7 @@ public sealed class WorktreeWorkflow : IWorktreeWorkflow
 
         try
         {
-            return (await _worktrees.ListAsync(path, snapshot.Session.Executable, cancellationToken)).FirstOrDefault(worktree => worktree.IsMain)?.Path;
+            return await _worktrees.ListAsync(path, snapshot.Session.Executable, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

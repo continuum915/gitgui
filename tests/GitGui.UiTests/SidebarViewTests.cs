@@ -30,15 +30,13 @@ public sealed class SidebarViewTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Themes))]
-    public async Task The_sidebar_lists_worktrees_branches_and_remotes(string theme)
+    public async Task The_sidebar_lists_branches_and_remotes_and_no_longer_worktrees(string theme)
     {
         using var ui = await StartAsync();
 
-        Assert.True(ui.Find<Button>("Worktree rounding").IsEffectivelyVisible); // ledger-service.rounding, under the clone ledger-service
-        Assert.True(ui.Find<Button>("Worktree ledger-service").IsEffectivelyVisible); // the main worktree
+        Assert.Empty(ui.FindAll<Button>("Worktree rounding")); // worktrees moved to the repository list
         Assert.True(ui.Find<Button>("Remote origin").IsEffectivelyVisible);
         Assert.True(ui.Find<Button>("origin/main").IsEffectivelyVisible);
-        Assert.True(ui.Find<TextBlock>("Uncommitted files").IsEffectivelyVisible);
         ui.Render("sidebar", Theme(theme));
         BindingErrors.AssertNone();
     }

@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -31,11 +32,19 @@ internal sealed class UiDriver : IDisposable
     public MainWindow Window { get; }
 
     /// <summary>Shows the window after <paramref name="arrange"/> has set up the fake, then waits for startup to settle.</summary>
-    public static async Task<UiDriver> StartAsync(Action<FakeGit>? arrange = null, double width = 1440, double height = 860)
+    /// <remarks>
+    /// The repository list starts hidden, so the panes keep the widths the layout tests measure; pass
+    /// <paramref name="repositoryList"/> to show it expanded.
+    /// </remarks>
+    public static async Task<UiDriver> StartAsync(Action<FakeGit>? arrange = null, double width = 1440, double height = 860, bool repositoryList = false)
     {
         BindingErrors.Clear();
         var ui = new Ui(keepUiContext: true);
         arrange?.Invoke(ui.H.Git);
+        var mode = repositoryList ? GitGui.Domain.App.RepositoryListMode.Expanded : GitGui.Domain.App.RepositoryListMode.Hidden;
+        var state = ui.H.Git.State;
+        ui.H.Git.State = state with { Settings = GitGui.Domain.App.AppSettings.From(state) with { RepositoryList = mode } };
+        ui.Repositories.Mode.Apply(mode);
         var window = new MainWindow(ui.Shell) { Width = width, Height = height };
         window.Show();
         var driver = new UiDriver(ui, window);
@@ -115,6 +124,19 @@ internal sealed class UiDriver : IDisposable
     }
 
     public Task ClickAsync(string automationName) => ClickAsync(Find<Control>(automationName));
+
+    /// <summary>Runs an item of an open menu as clicking it would, then closes the menu.</summary>
+    public async Task ChooseAsync(string automationName)
+    {
+        var item = Find<MenuItem>(automationName);
+        Assert.True(item.IsEffectivelyEnabled, $"{automationName} is disabled.");
+        item.Command!.Execute(item.CommandParameter);
+        item.GetLogicalAncestors().OfType<MenuBase>().FirstOrDefault()?.Close();
+        await SettleAsync();
+    }
+
+    /// <summary>Opens the repository list's row for the open clone, so its worktrees show.</summary>
+    public Task UnfoldOpenCloneAsync(string clone = "ledger-service") => ClickAsync($"Worktrees of {clone}");
 
     /// <summary>Moves the pointer over the middle of <paramref name="control"/>, revealing hover-only actions.</summary>
     public async Task HoverAsync(Control control)

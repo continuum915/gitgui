@@ -6,7 +6,7 @@ using GitGui.UiTests.Support;
 
 namespace GitGui.UiTests;
 
-/// <summary>Remove worktree from the sidebar row's hover trash.</summary>
+/// <summary>Remove worktree from the repository list: the worktree row's hover trash and its right-click menu.</summary>
 public sealed class RemoveWorktreeTests
 {
     private const string Rounding = @"C:\src\ledger-service.rounding";
@@ -21,10 +21,11 @@ public sealed class RemoveWorktreeTests
         {
             SampleRepository.Arrange(git);
             arrange?.Invoke(git);
-        });
+        }, repositoryList: true);
         await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0 && ui.Ui.Worktrees.Rows.Count == 3);
         ui.Ui.Overlay.CloseToastCommand.Execute(null);
         await ui.SettleAsync();
+        await ui.UnfoldOpenCloneAsync();
         return ui;
     }
 
@@ -33,8 +34,8 @@ public sealed class RemoveWorktreeTests
     {
         using var ui = await StartAsync();
 
-        await ui.HoverAsync(ui.Find<Button>("Worktree rounding"));
-        await ui.ClickAsync("Remove worktree rounding");
+        await ui.HoverAsync(ui.Find<Button>("Worktree rounding in the list"));
+        await ui.ClickAsync("Remove worktree rounding from the list");
         Assert.Equal("Remove worktree rounding?", ui.Find<TextBlock>("Dialog title").Text);
         await ui.ClickAsync("Remove");
 
@@ -48,8 +49,8 @@ public sealed class RemoveWorktreeTests
     {
         using var ui = await StartAsync(git => git.Worktrees.Counts[Rounding] = new GitChangeCount(2, 1));
 
-        await ui.HoverAsync(ui.Find<Button>("Worktree rounding"));
-        await ui.ClickAsync("Remove worktree rounding");
+        await ui.ClickAsync(ui.Find<Button>("Worktree rounding in the list"), Avalonia.Input.RawInputModifiers.None, Avalonia.Input.MouseButton.Right);
+        await ui.ChooseAsync("Remove worktree rounding");
         await ui.SettleAsync();
         ui.Render("remove-worktree-dirty", Theme(theme));
         BindingErrors.AssertNone();
@@ -64,8 +65,8 @@ public sealed class RemoveWorktreeTests
     {
         using var ui = await StartAsync(git => git.AddRepository(@"C:\src\ledger-service", SampleRepository.Status()));
 
-        await ui.HoverAsync(ui.Find<Button>("Open worktree"));
-        await ui.ClickAsync("Remove the open worktree");
+        await ui.HoverAsync(ui.Find<Button>("Worktree limits in the list"));
+        await ui.ClickAsync("Remove worktree limits from the list");
         Assert.Contains(ui.Ui.Overlay.Dialog!.Callouts, callout => callout.Text.StartsWith("This is the open worktree.", StringComparison.Ordinal));
         await ui.ClickAsync("Remove");
 

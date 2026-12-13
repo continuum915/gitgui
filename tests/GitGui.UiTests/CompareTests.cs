@@ -109,7 +109,7 @@ public sealed class CompareTests
     }
 
     [AvaloniaFact]
-    public async Task The_sidebar_row_and_the_worktree_and_branch_hovers_open_compare_with_their_side()
+    public async Task The_sidebar_row_and_the_list_worktree_and_branch_hovers_open_compare_with_their_side()
     {
         using var ui = await StartInCompareAsync();
         await ui.ClickAsync("Show changes");
@@ -119,8 +119,11 @@ public sealed class CompareTests
         Assert.Contains("sel", ui.Find<Button>("Compare worktrees").Classes);
 
         await ui.ClickAsync("Show history");
-        await ui.HoverAsync(ui.Find<Button>("Worktree rounding"));
-        await ui.ClickAsync("Compare with worktree rounding");
+        ui.Ui.Repositories.Mode.Apply(GitGui.Domain.App.RepositoryListMode.Expanded);
+        await ui.SettleAsync();
+        await ui.UnfoldOpenCloneAsync();
+        await ui.HoverAsync(ui.Find<Button>("Worktree rounding in the list"));
+        await ui.ClickAsync("Compare with worktree rounding from the list");
         await ui.UntilAsync(() => ui.Ui.Compare.Files.Count == 4);
         Assert.True(ui.Ui.Workspace.IsCompare);
 

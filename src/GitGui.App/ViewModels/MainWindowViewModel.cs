@@ -31,6 +31,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         workspace.History.TagActions = new HistoryTagActions(workspace.History, sidebar.Lists.Tags.Create);
         sidebar.Lists.Tags.CheckOut.CreateBranch = toolbar.Branches.Edit.CreateAt.ShowCommand;
+        sidebar.Repositories.Menus.CompareWithWorktree = workspace.Compare.Sides.CompareWithWorktreeCommand;
 
         // A tag in the sidebar: History selects its commit. F5 and window focus read the tags again (one made in a terminal).
         sidebar.Lists.Tags.RevealRequested += (_, commitId) =>

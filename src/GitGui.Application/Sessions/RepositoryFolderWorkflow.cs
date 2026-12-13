@@ -20,6 +20,12 @@ public interface IRepositoryFolderWorkflow
     /// </summary>
     OperationOutcome? OpenInTerminal(TerminalChoice choice);
 
+    /// <summary>Shows <paramref name="folder"/> (another worktree or clone, say) in the platform's file manager.</summary>
+    OperationOutcome? OpenInExplorer(string folder);
+
+    /// <summary>Opens <paramref name="choice"/> in <paramref name="folder"/>, as <see cref="OpenInTerminal(TerminalChoice)"/> does.</summary>
+    OperationOutcome? OpenInTerminal(TerminalChoice choice, string folder);
+
     /// <summary>Why <paramref name="choice"/> can't be used on this machine, or null when it can.</summary>
     string? TerminalUnavailable(TerminalChoice choice);
 }
@@ -41,26 +47,32 @@ public sealed class RepositoryFolderWorkflow : IRepositoryFolderWorkflow
 
     public OperationOutcome? OpenInTerminal(TerminalChoice choice) => Open("Open in Terminal", "Could not open a terminal", path => _terminal.OpenAt(path, choice));
 
+    public OperationOutcome? OpenInExplorer(string folder) => Open("Open in Explorer", "Could not open the folder", _explorer.OpenFolder, folder);
+
+    public OperationOutcome? OpenInTerminal(TerminalChoice choice, string folder) =>
+        Open("Open in Terminal", "Could not open a terminal", path => _terminal.OpenAt(path, choice), folder);
+
     public string? TerminalUnavailable(TerminalChoice choice) => _terminal.Unavailable(choice);
 
-    private OperationOutcome? Open(string operation, string failure, Action<string> open) =>
+    private OperationOutcome? Open(string operation, string failure, Action<string> open, string? folder = null) =>
         Open(operation, failure, path =>
         {
             open(path);
             return null;
-        });
+        }, folder);
 
-    // open returns a note to show (the chosen terminal was replaced), or null when there is nothing to say.
-    private OperationOutcome? Open(string operation, string failure, Func<string, string?> open)
+    // open returns a note to show (the chosen terminal was replaced), or null when there is nothing to say. With no folder given,
+    // the open repository's.
+    private OperationOutcome? Open(string operation, string failure, Func<string, string?> open, string? folder = null)
     {
-        if (_sessions.Current is not { } snapshot)
+        if ((folder ?? _sessions.Current?.Session.Root) is not { } path)
         {
             return OperationOutcome.Rejected(operation, "Open a repository first.");
         }
 
         try
         {
-            return open(snapshot.Session.Root) is { } note
+            return open(path) is { } note
                 ? OperationOutcome.Succeeded(operation, "Opened a terminal.").WithWarnings([note])
                 : null;
         }

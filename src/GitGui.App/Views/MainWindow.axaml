@@ -23,6 +23,8 @@
     <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding Shortcuts.OpenInExplorer}" />
     <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding Shortcuts.OpenInTerminal}" />
     <KeyBinding Gesture="Ctrl+B" Command="{Binding Shortcuts.ToggleSidebar}" />
+    <KeyBinding Gesture="Ctrl+Shift+B" Command="{Binding Shortcuts.ToggleRepositoryList}" />
+    <KeyBinding Gesture="Ctrl+E" Command="{Binding Shortcuts.FilterRepositories}" />
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding Shortcuts.ShowChanges}" />
     <KeyBinding Gesture="Ctrl+D2" Command="{Binding Shortcuts.ShowHistory}" />
     <KeyBinding Gesture="Ctrl+D3" Command="{Binding Shortcuts.ShowCompare}" />
@@ -180,6 +182,12 @@
       </Border>
 
       <v:StatusBarView DockPanel.Dock="Bottom" DataContext="{Binding StatusBar}" />
+
+      <!-- the repository list: groups, recent repositories and their worktrees, expanded or as a rail. Outside the panes, so it
+           stays while no repository is open. -->
+      <Border DockPanel.Dock="Left" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0" IsVisible="{Binding Sidebar.Repositories.Mode.IsShown}">
+        <v:RepositoryListView DataContext="{Binding Sidebar.Repositories}" />
+      </Border>
 
       <!-- panes: sidebar | list | content -->
       <Grid x:Name="Panes" ColumnDefinitions="230,1,330,1,*">

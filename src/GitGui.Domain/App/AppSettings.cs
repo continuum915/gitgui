@@ -23,13 +23,17 @@ public sealed record AppSettings
     /// <summary>The terminal Open in Terminal starts.</summary>
     public TerminalChoice Terminal { get; init; } = TerminalChoice.AutoDetect;
 
+    /// <summary>The repository list at the window's left edge: expanded, a rail of initials, or hidden.</summary>
+    public RepositoryListMode RepositoryList { get; init; } = RepositoryListMode.Expanded;
+
     /// <summary>The same settings with every out-of-range value replaced by its default (hand-edited or newer files).</summary>
     public AppSettings Normalized() => this with
     {
         Theme = Enum.IsDefined(Theme) ? Theme : ThemePreference.System,
         DiffLayout = Enum.IsDefined(DiffLayout) ? DiffLayout : DiffLayout.Unified,
         ChangeList = Enum.IsDefined(ChangeList) ? ChangeList : ChangeListLayout.List,
-        Terminal = Enum.IsDefined(Terminal) ? Terminal : TerminalChoice.AutoDetect
+        Terminal = Enum.IsDefined(Terminal) ? Terminal : TerminalChoice.AutoDetect,
+        RepositoryList = Enum.IsDefined(RepositoryList) ? RepositoryList : RepositoryListMode.Expanded
     };
 
     /// <summary>

@@ -5,11 +5,6 @@
     xmlns:vm="using:GitGui.App.ViewModels"
     xmlns:c="using:GitGui.App.Controls"
     x:DataType="vm:SidebarViewModel">
-  <UserControl.Styles>
-    <!-- clone colour stripe on worktree rows; full strength on the open worktree -->
-    <Style Selector="Border.stripe"><Setter Property="Opacity" Value="0.55" /></Style>
-    <Style Selector="Button.row.sel Border.stripe"><Setter Property="Opacity" Value="1" /></Style>
-  </UserControl.Styles>
 
   <DockPanel Background="{DynamicResource Surface1Brush}">
     <!-- clone header -->
@@ -25,66 +20,8 @@
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="0,0,0,8">
-        <!-- worktrees: every worktree of the clone, from Git; the open one first -->
-        <DockPanel Classes="sec-h">
-          <Button DockPanel.Dock="Right" Classes="ibtn" Command="{Binding Lists.Worktrees.Actions.Add.ShowCommand}" ToolTip.Tip="Add worktree…" AutomationProperties.Name="Add a worktree"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" /></Button>
-          <Button DockPanel.Dock="Right" Classes="hbtn" Margin="0,0,4,0" IsVisible="{Binding Lists.Worktrees.HasMissing}" Command="{Binding Lists.Worktrees.CleanUpCommand}" Content="{Binding Lists.Worktrees.CleanUpLabel}" ToolTip.Tip="Forget worktrees whose folder no longer exists" AutomationProperties.Name="Clean up missing worktrees" />
-          <TextBlock Classes="title" Text="WORKTREES" /><TextBlock Classes="n" Text="{Binding Lists.Worktrees.Count}" /><Panel />
-        </DockPanel>
-        <Button Classes="row sel" Height="38" Padding="4,0,8,0" ToolTip.Tip="{Binding Repository.ActiveRoot}" AutomationProperties.Name="Open worktree">
-          <Grid ColumnDefinitions="2,8,14,7,*,Auto" RowDefinitions="*,*">
-            <Border Grid.RowSpan="2" Classes="stripe" Margin="0,6" CornerRadius="1" Background="{DynamicResource Clone0Brush}" />
-            <c:GlyphIcon Grid.Column="2" Grid.RowSpan="2" Classes="small accent" VerticalAlignment="Center" Data="{x:Static c:Icons.Check}" />
-            <TextBlock Grid.Column="4" FontWeight="Medium" VerticalAlignment="Bottom" Text="{Binding Repository.RepositoryName}" TextTrimming="CharacterEllipsis" />
-            <Grid Grid.Column="4" Grid.Row="1" ColumnDefinitions="*,Auto" VerticalAlignment="Top">
-              <TextBlock Classes="mono faint" Text="{Binding Repository.Branch}" TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="1" Classes="mono faint" Margin="6,0,0,0" Text="{Binding Lists.Worktrees.Open.BaseLabel, FallbackValue=''}" IsVisible="{Binding Lists.Worktrees.Open.BaseLabel, FallbackValue=False, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{Binding Lists.Worktrees.Open.Base.Explanation, FallbackValue={x:Null}}" AutomationProperties.Name="Commits not in the base" />
-            </Grid>
-            <StackPanel Grid.Column="5" Grid.RowSpan="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-              <Panel Classes="pointer-only">
-                <Button Classes="ibtn" IsVisible="{Binding Lists.Worktrees.Open.CanRemove, FallbackValue=False}" Command="{Binding Lists.Worktrees.Actions.RemoveCommand}" CommandParameter="{Binding Lists.Worktrees.Open}" ToolTip.Tip="Remove this worktree…" AutomationProperties.Name="Remove the open worktree"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
-              </Panel>
-              <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsMain, FallbackValue=False}"><TextBlock Text="main" /></Border>
-              <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsLocked, FallbackValue=False}" ToolTip.Tip="{Binding Lists.Worktrees.Open.Tooltip, FallbackValue=''}"><TextBlock Text="locked" /></Border>
-              <Border Classes="wtpill" IsVisible="{Binding Lists.Worktrees.Open.IsMerged, FallbackValue=False}" ToolTip.Tip="{Binding Lists.Worktrees.Open.Base.Explanation, FallbackValue=''}"><TextBlock Text="merged" /></Border>
-              <TextBlock Classes="mono" Foreground="{DynamicResource ModBrush}" IsVisible="{Binding Workspace.ChangeCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="Changed files not yet committed" AutomationProperties.Name="Uncommitted files">
-                <Run Text="●" /><Run Text="{Binding Workspace.ChangeCountText}" />
-              </TextBlock>
-              <TextBlock Classes="mono faint" IsVisible="{Binding Lists.AheadText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Lists.AheadText}" ToolTip.Tip="Commits to push" />
-            </StackPanel>
-          </Grid>
-        </Button>
-        <ItemsControl ItemsSource="{Binding Lists.Worktrees.Others}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:WorktreeRow">
-              <Button Classes="row" Height="38" Padding="4,0,8,0" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Worktrees.OpenCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Worktree {0}'}">
-                <Grid ColumnDefinitions="2,8,14,7,*,Auto" RowDefinitions="*,*">
-                  <Border Grid.RowSpan="2" Classes="stripe" Margin="0,6" CornerRadius="1" Background="{DynamicResource Clone0Brush}" />
-                  <c:GlyphIcon Grid.Column="2" Grid.RowSpan="2" Classes="small" VerticalAlignment="Center" Data="{x:Static c:Icons.Worktree}" />
-                  <TextBlock Grid.Column="4" FontWeight="Medium" VerticalAlignment="Bottom" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Classes.faint="{Binding IsMissing}" />
-                  <Grid Grid.Column="4" Grid.Row="1" ColumnDefinitions="*,Auto" VerticalAlignment="Top">
-                    <TextBlock Classes="mono faint" Text="{Binding BranchText}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="1" Classes="mono faint" Margin="6,0,0,0" Text="{Binding BaseLabel}" IsVisible="{Binding BaseLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                  </Grid>
-                  <StackPanel Grid.Column="5" Grid.RowSpan="2" Classes="hide-on-hover" Orientation="Horizontal" Spacing="5" Margin="6,0,0,0" VerticalAlignment="Center">
-                    <Border Classes="wtpill" IsVisible="{Binding IsMain}"><TextBlock Text="main" /></Border>
-                    <Border Classes="wtpill" IsVisible="{Binding IsLocked}"><TextBlock Text="locked" /></Border>
-                    <Border Classes="wtpill" IsVisible="{Binding IsMissing}"><TextBlock Text="missing" /></Border>
-                    <Border Classes="wtpill" IsVisible="{Binding IsMerged}"><TextBlock Text="merged" /></Border>
-                    <TextBlock Classes="mono" Foreground="{DynamicResource ModBrush}" IsVisible="{Binding HasChanges}" Text="{Binding ChangeText}" ToolTip.Tip="Changed files not yet committed" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="5" Grid.RowSpan="2" Classes="hov" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0" VerticalAlignment="Center">
-                    <Button Classes="ibtn" IsEnabled="{Binding CanCompare}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Workspace.Compare.Sides.CompareWithWorktreeCommand}" CommandParameter="{Binding Path}" ToolTip.Tip="{Binding CompareTooltip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{Binding Name, StringFormat='Compare with worktree {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Compare}" /></Button>
-                    <Button Classes="ibtn" IsVisible="{Binding CanRemove}" Command="{Binding $parent[ItemsControl].((vm:SidebarViewModel)DataContext).Lists.Worktrees.Actions.RemoveCommand}" CommandParameter="{Binding}" ToolTip.Tip="Remove worktree…" AutomationProperties.Name="{Binding Name, StringFormat='Remove worktree {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Trash}" /></Button>
-                  </StackPanel>
-                </Grid>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
         <!-- view switch -->
-        <DockPanel Classes="sec-h" Margin="10,6,8,0"><TextBlock Classes="title" Text="VIEW" /></DockPanel>
+        <DockPanel Classes="sec-h"><TextBlock Classes="title" Text="VIEW" /></DockPanel>
         <Button Classes="row" Classes.sel="{Binding Workspace.ChangesRowSelected}" Command="{Binding Workspace.ShowChangesCommand}" AutomationProperties.Name="Changes view">
           <DockPanel>
             <TextBlock DockPanel.Dock="Right" Classes="mono faint" Text="{Binding Workspace.ChangeCountText}" VerticalAlignment="Center" />

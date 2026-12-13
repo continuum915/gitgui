@@ -13,6 +13,7 @@ public static class SavedPreferences
         workspace.Diff.Whitespace.Apply(loaded.Settings.IgnoreWhitespace);
         toolbar.Repository.Folder.Terminal.Apply(loaded.Settings.Terminal);
         window.Sidebar.Apply(loaded.SidebarHidden);
+        window.Sidebar.Repositories.Mode.Apply(loaded.Settings.RepositoryList);
         workspace.Panes.Apply(loaded.PaneWidths);
         toolbar.Palette.Recents.Apply(loaded.RecentCommands);
         toolbar.Branches.Actions.Merge.Apply(loaded.MergeMode);

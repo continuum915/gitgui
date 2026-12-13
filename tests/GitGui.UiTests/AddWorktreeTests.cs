@@ -7,7 +7,7 @@ using GitGui.UiTests.Support;
 
 namespace GitGui.UiTests;
 
-/// <summary>Add worktree from the sidebar's "+" and from a branch row.</summary>
+/// <summary>Add worktree from the repository list's "+" and from a branch row.</summary>
 public sealed class AddWorktreeTests
 {
     public static TheoryData<string> Themes => new() { "Dark", "Light" };
@@ -16,7 +16,7 @@ public sealed class AddWorktreeTests
 
     private static async Task<UiDriver> StartAsync()
     {
-        var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        var ui = await UiDriver.StartAsync(SampleRepository.Arrange, repositoryList: true);
         await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0 && ui.Ui.Worktrees.Rows.Count == 3 && ui.Ui.SidebarLists.Branches.Count == 4);
         ui.Ui.Overlay.CloseToastCommand.Execute(null);
         await ui.SettleAsync();
@@ -29,7 +29,8 @@ public sealed class AddWorktreeTests
     {
         using var ui = await StartAsync();
 
-        await ui.ClickAsync("Add a worktree");
+        await ui.ClickAsync("Add a repository");
+        await ui.ChooseAsync("Add a worktree");
         await ui.UntilAsync(() => ui.Ui.Overlay.Dialog is { Body: WorktreeAddForm });
         await ui.SettleAsync();
         Assert.Equal("ledger-service.audit-trail", ui.Find<TextBox>("Folder name").Text); // spike/audit-trail, the free local branch

@@ -25,6 +25,8 @@ public sealed class RepositoryFolderViewModel : ViewModelBase
         // Not gated on busy: they read nothing and run no Git, so they are safe during a fetch or rebase.
         OpenInExplorerCommand = new AsyncActionCommand(_ => Run(_folder.OpenInExplorer), state.Report, _ => _sessions.Current is not null);
         OpenInTerminalCommand = new AsyncActionCommand(_ => Run(() => _folder.OpenInTerminal(Terminal.Choice)), state.Report, _ => _sessions.Current is not null);
+        OpenFolderInExplorerCommand = new AsyncActionCommand(path => Run(() => _folder.OpenInExplorer((string)path!)), state.Report, path => path is string);
+        OpenFolderInTerminalCommand = new AsyncActionCommand(path => Run(() => _folder.OpenInTerminal(Terminal.Choice, (string)path!)), state.Report, path => path is string);
     }
 
     /// <summary>Which terminal Open in Terminal starts (Settings → General).</summary>
@@ -33,6 +35,12 @@ public sealed class RepositoryFolderViewModel : ViewModelBase
     public AsyncActionCommand OpenInExplorerCommand { get; }
 
     public AsyncActionCommand OpenInTerminalCommand { get; }
+
+    /// <summary>Parameter: a folder path (any worktree or clone, open or not).</summary>
+    public AsyncActionCommand OpenFolderInExplorerCommand { get; }
+
+    /// <summary>Parameter: a folder path (any worktree or clone, open or not).</summary>
+    public AsyncActionCommand OpenFolderInTerminalCommand { get; }
 
     private Task Run(Func<OperationOutcome?> open)
     {
