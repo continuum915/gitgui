@@ -30,6 +30,17 @@ public interface IGitStashChangeService
         GitExecutableInfo executable,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Re-applies the newest stash (<c>stash@{0}</c>) with <c>--index</c>, so staged changes come back staged; when Git can't
+    /// restore the index (it then changes nothing), applies it without. <c>pop</c> when <paramref name="drop"/>. Conflicts
+    /// are a result (the stash is kept); "would overwrite local changes" is a refusal.
+    /// </summary>
+    Task<GitStashReapply> ReapplyAsync(
+        string repositoryPath,
+        bool drop,
+        GitExecutableInfo executable,
+        CancellationToken cancellationToken = default);
+
     /// <summary><c>git stash drop stash@{n}</c>.</summary>
     Task DropAsync(
         string repositoryPath,

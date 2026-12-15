@@ -24,7 +24,7 @@ public sealed class BranchActionsViewModel : ViewModelBase
         _sessions = sessions;
         _state = state;
         _overlay = overlay;
-        (Merge, Rebase, EditCommits, CherryPick) = (dialogs.Merge, dialogs.Rebase, dialogs.EditCommits, dialogs.CherryPick);
+        (Merge, Rebase, EditCommits, CherryPick, SwitchStash) = (dialogs.Merge, dialogs.Rebase, dialogs.EditCommits, dialogs.CherryPick, dialogs.SwitchStash);
         SwitchCommand = new AsyncActionCommand(row => SwitchAsync(row as BranchRowViewModel), state.Report, CanSwitch);
         CreateCommand = new AsyncActionCommand(_ => CreateAsync(), state.Report, _ => CanCreate);
         CheckOutRemoteCommand = new AsyncActionCommand(target => CheckOutRemoteAsync(target as RemoteCheckoutTarget), state.Report, target => target is RemoteCheckoutTarget && IsReady);
@@ -42,6 +42,9 @@ public sealed class BranchActionsViewModel : ViewModelBase
 
     /// <summary>Cherry-picking commits from another branch onto the current one (its own dialog).</summary>
     public CherryPickViewModel CherryPick { get; }
+
+    /// <summary>What a switch does when local changes block it (the dialog, or Settings' without asking).</summary>
+    public SwitchStashViewModel SwitchStash { get; }
 
     /// <summary>Raised after a change succeeded, so the picker can close.</summary>
     public event EventHandler? Completed;
@@ -88,7 +91,11 @@ public sealed class BranchActionsViewModel : ViewModelBase
             return;
         }
 
-        Finish(await _workflow.SwitchAsync(new SwitchBranchRequest(snapshot.Session.Id, snapshot.Revision, row.Name)));
+        var stash = await SwitchStash.DecideAsync(snapshot.Status.Files, await _workflow.BlockersAsync(snapshot, row.Name), row.Name);
+        if (stash is { } choice)
+        {
+            Finish(await _workflow.SwitchAsync(new SwitchBranchRequest(snapshot.Session.Id, snapshot.Revision, row.Name) { Stash = choice }));
+        }
     }
 
     private async Task CreateAsync()
@@ -126,7 +133,11 @@ public sealed class BranchActionsViewModel : ViewModelBase
             name = form.Name.Trim();
         }
 
-        Finish(await _workflow.CheckOutRemoteAsync(new CheckOutRemoteRequest(snapshot.Session.Id, snapshot.Revision, target.Remote.Name, name)));
+        var stash = await SwitchStash.DecideAsync(snapshot.Status.Files, await _workflow.RemoteBlockersAsync(snapshot, target.Remote.Name), name);
+        if (stash is { } choice)
+        {
+            Finish(await _workflow.CheckOutRemoteAsync(new CheckOutRemoteRequest(snapshot.Session.Id, snapshot.Revision, target.Remote.Name, name) { Stash = choice }));
+        }
     }
 
     /// <summary>Asks for another local name when the obvious one is taken.</summary>
@@ -178,8 +189,12 @@ public sealed class BranchActionsViewModel : ViewModelBase
         Rebase.Dispose();
         EditCommits.Dispose();
         CherryPick.Dispose();
+        SwitchStash.Dispose();
     }
 }
 
-/// <summary>The dialogs that rewrite the current branch: merge and rebase onto another branch, editing its own commits, and cherry-picking from another branch.</summary>
-public sealed record BranchDialogs(MergeViewModel Merge, RebaseViewModel Rebase, RebasePlanViewModel EditCommits, CherryPickViewModel CherryPick);
+/// <summary>
+/// The dialogs that rewrite the current branch: merge and rebase onto another branch, editing its own commits, and
+/// cherry-picking from another branch; and the one a switch shows when local changes are in the way.
+/// </summary>
+public sealed record BranchDialogs(MergeViewModel Merge, RebaseViewModel Rebase, RebasePlanViewModel EditCommits, CherryPickViewModel CherryPick, SwitchStashViewModel SwitchStash);

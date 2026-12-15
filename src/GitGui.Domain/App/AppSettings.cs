@@ -23,6 +23,12 @@ public sealed record AppSettings
     /// <summary>The terminal Open in Terminal starts.</summary>
     public TerminalChoice Terminal { get; init; } = TerminalChoice.AutoDetect;
 
+    /// <summary>When local changes block a branch switch, stash them, switch and re-apply them without asking.</summary>
+    public bool StashBlockedSwitch { get; init; }
+
+    /// <summary>A switch's stash takes untracked files too (the dialog's tick box, remembered).</summary>
+    public bool StashUntrackedOnSwitch { get; init; } = true;
+
     /// <summary>The same settings with every out-of-range value replaced by its default (hand-edited or newer files).</summary>
     public AppSettings Normalized() => this with
     {

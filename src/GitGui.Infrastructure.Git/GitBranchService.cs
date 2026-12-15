@@ -54,6 +54,23 @@ public sealed class GitBranchService : IGitBranchService
         return result.ExitCode == 0 && result.StandardOutput.Trim() == name;
     }
 
+    public async Task<IReadOnlyList<string>> DifferingPathsAsync(
+        string repositoryPath,
+        string target,
+        GitExecutableInfo executable,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(target) || target.StartsWith('-'))
+        {
+            throw new ArgumentException("That is not a ref or commit.", nameof(target));
+        }
+
+        // A failure (an unborn HEAD, a target that vanished) means no path is known to block: the switch then decides.
+        var result = await _processRunner.RunAsync(
+            executable.ExecutablePath, repositoryPath, [.. Quiet, "diff", "--name-only", "--no-renames", "-z", "HEAD", target, "--"], cancellationToken);
+        return result.ExitCode == 0 ? result.StandardOutput.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [];
+    }
+
     public async Task<GitBranchLoss> OnlyHereAsync(
         string repositoryPath,
         string name,

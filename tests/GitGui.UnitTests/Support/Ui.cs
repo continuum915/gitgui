@@ -18,7 +18,8 @@ internal sealed class Ui
         Rebase = new RebaseViewModel(H.Rebases, H.Sessions, State, Overlay);
         EditCommits = new RebasePlanViewModel(H.EditCommits, H.Sessions, State, Overlay) { PreviewDelay = (_, _) => Task.CompletedTask };
         CherryPick = new CherryPickViewModel(H.CherryPicks, H.Sessions, State, Overlay, H.Preferences) { PreviewDelay = (_, _) => Task.CompletedTask };
-        BranchActions = new BranchActionsViewModel(H.BranchChanges, H.Sessions, State, Overlay, new BranchDialogs(Merge, Rebase, EditCommits, CherryPick));
+        SwitchStash = new SwitchStashViewModel(H.Preferences, State, Overlay);
+        BranchActions = new BranchActionsViewModel(H.BranchChanges, H.Sessions, State, Overlay, new BranchDialogs(Merge, Rebase, EditCommits, CherryPick, SwitchStash));
         BranchDelete = new BranchDeleteViewModel(H.BranchDeletes, H.Sessions, State, Overlay);
         BranchRename = new BranchRenameViewModel(H.BranchEdits, H.Sessions, State, Overlay);
         BranchUpstream = new BranchUpstreamViewModel(H.BranchEdits, H.Sessions, State, Overlay);
@@ -97,6 +98,8 @@ internal sealed class Ui
     public ConflictActionsViewModel ConflictActions { get; }
 
     public ConflictEditorHost ConflictEditor { get; }
+
+    public SwitchStashViewModel SwitchStash { get; }
 
     public BranchActionsViewModel BranchActions { get; }
 

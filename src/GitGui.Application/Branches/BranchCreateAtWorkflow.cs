@@ -17,12 +17,18 @@ public sealed record CreateBranchAtRequest(Guid SessionId, int Revision, string 
 
     /// <summary>Also check the new branch out (as the picker's create, the dialog ticks it by default).</summary>
     public bool SwitchToIt { get; init; }
+
+    /// <summary>With <see cref="SwitchToIt"/>: what to do with local changes that would block the switch.</summary>
+    public SwitchStashChoice Stash { get; init; } = SwitchStashChoice.None;
 }
 
 /// <summary>Creates a branch at any commit from History.</summary>
 public interface IBranchCreateAtWorkflow
 {
     Task<OperationOutcome> CreateAtAsync(CreateBranchAtRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The changed files that would block switching to a branch at <paramref name="commitId"/>.</summary>
+    Task<IReadOnlyList<GitFileStatus>> BlockersAsync(RepositorySnapshot snapshot, string commitId, CancellationToken cancellationToken = default);
 }
 
 public sealed class BranchCreateAtWorkflow : IBranchCreateAtWorkflow
@@ -31,14 +37,19 @@ public sealed class BranchCreateAtWorkflow : IBranchCreateAtWorkflow
     private readonly IGitBranchService _reader;
     private readonly IGitBranchChangeService _writer;
     private readonly IGitRemoteService _refs;
+    private readonly StashedSwitch _stashed;
 
-    public BranchCreateAtWorkflow(MutationRunner runner, IGitBranchService reader, IGitBranchChangeService writer, IGitRemoteService refs)
+    public BranchCreateAtWorkflow(MutationRunner runner, IGitBranchService reader, IGitBranchChangeService writer, IGitRemoteService refs, IGitStashChangeService stash)
     {
         _runner = runner;
         _reader = reader;
         _writer = writer;
         _refs = refs;
+        _stashed = new StashedSwitch(reader, stash);
     }
+
+    public Task<IReadOnlyList<GitFileStatus>> BlockersAsync(RepositorySnapshot snapshot, string commitId, CancellationToken cancellationToken = default) =>
+        _stashed.BlockersAsync(snapshot, commitId, cancellationToken);
 
     public Task<OperationOutcome> CreateAtAsync(CreateBranchAtRequest request, CancellationToken cancellationToken = default)
     {
@@ -48,13 +59,23 @@ public sealed class BranchCreateAtWorkflow : IBranchCreateAtWorkflow
             "Create branch",
             request.SessionId,
             request.Revision,
-            (snapshot, token) => CheckAsync(request, name, snapshot, token),
+            async (snapshot, token) => (request.SwitchToIt ? StashedSwitch.Refusal(request.Stash, snapshot) : null) ?? await CheckAsync(request, name, snapshot, token),
             async (snapshot, token) =>
             {
                 var session = snapshot.Session;
-                await _writer.CreateAtAsync(session.Root, name, request.Start, track, request.SwitchToIt, session.Executable, token);
-                return Created(name, ShortId(request.CommitId), request.SwitchToIt, snapshot);
-            });
+                var shortId = ShortId(request.CommitId);
+                Task Create(CancellationToken t) => _writer.CreateAtAsync(session.Root, name, request.Start, track, request.SwitchToIt, session.Executable, t);
+                if (!request.SwitchToIt)
+                {
+                    await Create(token);
+                    return Created(name, shortId, switched: false, snapshot);
+                }
+
+                return await _stashed.RunAsync(request.Stash, name, snapshot, Create, $"Created {name} at {shortId} and switched to it", token);
+            })
+        {
+            Interrupted = request.SwitchToIt && request.Stash.Stashes ? () => StashedSwitch.Interrupted(name) : null
+        };
 
         return _runner.RunAsync(plan, cancellationToken);
     }

@@ -53,14 +53,37 @@ public sealed class GitStashChangeService : IGitStashChangeService
         CancellationToken cancellationToken = default)
     {
         var result = await RunAsync(repositoryPath, executable, ["stash", drop ? "pop" : "apply", Ref(index)], cancellationToken);
+        return await ResultAsync(repositoryPath, executable, result, cancellationToken);
+    }
+
+    public async Task<GitStashReapply> ReapplyAsync(
+        string repositoryPath,
+        bool drop,
+        GitExecutableInfo executable,
+        CancellationToken cancellationToken = default)
+    {
+        string verb = drop ? "pop" : "apply";
+        var result = await RunAsync(repositoryPath, executable, ["stash", verb, "--index", Ref(0)], cancellationToken);
+        if (result.ExitCode == 0 || await HasUnmergedAsync(repositoryPath, executable, cancellationToken))
+        {
+            return new(await ResultAsync(repositoryPath, executable, result, cancellationToken), IndexKept: true);
+        }
+
+        // "Conflicts in index. Try without --index." changes nothing (exit 128); so does any other refusal, which the plain
+        // apply then reports in its own words.
+        var plain = await RunAsync(repositoryPath, executable, ["stash", verb, Ref(0)], cancellationToken);
+        return new(await ResultAsync(repositoryPath, executable, plain, cancellationToken), IndexKept: false);
+    }
+
+    private async Task<GitStashApplyResult> ResultAsync(string repositoryPath, GitExecutableInfo executable, GitCommandResult result, CancellationToken cancellationToken)
+    {
         if (result.ExitCode == 0)
         {
             return GitStashApplyResult.Clean;
         }
 
         // Unmerged entries mean Git applied the stash with conflicts (and kept it); this does not depend on Git's language.
-        var unmerged = await RunAsync(repositoryPath, executable, ["ls-files", "--unmerged"], cancellationToken);
-        if (unmerged.ExitCode == 0 && unmerged.StandardOutput.Trim().Length > 0)
+        if (await HasUnmergedAsync(repositoryPath, executable, cancellationToken))
         {
             return GitStashApplyResult.Conflicts;
         }
@@ -75,6 +98,12 @@ public sealed class GitStashChangeService : IGitStashChangeService
         }
 
         throw new GitCommandException("Git could not restore the stash. The stash was kept; see the details.", result);
+    }
+
+    private async Task<bool> HasUnmergedAsync(string repositoryPath, GitExecutableInfo executable, CancellationToken cancellationToken)
+    {
+        var unmerged = await RunAsync(repositoryPath, executable, ["ls-files", "--unmerged"], cancellationToken);
+        return unmerged.ExitCode == 0 && unmerged.StandardOutput.Trim().Length > 0;
     }
 
     public async Task DropAsync(

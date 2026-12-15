@@ -51,12 +51,13 @@ internal static class CompositionRoot
         var open = new RepositoryOpenWorkflow(sessions, preferences);
         var identities = Identities(runner, open, preferences, installation);
         var repository = new RepositoryBarViewModel(open, sessions, state, Folder(sessions, state, preferences));
-        var branches = Branches(runner, mutations, preferences, (sessions, state, overlay));
-        var sections = Sections(runner, mutations, (sessions, state, overlay));
+        var shared = new Shared(sessions, state, overlay);
+        var branches = Branches(runner, mutations, preferences, shared);
+        var sections = Sections(runner, mutations, shared);
         var worktrees = Worktrees(new GitWorktreeService(runner), mutations, open, branches, (sessions, state, overlay, repository));
-        var remote = Remote(runner, mutations, coordinator, (sessions, state, overlay));
+        var remote = Remote(runner, mutations, coordinator, shared);
         var lists = new RepositoryMenuListsViewModel(repository, worktrees, state, new RepositoryGroupsViewModel(new RepositoryGroupsWorkflow(open, preferences, locator), repository, state, overlay, worktrees));
-        var workspace = Workspace(runner, mutations, preferences, (sections.StashReads, repository, sections.Shown), (sessions, state, overlay));
+        var workspace = Workspace(runner, mutations, preferences, (sections.StashReads, repository, sections.Shown), shared);
 
         return new MainWindowViewModel(
             new ToolbarViewModel(Picker(runner, (coordinator, installation, open, identities.Remote), lists, (repository, overlay, state)), new BranchFilterViewModel(branches, repository, state), remote, new ThemeViewModel(preferences, state), new CommandPaletteViewModel(new PaletteRecentsViewModel(preferences, state), state.Report)),
@@ -64,7 +65,7 @@ internal static class CompositionRoot
             workspace,
             overlay,
             new StatusBarViewModel(sessions, state, remote, new OperationProgressViewModel(coordinator, state, overlay),
-                Identity(identities, (mutations, coordinator), (sessions, state, overlay))));
+                Identity(identities, (mutations, coordinator), shared)));
     }
 
     // The repository menu: recents, groups and worktrees (lists), and Clone (with Browse) / New repository.
@@ -93,7 +94,7 @@ internal static class CompositionRoot
     private static IdentityChipViewModel Identity(
         (GitIdentityService Reader, SavedIdentitiesWorkflow Saved, RemoteRepositoryWorkflow Remote) identities,
         (MutationRunner Mutations, OperationCoordinator Coordinator) app,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var (identity, saved, _) = identities;
@@ -104,7 +105,7 @@ internal static class CompositionRoot
         GitProcessRunner runner,
         MutationRunner mutations,
         OperationCoordinator coordinator,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var remotes = new GitRemoteService(runner);
@@ -118,25 +119,25 @@ internal static class CompositionRoot
         GitProcessRunner runner,
         MutationRunner mutations,
         RepositoryPreferencesService preferences,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var reader = new GitBranchService(runner);
         var writer = new GitBranchChangeService(runner);
-        var changes = new BranchChangeWorkflow(mutations, reader, writer);
+        var changes = new BranchChangeWorkflow(mutations, reader, writer, new GitStashChangeService(runner));
         var edit = EditDialogs(runner, mutations, shared);
         var merge = new MergeViewModel(new MergeWorkflow(mutations, sessions, new GitMergeService(runner), reader), sessions, state, overlay, preferences);
         var rebase = new RebaseViewModel(new RebaseWorkflow(mutations, sessions, new GitRebaseService(runner), reader), sessions, state, overlay);
         var editCommits = new RebasePlanViewModel(new InteractiveRebaseWorkflow(mutations, sessions, new GitInteractiveRebaseService(runner), new GitHistoryService(runner)), sessions, state, overlay);
         var pick = new CherryPickViewModel(new CherryPickWorkflow(mutations, sessions, new GitCommitActionService(runner), reader), sessions, state, overlay, preferences);
-        return new(new BranchWorkflow(sessions, reader), sessions, state, new BranchActionsViewModel(changes, sessions, state, overlay, new BranchDialogs(merge, rebase, editCommits, pick)), edit);
+        return new(new BranchWorkflow(sessions, reader), sessions, state, new BranchActionsViewModel(changes, sessions, state, overlay, new BranchDialogs(merge, rebase, editCommits, pick, new SwitchStashViewModel(preferences, state, overlay))), edit);
     }
 
     // The row menus' and the palette's branch dialogs: rename, upstream, delete, create at a commit, delete on the remote.
     private static BranchEditDialogs EditDialogs(
         GitProcessRunner runner,
         MutationRunner mutations,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var reader = new GitBranchService(runner);
@@ -144,7 +145,7 @@ internal static class CompositionRoot
         var remotes = new GitRemoteService(runner);
         var edits = new BranchEditWorkflow(mutations, reader, writer);
         var upstream = new BranchUpstreamViewModel(edits, sessions, state, overlay);
-        var createAt = new BranchCreateAtViewModel(new BranchCreateAtWorkflow(mutations, reader, writer, remotes), edits, sessions, state, overlay);
+        var createAt = new BranchCreateAtViewModel(new BranchCreateAtWorkflow(mutations, reader, writer, remotes, new GitStashChangeService(runner)), edits, sessions, state, overlay);
         var remoteDelete = new RemoteBranchDeleteViewModel(new RemoteBranchDeleteWorkflow(mutations, reader, remotes), sessions, state, overlay, upstream);
         return new BranchEditDialogs(new BranchRenameViewModel(edits, sessions, state, overlay), upstream, new BranchDeleteViewModel(new BranchDeleteWorkflow(mutations, reader, writer), sessions, state, overlay), createAt, remoteDelete);
     }
@@ -154,7 +155,7 @@ internal static class CompositionRoot
         MutationRunner mutations,
         RepositoryPreferencesService preferences,
         (StashWorkflow StashReads, RepositoryBarViewModel Repository, DiffWhitespace Shown) reads,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var (stashReads, repository, shown) = reads;
@@ -184,7 +185,7 @@ internal static class CompositionRoot
     private static CommitActionDialogs CommitActions(
         GitProcessRunner runner,
         MutationRunner mutations,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var actions = new GitCommitActionService(runner);
@@ -197,7 +198,7 @@ internal static class CompositionRoot
         GitProcessRunner runner,
         MutationRunner mutations,
         RepositoryPreferencesService preferences,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var index = new GitIndexService(runner);
@@ -245,14 +246,18 @@ internal static class CompositionRoot
     private static (StashWorkflow StashReads, StashesViewModel Stashes, TagListViewModel Tags, DiffWhitespace Shown) Sections(
         GitProcessRunner runner,
         MutationRunner mutations,
-        (RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay) shared)
+        Shared shared)
     {
         var (sessions, state, overlay) = shared;
         var shown = new DiffWhitespace();
         var reader = new GitStashService(runner);
+        var writer = new GitStashChangeService(runner);
         var reads = new StashWorkflow(sessions, reader, new GitHistoryService(runner, shown));
-        var changes = new StashChangeWorkflow(mutations, reader, new GitStashChangeService(runner));
-        var tags = new TagListViewModel(new TagWorkflow(sessions, mutations, new GitTagService(runner)), sessions, state, overlay);
+        var changes = new StashChangeWorkflow(mutations, reader, writer);
+        var tags = new TagListViewModel(new TagWorkflow(sessions, mutations, new GitTagService(runner), new StashedSwitch(new GitBranchService(runner), writer)), sessions, state, overlay);
         return (reads, new(reads, sessions, state, new StashActionsViewModel(changes, sessions, state, overlay)), tags, shown);
     }
 }
+
+/// <summary>What nearly every view model is built with: the open repository, the toast/busy state, and the dialog overlay.</summary>
+internal sealed record Shared(RepositorySessionService Sessions, OperationStateViewModel State, OverlayViewModel Overlay);

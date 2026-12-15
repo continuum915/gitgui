@@ -59,11 +59,11 @@ internal sealed class Harness
         Hunks = new HunkWorkflow(Mutations, Git, Git);
         History = new HistoryWorkflow(Sessions, Git);
         Branches = new BranchWorkflow(Sessions, Git);
-        BranchChanges = new BranchChangeWorkflow(Mutations, Git, Git);
+        BranchChanges = new BranchChangeWorkflow(Mutations, Git, Git, Stash);
         BranchEdits = new BranchEditWorkflow(Mutations, Git, Git);
         BranchDeletes = new BranchDeleteWorkflow(Mutations, Git, Git);
         RemoteBranchDeletes = new RemoteBranchDeleteWorkflow(Mutations, Git, Git);
-        BranchCreateAts = new BranchCreateAtWorkflow(Mutations, Git, Git, Git);
+        BranchCreateAts = new BranchCreateAtWorkflow(Mutations, Git, Git, Git, Stash);
         Commits = new CommitWorkflow(Mutations, Git, Merge);
         Fetch = new FetchWorkflow(Mutations, Git);
         Pull = new PullWorkflow(Mutations, Git);
@@ -73,7 +73,7 @@ internal sealed class Harness
         Diffs = new RepositoryDiffWorkflow(Sessions, Git);
         Drafts = new CommitDraftService(Git);
         Stashes = new StashWorkflow(Sessions, Stash, Git);
-        TagReads = new GitGui.Application.Tags.TagWorkflow(Sessions, Mutations, Tags);
+        TagReads = new GitGui.Application.Tags.TagWorkflow(Sessions, Mutations, Tags, new StashedSwitch(Git, Stash));
         StashChanges = new StashChangeWorkflow(Mutations, Stash, Stash);
         WorktreeReads = new WorktreeWorkflow(Sessions, Worktrees);
         Identities = new IdentityWorkflow(Sessions, Identity, Mutations, Coordinator);

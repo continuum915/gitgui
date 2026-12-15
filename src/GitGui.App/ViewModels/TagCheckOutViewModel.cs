@@ -37,6 +37,9 @@ public sealed class TagCheckOutViewModel : ViewModelBase
     /// <summary>Opens the create-branch dialog for a commit (its parameter: a <see cref="GitCommitSummary"/> with refs); set by the shell.</summary>
     public ICommand? CreateBranch { get; set; }
 
+    /// <summary>What checking out does when local changes block it; set by the shell (null: Git decides).</summary>
+    public SwitchStashViewModel? SwitchStash { get; set; }
+
     public string? Hint => RemoteAvailability.Reason(_sessions.Current, _state.IsBusy);
 
     /// <summary>The dialog for <paramref name="tag"/>: Cancel, Check out detached, or Create a branch here… (the default).</summary>
@@ -74,8 +77,17 @@ public sealed class TagCheckOutViewModel : ViewModelBase
                 CreateBranch?.Execute(Commit(row.Tag));
                 break;
             case DetachedResult:
-                _state.Show(await _workflow.CheckOutDetachedAsync(new TagCheckOutRequest(snapshot.Session.Id, snapshot.Revision, row.Name)));
+                await CheckOutAsync(snapshot, row.Name);
                 break;
+        }
+    }
+
+    private async Task CheckOutAsync(RepositorySnapshot snapshot, string name)
+    {
+        var stash = SwitchStash is { } guard ? await guard.DecideAsync(snapshot.Status.Files, await _workflow.BlockersAsync(snapshot, name), name) : SwitchStashChoice.None;
+        if (stash is { } choice)
+        {
+            _state.Show(await _workflow.CheckOutDetachedAsync(new TagCheckOutRequest(snapshot.Session.Id, snapshot.Revision, name) { Stash = choice }));
         }
     }
 

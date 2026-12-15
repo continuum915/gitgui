@@ -16,6 +16,7 @@ public static class SavedPreferences
         workspace.Panes.Apply(loaded.PaneWidths);
         toolbar.Palette.Recents.Apply(loaded.RecentCommands);
         toolbar.Branches.Actions.Merge.Apply(loaded.MergeMode);
+        toolbar.Branches.Actions.SwitchStash.Apply(loaded.Settings.StashBlockedSwitch, loaded.Settings.StashUntrackedOnSwitch);
         toolbar.Branches.Actions.CherryPick.Apply(loaded.CherryPickSourceLine);
         workspace.Changes.ConflictEditor.Layout.Apply(loaded.ConflictLayout);
         workspace.Changes.Ignore.Apply(loaded.IgnoreDestination);

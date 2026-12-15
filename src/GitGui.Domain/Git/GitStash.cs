@@ -41,6 +41,10 @@ public enum GitStashApplyResult
     Conflicts
 }
 
+/// <summary>How re-applying the newest stash ended: as <see cref="GitStashApplyResult"/>, and whether the staged changes came back staged.</summary>
+/// <param name="IndexKept">False when Git could not restore the index and the stash was applied without it (everything unstaged).</param>
+public sealed record GitStashReapply(GitStashApplyResult Result, bool IndexKept);
+
 /// <summary>A file in a stash: tracked changes come from the stash commit, untracked files from its third parent.</summary>
 /// <param name="CommitId">The commit to read the file's diff from (the stash, or its untracked-files commit).</param>
 public sealed record GitStashFile(GitCommitFile File, string CommitId, bool IsUntracked);

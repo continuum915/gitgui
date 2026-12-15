@@ -103,6 +103,17 @@ internal sealed class FakeGit :
 
     public HashSet<string> InvalidBranchNames { get; } = new();
 
+    /// <summary>The paths that differ between HEAD and a target ref or commit, by target ("refs/heads/topic").</summary>
+    public Dictionary<string, string[]> Differing { get; } = new();
+
+    public List<string> DifferingCalls { get; } = new();
+
+    public Task<IReadOnlyList<string>> DifferingPathsAsync(string repositoryPath, string target, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        DifferingCalls.Add(target);
+        return Task.FromResult<IReadOnlyList<string>>(Differing.TryGetValue(target, out var paths) ? paths : []);
+    }
+
     public Task<bool> IsValidNameAsync(string repositoryPath, string name, GitExecutableInfo executable, CancellationToken cancellationToken = default) =>
         Task.FromResult(!InvalidBranchNames.Contains(name));
 

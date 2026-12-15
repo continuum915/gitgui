@@ -36,11 +36,13 @@ public sealed class SettingsTab : ViewModelBase
 
 /// <summary>The view models the Settings pages are bound to: the same ones the rest of the window uses.</summary>
 public sealed record SettingsSources(
-    ThemeViewModel Theme,
-    TerminalChoiceViewModel Terminal,
+    GeneralSettingsSources General,
     ChangeListOptionsViewModel Changes,
     DiffLayoutViewModel Layout,
     DiffWhitespaceViewModel Whitespace);
+
+/// <summary>The General page's view models: the theme, the terminal, and what a switch blocked by local changes does.</summary>
+public sealed record GeneralSettingsSources(ThemeViewModel Theme, TerminalChoiceViewModel Terminal, SwitchStashViewModel SwitchStash);
 
 /// <summary>
 /// The Settings dialog's body. Each control is bound to the same view model the rest of the window uses (the theme, the
@@ -56,8 +58,7 @@ public sealed class SettingsBody : ViewModelBase
     public SettingsBody(SettingsSources sources, SettingsPage page, Func<IdentityListViewModel>? identities = null)
     {
         _identities = identities;
-        Theme = sources.Theme;
-        Terminal = sources.Terminal;
+        (Theme, Terminal, SwitchStash) = sources.General;
         Changes = sources.Changes;
         Layout = sources.Layout;
         Whitespace = sources.Whitespace;
@@ -111,6 +112,9 @@ public sealed class SettingsBody : ViewModelBase
     /// <summary>General → Open in Terminal uses.</summary>
     public TerminalChoiceViewModel Terminal { get; }
 
+    /// <summary>General → Branch switching: stash and re-apply without asking.</summary>
+    public SwitchStashViewModel SwitchStash { get; }
+
     /// <summary>Changes → Show changes as (the same choice as the Changes pane's Group by folder).</summary>
     public ChangeListOptionsViewModel Changes { get; }
 
@@ -161,7 +165,7 @@ public sealed class SettingsViewModel
     /// <summary>Opens Settings on <paramref name="page"/> and waits until it closes.</summary>
     public async Task OpenAsync(SettingsPage page)
     {
-        _sources.Terminal.Refresh();
+        _sources.General.Terminal.Refresh();
         var identities = Identities;
         var body = Body = new SettingsBody(_sources, page, identities is null ? null : identities.CreateList);
         var dialog = new DialogViewModel("Settings")

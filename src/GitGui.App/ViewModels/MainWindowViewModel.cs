@@ -19,7 +19,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         Overlay = overlay;
         StatusBar = statusBar;
         Help = new HelpViewModel(overlay, toolbar.Repository);
-        Settings = toolbar.Settings = new SettingsViewModel(overlay, new SettingsSources(toolbar.Theme, toolbar.Repository.Folder.Terminal, workspace.Changes.Options, workspace.Diff.Layout, workspace.Diff.Whitespace));
+        Settings = toolbar.Settings = new SettingsViewModel(overlay, new SettingsSources(new GeneralSettingsSources(toolbar.Theme, toolbar.Repository.Folder.Terminal, toolbar.Branches.Actions.SwitchStash), workspace.Changes.Options, workspace.Diff.Layout, workspace.Diff.Whitespace));
         Shortcuts = new WindowShortcuts(overlay, toolbar, sidebar, workspace, Help);
         toolbar.Identities = Settings.Identities = statusBar.Identity.Identities;
         Settings.Identities.Open = () => Settings.OpenAsync(SettingsPage.Identities);
@@ -31,6 +31,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         workspace.History.TagActions = new HistoryTagActions(workspace.History, sidebar.Lists.Tags.Create);
         sidebar.Lists.Tags.CheckOut.CreateBranch = toolbar.Branches.Edit.CreateAt.ShowCommand;
+        sidebar.Lists.Tags.CheckOut.SwitchStash = toolbar.Branches.Edit.CreateAt.SwitchStash = toolbar.Branches.Actions.SwitchStash;
 
         // A tag in the sidebar: History selects its commit. F5 and window focus read the tags again (one made in a terminal).
         sidebar.Lists.Tags.RevealRequested += (_, commitId) =>

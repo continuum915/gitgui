@@ -148,10 +148,10 @@ internal sealed class RealStack
         Discards = new DiscardWorkflow(mutations, new GitDiscardService(runner));
         Hunks = new HunkWorkflow(mutations, new GitHunkService(runner), new GitDiscardService(runner));
         var branchReader = new GitBranchService(runner);
-        BranchChanges = new BranchChangeWorkflow(mutations, branchReader, new GitBranchChangeService(runner));
+        BranchChanges = new BranchChangeWorkflow(mutations, branchReader, new GitBranchChangeService(runner), new GitStashChangeService(runner));
         BranchEdits = new BranchEditWorkflow(mutations, branchReader, new GitBranchChangeService(runner));
         BranchDeletes = new BranchDeleteWorkflow(mutations, branchReader, new GitBranchChangeService(runner));
-        BranchCreateAts = new BranchCreateAtWorkflow(mutations, branchReader, new GitBranchChangeService(runner), new GitRemoteService(runner));
+        BranchCreateAts = new BranchCreateAtWorkflow(mutations, branchReader, new GitBranchChangeService(runner), new GitRemoteService(runner), new GitStashChangeService(runner));
         Commits = new CommitWorkflow(mutations, new GitCommitService(runner), new GitMergeService(runner));
         Diffs = new RepositoryDiffWorkflow(Sessions, new GitDiffService(runner));
         var remotes = new GitRemoteService(runner);
@@ -164,7 +164,7 @@ internal sealed class RealStack
         var stashReader = new GitStashService(runner);
         Stashes = new StashWorkflow(Sessions, stashReader, new GitHistoryService(runner));
         StashChanges = new StashChangeWorkflow(mutations, stashReader, new GitStashChangeService(runner));
-        Tags = new GitGui.Application.Tags.TagWorkflow(Sessions, mutations, new GitTagService(runner));
+        Tags = new GitGui.Application.Tags.TagWorkflow(Sessions, mutations, new GitTagService(runner), new StashedSwitch(branchReader, new GitStashChangeService(runner)));
         History = new GitGui.Application.History.HistoryWorkflow(Sessions, new GitHistoryService(runner));
         EditCommits = new GitGui.Application.Rebase.InteractiveRebaseWorkflow(mutations, Sessions, new GitInteractiveRebaseService(runner), new GitHistoryService(runner));
     }

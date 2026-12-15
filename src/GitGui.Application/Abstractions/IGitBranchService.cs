@@ -33,4 +33,14 @@ public interface IGitBranchService
         string name,
         GitExecutableInfo executable,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The paths that differ between HEAD and <paramref name="target"/> (a full ref or a commit id), both sides of a rename
+    /// included (<c>git diff --name-only --no-renames -z HEAD &lt;target&gt; --</c>). Empty on an unborn HEAD.
+    /// </summary>
+    Task<IReadOnlyList<string>> DifferingPathsAsync(
+        string repositoryPath,
+        string target,
+        GitExecutableInfo executable,
+        CancellationToken cancellationToken = default);
 }

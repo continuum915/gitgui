@@ -59,6 +59,9 @@ public sealed class BranchCreateAtViewModel : ViewModelBase
         return (dialog, form);
     }
 
+    /// <summary>What switching to the new branch does when local changes block it; set by the shell (null: Git decides).</summary>
+    public SwitchStashViewModel? SwitchStash { get; set; }
+
     private async Task ShowAsync(GitCommitSummary commit)
     {
         if (_sessions.Current is not { } snapshot)
@@ -74,7 +77,13 @@ public sealed class BranchCreateAtViewModel : ViewModelBase
             return;
         }
 
-        var request = new CreateBranchAtRequest(snapshot.Session.Id, snapshot.Revision, form.NewName, commit.Id, form.Start) { Track = form.Tracks, SwitchToIt = form.SwitchToIt };
+        var stash = form.SwitchToIt && SwitchStash is { } guard ? await guard.DecideAsync(snapshot.Status.Files, await _workflow.BlockersAsync(snapshot, commit.Id), form.NewName.Trim()) : SwitchStashChoice.None;
+        if (stash is not { } choice)
+        {
+            return;
+        }
+
+        var request = new CreateBranchAtRequest(snapshot.Session.Id, snapshot.Revision, form.NewName, commit.Id, form.Start) { Track = form.Tracks, SwitchToIt = form.SwitchToIt, Stash = choice };
         var outcome = await _workflow.CreateAtAsync(request);
         _state.Show(outcome);
         if (outcome.IsSuccess)

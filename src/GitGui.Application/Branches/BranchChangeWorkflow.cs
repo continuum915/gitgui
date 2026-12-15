@@ -6,7 +6,11 @@ using GitGui.Domain.Git;
 namespace GitGui.Application.Branches;
 
 /// <summary>A switch bound to the session and snapshot revision the user was looking at.</summary>
-public sealed record SwitchBranchRequest(Guid SessionId, int Revision, string BranchName);
+public sealed record SwitchBranchRequest(Guid SessionId, int Revision, string BranchName)
+{
+    /// <summary>What to do with local changes that would block the switch (the user's answer to the dialog).</summary>
+    public SwitchStashChoice Stash { get; init; } = SwitchStashChoice.None;
+}
 
 /// <summary>Creates a branch at the current HEAD; <paramref name="SwitchToIt"/> also checks it out.</summary>
 public sealed record CreateBranchRequest(Guid SessionId, int Revision, string Name, bool SwitchToIt);
@@ -15,7 +19,11 @@ public sealed record CreateBranchRequest(Guid SessionId, int Revision, string Na
 /// Checks out a remote-tracking branch ("origin/feature/x") as the new local branch <paramref name="LocalName"/>, tracking it.
 /// When a local branch already tracks it, that branch is switched to instead and no second copy is made.
 /// </summary>
-public sealed record CheckOutRemoteRequest(Guid SessionId, int Revision, string RemoteBranch, string LocalName);
+public sealed record CheckOutRemoteRequest(Guid SessionId, int Revision, string RemoteBranch, string LocalName)
+{
+    /// <summary>What to do with local changes that would block the switch.</summary>
+    public SwitchStashChoice Stash { get; init; } = SwitchStashChoice.None;
+}
 
 public interface IBranchChangeWorkflow
 {
@@ -24,6 +32,12 @@ public interface IBranchChangeWorkflow
     Task<OperationOutcome> CreateAsync(CreateBranchRequest request, CancellationToken cancellationToken = default);
 
     Task<OperationOutcome> CheckOutRemoteAsync(CheckOutRemoteRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The changed files that would block switching to the local branch <paramref name="branchName"/>.</summary>
+    Task<IReadOnlyList<GitFileStatus>> BlockersAsync(RepositorySnapshot snapshot, string branchName, CancellationToken cancellationToken = default);
+
+    /// <summary>The changed files that would block checking out <paramref name="remoteBranch"/> ("origin/x"), or the local branch that already tracks it.</summary>
+    Task<IReadOnlyList<GitFileStatus>> RemoteBlockersAsync(RepositorySnapshot snapshot, string remoteBranch, CancellationToken cancellationToken = default);
 }
 
 public sealed class BranchChangeWorkflow : IBranchChangeWorkflow
@@ -31,12 +45,26 @@ public sealed class BranchChangeWorkflow : IBranchChangeWorkflow
     private readonly MutationRunner _runner;
     private readonly IGitBranchService _reader;
     private readonly IGitBranchChangeService _writer;
+    private readonly StashedSwitch _stashed;
 
-    public BranchChangeWorkflow(MutationRunner runner, IGitBranchService reader, IGitBranchChangeService writer)
+    public BranchChangeWorkflow(MutationRunner runner, IGitBranchService reader, IGitBranchChangeService writer, IGitStashChangeService stash)
     {
         _runner = runner;
         _reader = reader;
         _writer = writer;
+        _stashed = new StashedSwitch(reader, stash);
+    }
+
+    public Task<IReadOnlyList<GitFileStatus>> BlockersAsync(RepositorySnapshot snapshot, string branchName, CancellationToken cancellationToken = default) =>
+        _stashed.BlockersAsync(snapshot, $"refs/heads/{branchName}", cancellationToken);
+
+    public async Task<IReadOnlyList<GitFileStatus>> RemoteBlockersAsync(RepositorySnapshot snapshot, string remoteBranch, CancellationToken cancellationToken = default)
+    {
+        var branches = await _reader.ListAsync(snapshot.Session.Root, snapshot.Session.Executable, cancellationToken);
+        var target = branches.FirstOrDefault(branch => !branch.IsRemote && branch.Upstream == remoteBranch) is { } local
+            ? $"refs/heads/{local.Name}"
+            : $"refs/remotes/{remoteBranch}";
+        return await _stashed.BlockersAsync(snapshot, target, cancellationToken);
     }
 
     public Task<OperationOutcome> SwitchAsync(SwitchBranchRequest request, CancellationToken cancellationToken = default)
@@ -45,13 +73,16 @@ public sealed class BranchChangeWorkflow : IBranchChangeWorkflow
             "Switch branch",
             request.SessionId,
             request.Revision,
-            (snapshot, token) => CheckSwitchAsync(request.BranchName, snapshot, token),
-            async (snapshot, token) =>
+            async (snapshot, token) => StashedSwitch.Refusal(request.Stash, snapshot) ?? await CheckSwitchAsync(request.BranchName, snapshot, token),
+            (snapshot, token) =>
             {
                 var session = snapshot.Session;
-                await _writer.SwitchAsync(session.Root, request.BranchName, session.Executable, token);
-                return SwitchedMessage(request.BranchName, snapshot);
-            });
+                var name = request.BranchName;
+                return _stashed.RunAsync(request.Stash, name, snapshot, t => _writer.SwitchAsync(session.Root, name, session.Executable, t), $"Switched to {name}", token);
+            })
+        {
+            Interrupted = Stashing(request.Stash, request.BranchName)
+        };
 
         return _runner.RunAsync(plan, cancellationToken);
     }
@@ -84,21 +115,33 @@ public sealed class BranchChangeWorkflow : IBranchChangeWorkflow
             request.Revision,
             async (snapshot, token) =>
             {
+                if (StashedSwitch.Refusal(request.Stash, snapshot) is { } unstashable)
+                {
+                    return unstashable;
+                }
+
                 (var refusal, tracking) = await CheckRemoteAsync(request.RemoteBranch, name, snapshot, token);
                 return refusal;
             },
-            async (snapshot, token) =>
+            (snapshot, token) =>
             {
                 var session = snapshot.Session;
                 if (tracking is { } local)
                 {
-                    await _writer.SwitchAsync(session.Root, local, session.Executable, token);
-                    return SwitchedMessage(local, snapshot);
+                    return _stashed.RunAsync(request.Stash, local, snapshot, t => _writer.SwitchAsync(session.Root, local, session.Executable, t), $"Switched to {local}", token);
                 }
 
-                await _writer.CheckOutRemoteAsync(session.Root, name, request.RemoteBranch, session.Executable, token);
-                return $"Created {name} from {request.RemoteBranch} and switched to it{BranchRefusals.ChangesCame(snapshot)}";
-            });
+                return _stashed.RunAsync(
+                    request.Stash,
+                    name,
+                    snapshot,
+                    t => _writer.CheckOutRemoteAsync(session.Root, name, request.RemoteBranch, session.Executable, t),
+                    $"Created {name} from {request.RemoteBranch} and switched to it",
+                    token);
+            })
+        {
+            Interrupted = Stashing(request.Stash, name)
+        };
 
         return _runner.RunAsync(plan, cancellationToken);
     }
@@ -163,8 +206,9 @@ public sealed class BranchChangeWorkflow : IBranchChangeWorkflow
         return BranchRefusals.Local(existing, name) is null ? null : BranchRefusals.Taken(name);
     }
 
-    // Git decides about local changes; this only reports honestly what that means for the user.
-    private static string SwitchedMessage(string name, RepositorySnapshot before) => $"Switched to {name}{BranchRefusals.ChangesCame(before)}";
+    // A cancel while stashing may leave the changes in the stash: say where to look. Without a stash, the generic text.
+    private static Func<Interruption>? Stashing(SwitchStashChoice stash, string target) =>
+        !stash.Stashes ? null : () => StashedSwitch.Interrupted(target);
 
     private async Task<string?> CheckSwitchAsync(string name, RepositorySnapshot snapshot, CancellationToken token)
     {

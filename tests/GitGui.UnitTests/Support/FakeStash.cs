@@ -90,6 +90,28 @@ internal sealed class FakeStash : IGitStashService, IGitStashChangeService
         return Task.FromResult(ApplyResult);
     }
 
+    public List<bool> ReapplyCalls { get; } = new();
+
+    /// <summary>False: Git could not restore the index, so the fake reports a plain apply.</summary>
+    public bool IndexKept { get; set; } = true;
+
+    public Task<GitStashReapply> ReapplyAsync(string repositoryPath, bool drop, GitExecutableInfo executable, CancellationToken cancellationToken = default)
+    {
+        ReapplyCalls.Add(drop);
+        if (WriteFailure is not null)
+        {
+            throw WriteFailure;
+        }
+
+        if (drop && ApplyResult == GitStashApplyResult.Clean)
+        {
+            Stashes.RemoveAt(0);
+            Renumber();
+        }
+
+        return Task.FromResult(new GitStashReapply(ApplyResult, IndexKept));
+    }
+
     public Task DropAsync(string repositoryPath, int index, GitExecutableInfo executable, CancellationToken cancellationToken = default)
     {
         DropCalls.Add(index);

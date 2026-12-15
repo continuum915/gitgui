@@ -95,7 +95,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </Border>
-        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12" IsVisible="{Binding IsGeneral}" AutomationProperties.Name="General page">
+        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12" IsVisible="{Binding IsGeneral}" AutomationProperties.Name="General page">
           <TextBlock Classes="dim" VerticalAlignment="Center" Text="Theme" />
           <ComboBox Grid.Column="1" Width="180" HorizontalAlignment="Left" ItemsSource="{Binding Theme.Choices}" SelectedItem="{Binding Theme.Preference}" AutomationProperties.Name="Theme setting" />
           <TextBlock Grid.Row="1" Classes="dim" VerticalAlignment="Center" Text="Open in Terminal uses" />
@@ -112,6 +112,13 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
+          <TextBlock Grid.Row="2" Classes="dim" VerticalAlignment="Top" Margin="0,2,0,0" Text="Switching branches" />
+          <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+            <CheckBox Classes="chk" IsChecked="{Binding SwitchStash.WithoutAsking, Mode=OneWay}" Command="{Binding SwitchStash.ToggleCommand}" AutomationProperties.Name="Stash blocked switch setting" Content="Stash and re-apply without asking" />
+            <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="When local changes block a branch switch, stash them, switch, and put them back." />
+            <CheckBox Classes="chk" Margin="0,4,0,0" IsChecked="{Binding SwitchStash.IncludeUntracked, Mode=OneWay}" Command="{Binding SwitchStash.ToggleUntrackedCommand}" AutomationProperties.Name="Stash untracked on switch setting" Content="Include untracked files in that stash" />
+            <TextBlock Classes="faint" FontSize="11.5" TextWrapping="Wrap" Text="An untracked file that is itself in the way is always stashed." />
+          </StackPanel>
         </Grid>
         <Grid ColumnDefinitions="140,*" RowDefinitions="Auto" ColumnSpacing="12" IsVisible="{Binding IsChanges}" AutomationProperties.Name="Changes page">
           <TextBlock Classes="dim" VerticalAlignment="Center" Text="Show changes as" />
@@ -557,6 +564,25 @@
     </DataTemplate>
     <DataTemplate DataType="vm:ResetForm">
       <v:ResetView />
+    </DataTemplate>
+    <!-- "Your changes are in the way": the files that block the switch. -->
+    <DataTemplate DataType="vm:SwitchBlockersBody">
+      <StackPanel Spacing="6" Margin="0,0,0,10">
+        <Border Classes="cmd" AutomationProperties.Name="Blocking files">
+          <StackPanel Spacing="3">
+            <ItemsControl ItemsSource="{Binding Paths}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String"><TextBlock Classes="mono" FontSize="11.5" TextTrimming="CharacterEllipsis" Text="{Binding}" /></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="faint" FontSize="11.5" IsVisible="{Binding HasMore}" Text="{Binding More}" />
+          </StackPanel>
+        </Border>
+        <StackPanel Spacing="2" IsVisible="{Binding HasUntracked}">
+          <CheckBox Classes="chk" IsChecked="{Binding IncludeUntracked}" IsEnabled="{Binding CanChooseUntracked}" Content="Include untracked files" AutomationProperties.Name="Stash untracked files" />
+          <TextBlock Classes="faint" FontSize="11.5" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding UntrackedNote}" />
+        </StackPanel>
+      </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="vm:CherryPickForm">
       <v:CherryPickView />
