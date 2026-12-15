@@ -26,7 +26,7 @@ public sealed class AccessibilityTests
     [AvaloniaFact]
     public async Task Every_visible_icon_only_button_has_a_name_in_every_main_state()
     {
-        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange);
+        using var ui = await UiDriver.StartAsync(SampleRepository.Arrange, repositoryList: true);
         await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0 && ui.Ui.SidebarLists.Branches.Count > 0);
         var problems = new List<string>();
 
@@ -37,7 +37,10 @@ public sealed class AccessibilityTests
         problems.AddRange(UnnamedIconButtons(ui));
         await ui.HoverAsync(ui.Find<Button>("origin/main"));
         problems.AddRange(UnnamedIconButtons(ui));
-        await ui.HoverAsync(ui.Find<Button>("Worktree ledger-service"));
+        await ui.UnfoldOpenCloneAsync();
+        await ui.HoverAsync(ui.Find<Button>("Worktree rounding in the list"));
+        problems.AddRange(UnnamedIconButtons(ui));
+        await ui.HoverAsync(ui.Find<Button>("Repository ledger-service"));
         problems.AddRange(UnnamedIconButtons(ui));
 
         // History with a commit open, and the two pickers.

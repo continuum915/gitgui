@@ -28,6 +28,7 @@ public sealed class SidebarListsViewModel : ViewModelBase
         Stashes = sections.Stashes;
         Worktrees = sections.Worktrees;
         Tags = sections.Tags;
+        Repositories = sections.Repositories;
         _sessions = sessions;
         _state = state;
         _repository = repository;
@@ -45,6 +46,9 @@ public sealed class SidebarListsViewModel : ViewModelBase
     }
 
     public StashesViewModel Stashes { get; }
+
+    /// <summary>The repository list at the window's left edge (owned here; shown beside the sidebar, not in it).</summary>
+    public RepositoryListViewModel Repositories { get; }
 
     /// <summary>The repository's tags, newest first.</summary>
     public TagListViewModel Tags { get; }
@@ -189,6 +193,7 @@ public sealed class SidebarListsViewModel : ViewModelBase
         Picker.Edit.CreateAt.Created -= OnBranchesChanged;
         Picker.Edit.RemoteDelete.Deleted -= OnBranchesChanged;
         Worktrees.Actions.Completed -= OnBranchesChanged;
+        Repositories.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
         Stashes.Dispose();
@@ -198,4 +203,4 @@ public sealed class SidebarListsViewModel : ViewModelBase
 }
 
 /// <summary>The sidebar sections with their own data and lifetimes, handed to <see cref="SidebarListsViewModel"/> together.</summary>
-public sealed record SidebarSections(StashesViewModel Stashes, WorktreeListViewModel Worktrees, TagListViewModel Tags);
+public sealed record SidebarSections(StashesViewModel Stashes, WorktreeListViewModel Worktrees, TagListViewModel Tags, RepositoryListViewModel Repositories);

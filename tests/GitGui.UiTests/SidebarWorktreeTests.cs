@@ -6,7 +6,7 @@ using GitGui.UnitTests.Support;
 
 namespace GitGui.UiTests;
 
-/// <summary>The sidebar lists every worktree of the clone, from Git.</summary>
+/// <summary>The repository list shows every worktree of the open clone, from Git, with its state and actions.</summary>
 public sealed class SidebarWorktreeTests
 {
     private const string Spike = @"C:\src\ledger-service.spike";
@@ -29,11 +29,12 @@ public sealed class SidebarWorktreeTests
             git.Worktrees.Counts[@"C:\src\ledger-service.rounding"] = new GitGui.Domain.Git.GitChangeCount(2, 0);
             git.AddRepository(Spike, SampleRepository.Status());
             git.Worktrees.ArrangeDistances((SampleRepository.Branch, 3, 2), ("fix/rounding", 0, 1), ("release/2.4", 14, 0));
-        });
+        }, repositoryList: true);
         await ui.UntilAsync(() => ui.Ui.Changes.Staged.Count > 0 && ui.Ui.Worktrees.Rows.Count == 6);
         await ui.UntilAsync(() => ui.Ui.Worktrees.Rows.Any(row => row.HasChanges) && ui.Ui.Worktrees.Rows.Any(row => row.IsMerged));
         ui.Ui.Overlay.CloseToastCommand.Execute(null);
         await ui.SettleAsync();
+        await ui.UnfoldOpenCloneAsync();
         return ui;
     }
 
@@ -43,15 +44,14 @@ public sealed class SidebarWorktreeTests
     {
         using var ui = await StartAsync();
 
-        Assert.True(ui.Find<Button>("Worktree spike").IsEffectivelyVisible);
-        Assert.True(ui.Find<Button>("Worktree ledger-service-usb").IsEffectivelyVisible);
-        Assert.True(ui.Find<Button>("Worktree audit").IsEffectivelyVisible);
-        Assert.Equal("Clean up (1)", ui.Find<Button>("Clean up missing worktrees").Content);
+        Assert.True(ui.Find<Button>("Worktree spike in the list").IsEffectivelyVisible);
+        Assert.True(ui.Find<Button>("Worktree ledger-service-usb in the list").IsEffectivelyVisible);
+        Assert.True(ui.Find<Button>("Worktree audit in the list").IsEffectivelyVisible);
         Assert.Equal("ledger-service", ui.Find<TextBlock>("Clone name").Text);
         Assert.Equal("3 not in main", ui.Ui.Worktrees.Open!.BaseLabel);
         Assert.True(ui.Ui.Worktrees.Rows.Single(row => row.Name == "rounding").IsMerged);
         Assert.Equal("14 not in main", ui.Ui.Worktrees.Rows.Single(row => row.Name == "ledger-service-usb").BaseLabel);
-        ui.Render("sidebar-worktrees", Theme(theme));
+        ui.Render("repository-list-worktrees", Theme(theme));
         BindingErrors.AssertNone();
     }
 
@@ -60,7 +60,7 @@ public sealed class SidebarWorktreeTests
     {
         using var ui = await StartAsync();
 
-        await ui.ClickAsync("Worktree spike");
+        await ui.ClickAsync("Worktree spike in the list");
 
         await ui.UntilAsync(() => ui.Ui.Bar.ActiveRoot == Spike);
     }
@@ -70,7 +70,8 @@ public sealed class SidebarWorktreeTests
     {
         using var ui = await StartAsync();
 
-        await ui.ClickAsync("Clean up missing worktrees");
+        await ui.ClickAsync(ui.Find<Button>("Repository ledger-service"), Avalonia.Input.RawInputModifiers.None, Avalonia.Input.MouseButton.Right);
+        await ui.ChooseAsync("Clean up missing worktrees");
         Assert.Equal("Clean up missing worktrees?", ui.Find<TextBlock>("Dialog title").Text);
         await ui.ClickAsync("Clean up");
 

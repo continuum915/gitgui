@@ -1,0 +1,240 @@
+<UserControl
+    x:Class="GitGui.App.Views.RepositoryListView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:GitGui.App.ViewModels"
+    xmlns:c="using:GitGui.App.Controls"
+    x:DataType="vm:RepositoryListViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.sec">
+      <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="0.7" />
+      <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- the worktree count beside a folded clone -->
+    <Style Selector="Border.count">
+      <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="5,0" /><Setter Property="Height" Value="15" />
+    </Style>
+    <Style Selector="Border.count > TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" /><Setter Property="FontSize" Value="10" />
+      <Setter Property="Foreground" Value="{DynamicResource Text3Brush}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- a clone's initials in the rail; the open clone has an accent ring -->
+    <Style Selector="Button.chip">
+      <Setter Property="Theme" Value="{StaticResource FlatButton}" />
+      <Setter Property="Width" Value="30" /><Setter Property="Height" Value="30" /><Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="7" /><Setter Property="FontSize" Value="10.5" /><Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.chip.open"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /><Setter Property="BorderThickness" Value="1.5" /></Style>
+    <Style Selector="Button.chip.missing"><Setter Property="Opacity" Value="0.45" /></Style>
+  </UserControl.Styles>
+
+  <Panel Background="{DynamicResource PageBrush}">
+    <!-- expanded: filter, sections, clones and their worktrees -->
+    <DockPanel Width="248" IsVisible="{Binding Mode.IsExpanded}" AutomationProperties.Name="Repository list">
+      <DockPanel DockPanel.Dock="Top" Height="32" Margin="12,0,6,0">
+        <Button DockPanel.Dock="Right" Classes="ibtn" Command="{Binding Mode.CollapseCommand}" ToolTip.Tip="Collapse to initials" AutomationProperties.Name="Collapse repository list">
+          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.CollapseLeft}" />
+        </Button>
+        <Button DockPanel.Dock="Right" Classes="ibtn" Margin="0,0,2,0" ToolTip.Tip="Open, clone or create a repository" AutomationProperties.Name="Add a repository">
+          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Plus}" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="Open repository…" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Toolbar.Picker.ShowOpenDialogCommand, FallbackValue={x:Null}}" />
+              <MenuItem Header="Clone repository…" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Toolbar.Picker.Create.ShowCloneDialogCommand, FallbackValue={x:Null}}" />
+              <MenuItem Header="New repository…" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Toolbar.Picker.Create.ShowNewDialogCommand, FallbackValue={x:Null}}" />
+              <MenuItem Header="-" />
+              <MenuItem Header="Add worktree…" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Sidebar.Lists.Worktrees.Actions.Add.ShowCommand, FallbackValue={x:Null}}" AutomationProperties.Name="Add a worktree" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Classes="sec" Text="REPOSITORIES" />
+          <TextBlock Classes="n" Text="{Binding CountText}" AutomationProperties.Name="Repository list count" />
+        </StackPanel>
+      </DockPanel>
+
+      <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Classes="inp" Margin="8,0,8,8" FontSize="12" Text="{Binding Filter}" PlaceholderText="Filter repositories" ToolTip.Tip="Names, folders, worktrees and branches (Ctrl+E)" AutomationProperties.Name="Filter repositories">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Escape" Command="{Binding ClearFilterCommand}" />
+        </TextBox.KeyBindings>
+        <TextBox.InnerLeftContent>
+          <c:GlyphIcon Classes="tiny" Margin="8,0,2,0" VerticalAlignment="Center" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.Search}" />
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Panel Margin="0,0,4,0">
+            <Button Classes="ibtn" Width="18" Height="18" IsVisible="{Binding HasFilter}" Command="{Binding ClearFilterCommand}" ToolTip.Tip="Clear the filter (Esc)" AutomationProperties.Name="Clear repository filter">
+              <c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.Close}" />
+            </Button>
+            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding !HasFilter}">
+              <TextBlock Classes="mono faint" FontSize="10" Text="Ctrl E" />
+            </Border>
+          </Panel>
+        </TextBox.InnerRightContent>
+      </TextBox>
+
+      <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="8,5">
+        <UniformGrid Columns="2">
+          <Button Classes="ibtn" Width="NaN" Height="26" Margin="0,0,2,0" HorizontalAlignment="Stretch" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Toolbar.Picker.ShowOpenDialogCommand, FallbackValue={x:Null}}" AutomationProperties.Name="Open a repository from the list">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.Plus}" /><TextBlock Classes="dim" FontSize="12" Text="Open…" /></StackPanel>
+          </Button>
+          <Button Classes="ibtn" Width="NaN" Height="26" Margin="2,0,0,0" HorizontalAlignment="Stretch" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Toolbar.Picker.Create.ShowCloneDialogCommand, FallbackValue={x:Null}}" AutomationProperties.Name="Clone a repository from the list">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.Down}" /><TextBlock Classes="dim" FontSize="12" Text="Clone…" /></StackPanel>
+          </Button>
+        </UniformGrid>
+      </Border>
+
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,0,8">
+          <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}" AutomationProperties.Name="Repository sections">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RepositoryListSection">
+                <StackPanel Margin="0,0,0,4">
+                  <Button Classes="row" Padding="6,0,10,0" Command="{Binding #SectionList.((vm:RepositoryListViewModel)DataContext).ToggleSectionCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding Name, StringFormat='Section {0}'}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <Panel Width="12" VerticalAlignment="Center">
+                        <c:GlyphIcon Classes="tiny" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.ChevronDown}" IsVisible="{Binding IsExpanded}" />
+                        <c:GlyphIcon Classes="tiny" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.ChevronRight}" IsVisible="{Binding Collapsed}" />
+                      </Panel>
+                      <TextBlock Classes="sec" Text="{Binding Title}" />
+                      <TextBlock Classes="n" Margin="2,0,0,0" Text="{Binding Count}" />
+                    </StackPanel>
+                  </Button>
+                  <ItemsControl ItemsSource="{Binding Clones}" IsVisible="{Binding IsExpanded}" AutomationProperties.Name="{Binding Name, StringFormat='Repositories in {0}'}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RepositoryListClone">
+                        <StackPanel>
+                          <Button Classes="row" Classes.sel="{Binding IsSelected}" Classes.cur="{Binding IsOpen}" Height="26" Padding="0,0,4,0" Command="{Binding #SectionList.((vm:RepositoryListViewModel)DataContext).OpenCloneCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Repository {0}'}">
+                            <Button.ContextMenu>
+                              <ContextMenu ItemsSource="{Binding Menu}" AutomationProperties.Name="{Binding Name, StringFormat='Group actions for {0}'}">
+                                <ContextMenu.Styles>
+                                  <Style Selector="MenuItem" x:DataType="vm:RepositoryGroupMenuItem">
+                                    <Setter Property="Header" Value="{Binding Header}" />
+                                    <Setter Property="Command" Value="{Binding Command}" />
+                                    <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+                                    <Setter Property="ItemsSource" Value="{Binding Items}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                  </Style>
+                                </ContextMenu.Styles>
+                              </ContextMenu>
+                            </Button.ContextMenu>
+                            <Grid ColumnDefinitions="2,16,Auto,7,*,Auto">
+                              <Border Margin="0,5" CornerRadius="1" Background="{Binding Color, Converter={x:Static c:ClonePalette.BrushConverter}}" IsVisible="{Binding IsSelected}" />
+                              <Button Grid.Column="1" Classes="ibtn" Width="16" Height="20" Margin="0" IsVisible="{Binding HasWorktrees}" Command="{Binding #SectionList.((vm:RepositoryListViewModel)DataContext).ToggleCloneCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding Name, StringFormat='Worktrees of {0}'}">
+                                <Panel>
+                                  <c:GlyphIcon Classes="tiny" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.ChevronDown}" IsVisible="{Binding IsExpanded}" />
+                                  <c:GlyphIcon Classes="tiny" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.ChevronRight}" IsVisible="{Binding !IsExpanded}" />
+                                </Panel>
+                              </Button>
+                              <Border Grid.Column="2" Width="8" Height="8" CornerRadius="2" Margin="2,0,0,0" VerticalAlignment="Center" Background="{Binding Color, Converter={x:Static c:ClonePalette.BrushConverter}}" />
+                              <DockPanel Grid.Column="4" LastChildFill="True">
+                                <Border DockPanel.Dock="Right" Classes="wtpill" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsMissing}"><TextBlock Text="missing" /></Border>
+                                <TextBlock DockPanel.Dock="Right" Classes="mono faint" FontSize="10.5" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding ShowsOpenWorktree}" Text="{Binding OpenWorktree, StringFormat='› {0}'}" AutomationProperties.Name="Open worktree name" />
+                                <c:MatchText Classes="name" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Classes.faint="{Binding IsMissing}" Label="{Binding Name}" Ranges="{Binding NameMatch}" />
+                              </DockPanel>
+                              <Panel Grid.Column="5" Margin="4,0,0,0" VerticalAlignment="Center">
+                                <Border Classes="count hide-on-hover" IsVisible="{Binding ShowsCount}" ToolTip.Tip="{Binding Count, StringFormat='{}{0} worktrees'}"><TextBlock Text="{Binding Count}" /></Border>
+                                <Button Classes="ibtn pointer-only more" Width="20" Height="20" Click="OpenRowMenu" ToolTip.Tip="More actions" AutomationProperties.Name="{Binding Name, StringFormat='More actions for {0}'}">
+                                  <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.More}" />
+                                </Button>
+                              </Panel>
+                            </Grid>
+                          </Button>
+                          <ItemsControl ItemsSource="{Binding Worktrees}" IsVisible="{Binding IsExpanded}" AutomationProperties.Name="{Binding Name, StringFormat='Worktrees in {0}'}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:RepositoryListWorktree">
+                                <Button Classes="row" Classes.sel="{Binding IsOpen}" Classes.cur="{Binding IsOpen}" Padding="0,0,4,0" Command="{Binding #SectionList.((vm:RepositoryListViewModel)DataContext).OpenWorktreeCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name, StringFormat='Worktree {0} in the list'}">
+                                  <Button.ContextMenu>
+                                    <ContextMenu ItemsSource="{Binding Menu}" AutomationProperties.Name="{Binding Name, StringFormat='Actions for worktree {0}'}">
+                                      <ContextMenu.Styles>
+                                        <Style Selector="MenuItem" x:DataType="vm:RepositoryGroupMenuItem">
+                                          <Setter Property="Header" Value="{Binding Header}" />
+                                          <Setter Property="Command" Value="{Binding Command}" />
+                                          <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+                                          <Setter Property="ItemsSource" Value="{Binding Items}" />
+                                          <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                        </Style>
+                                      </ContextMenu.Styles>
+                                    </ContextMenu>
+                                  </Button.ContextMenu>
+                                  <Grid ColumnDefinitions="2,35,14,6,Auto,6,*,Auto">
+                                    <Border Margin="0,5" CornerRadius="1" Background="{DynamicResource Clone0Brush}" IsVisible="{Binding IsOpen}" />
+                                    <Panel Grid.Column="2" VerticalAlignment="Center">
+                                      <c:GlyphIcon Classes="tiny accent" Data="{x:Static c:Icons.Check}" IsVisible="{Binding IsOpen}" />
+                                      <c:GlyphIcon Classes="tiny" Foreground="{DynamicResource Text3Brush}" Data="{x:Static c:Icons.Worktree}" IsVisible="{Binding ShowsFolderIcon}" />
+                                    </Panel>
+                                    <c:MatchText Grid.Column="4" Classes="name" VerticalAlignment="Center" Classes.faint="{Binding IsMissing}" Label="{Binding Name}" Ranges="{Binding NameMatch}" />
+                                    <c:MatchText Grid.Column="6" Classes="mono faint" FontSize="10.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Label="{Binding Branch}" Ranges="{Binding BranchMatch}" />
+                                    <!-- state, swapped for the actions on hover -->
+                                    <StackPanel Grid.Column="7" Classes="hide-on-hover" Orientation="Horizontal" Spacing="4" Margin="6,0,4,0" VerticalAlignment="Center">
+                                      <Border Classes="wtpill" IsVisible="{Binding IsMain}"><TextBlock Text="main" /></Border>
+                                      <Border Classes="wtpill" IsVisible="{Binding Row.IsLocked}" ToolTip.Tip="{Binding Tooltip}"><TextBlock Text="locked" /></Border>
+                                      <Border Classes="wtpill" IsVisible="{Binding IsMissing}"><TextBlock Text="missing" /></Border>
+                                      <Border Classes="wtpill" IsVisible="{Binding Row.IsMerged}" ToolTip.Tip="{Binding Row.Base.Explanation, FallbackValue=''}"><TextBlock Text="merged" /></Border>
+                                      <TextBlock Classes="mono" FontSize="10.5" Foreground="{DynamicResource ModBrush}" VerticalAlignment="Center" IsVisible="{Binding Row.HasChanges}" Text="{Binding Row.ChangeText}" ToolTip.Tip="Changed files not yet committed" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="7" Classes="pointer-only" Orientation="Horizontal" Spacing="1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                      <Button Classes="ibtn" Width="20" Height="20" IsVisible="{Binding ShowsCompare}" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Workspace.Compare.Sides.CompareWithWorktreeCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Row.Path}" ToolTip.Tip="Compare with this worktree" AutomationProperties.Name="{Binding Name, StringFormat='Compare with worktree {0} from the list'}"><c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.Compare}" /></Button>
+                                      <Button Classes="ibtn" Width="20" Height="20" IsVisible="{Binding ShowsRemove}" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Sidebar.Lists.Worktrees.Actions.RemoveCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Row}" ToolTip.Tip="Remove worktree…" AutomationProperties.Name="{Binding Name, StringFormat='Remove worktree {0} from the list'}"><c:GlyphIcon Classes="tiny" Data="{x:Static c:Icons.Trash}" /></Button>
+                                      <Button Classes="ibtn more" Width="20" Height="20" Click="OpenRowMenu" ToolTip.Tip="More actions" AutomationProperties.Name="{Binding Name, StringFormat='More actions for worktree {0}'}"><c:GlyphIcon Classes="small" Data="{x:Static c:Icons.More}" /></Button>
+                                    </StackPanel>
+                                  </Grid>
+                                </Button>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel Margin="16,20" Spacing="6" IsVisible="{Binding NoMatches}" AutomationProperties.Name="No matching repositories">
+            <TextBlock Classes="dim" FontWeight="Medium" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Text="{Binding NoMatchesText}" />
+            <TextBlock Classes="faint" FontSize="11.5" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Text="Names, folders, worktrees and branches are searched." />
+            <Button Classes="sbtn" Height="26" HorizontalAlignment="Center" Margin="0,4,0,0" Command="{Binding ClearFilterCommand}" Content="Clear filter" AutomationProperties.Name="Clear filter" />
+          </StackPanel>
+          <TextBlock Classes="note-row" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" Text="Repositories you open, and the groups you make in the Repository menu, are listed here." />
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- rail: every clone's initials -->
+    <DockPanel Width="44" IsVisible="{Binding Mode.IsRail}" AutomationProperties.Name="Repository rail">
+      <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,6,0,4" HorizontalAlignment="Center">
+        <Button Classes="ibtn" Width="30" Height="26" Command="{Binding Mode.ExpandCommand}" ToolTip.Tip="Expand the repository list" AutomationProperties.Name="Expand repository list">
+          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.ExpandRight}" />
+        </Button>
+        <Button Classes="ibtn" Width="30" Height="26" Command="{Binding FocusFilterCommand}" ToolTip.Tip="Filter repositories (Ctrl+E)" AutomationProperties.Name="Filter repositories from the rail">
+          <c:GlyphIcon Classes="small" Data="{x:Static c:Icons.Search}" />
+        </Button>
+        <Border Width="24" Height="1" Margin="0,2,0,0" Background="{DynamicResource DividerBrush}" />
+      </StackPanel>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
+        <ItemsControl x:Name="RailList" ItemsSource="{Binding Rail}" Margin="0,0,0,8" AutomationProperties.Name="Repository initials">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RepositoryRailItem">
+              <StackPanel Margin="0,2">
+                <Border Width="16" Height="1" Margin="0,3,0,5" Background="{DynamicResource DividerBrush}" IsVisible="{Binding StartsSection}" />
+                <Button Classes="chip" Classes.open="{Binding Repository.IsOpen}" Classes.missing="{Binding Repository.IsMissing}"
+                        Background="{Binding Repository.Color, Converter={x:Static c:ClonePalette.TintConverter}}"
+                        Foreground="{Binding Repository.Color, Converter={x:Static c:ClonePalette.BrushConverter}}"
+                        Command="{Binding #RailList.((vm:RepositoryListViewModel)DataContext).OpenCloneCommand}" CommandParameter="{Binding Repository}"
+                        ToolTip.Tip="{Binding Repository.Tooltip}" AutomationProperties.Name="{Binding Repository.Name, StringFormat='Repository {0} in the rail'}"
+                        Content="{Binding Repository.Initials}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Panel>
+</UserControl>

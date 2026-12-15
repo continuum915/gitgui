@@ -14,6 +14,8 @@ public sealed class WindowShortcuts
         OpenInExplorer = overlay.Gate(toolbar.Repository.Folder.OpenInExplorerCommand);
         OpenInTerminal = overlay.Gate(toolbar.Repository.Folder.OpenInTerminalCommand);
         ToggleSidebar = overlay.Gate(sidebar.ToggleCommand);
+        ToggleRepositoryList = overlay.Gate(sidebar.Repositories.Mode.ToggleCommand);
+        FilterRepositories = overlay.Gate(sidebar.Repositories.FocusFilterCommand);
         ShowChanges = overlay.Gate(workspace.ShowChangesCommand);
         ShowHistory = overlay.Gate(workspace.ShowHistoryCommand);
         ShowCompare = overlay.Gate(workspace.ShowCompareCommand);
@@ -52,6 +54,12 @@ public sealed class WindowShortcuts
     public ICommand OpenInTerminal { get; }
 
     public ICommand ToggleSidebar { get; }
+
+    /// <summary>Ctrl+Shift+B: hides the repository list, or shows it expanded.</summary>
+    public ICommand ToggleRepositoryList { get; }
+
+    /// <summary>Ctrl+E: shows the repository list and puts the caret in its filter.</summary>
+    public ICommand FilterRepositories { get; }
 
     public ICommand ShowChanges { get; }
 

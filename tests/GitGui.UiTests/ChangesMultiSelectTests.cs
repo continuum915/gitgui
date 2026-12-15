@@ -139,6 +139,30 @@ public sealed class ChangesMultiSelectTests
         BindingErrors.AssertNone();
     }
 
+    [AvaloniaTheory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public async Task The_row_menu_discards_the_selected_files_after_one_confirmation(string theme)
+    {
+        using var ui = await StartAsync();
+        await ui.ClickAsync(Row(ui, "Unstaged changes", Account));
+        await ui.ClickAsync(Row(ui, "Unstaged changes", Importer), RawInputModifiers.Control);
+
+        await ui.ClickAsync(Row(ui, "Unstaged changes", Importer), RawInputModifiers.None, MouseButton.Right);
+
+        Assert.Equal("Discard changes to 2 files…", ui.Find<MenuItem>("Discard selected").Header);
+        ui.Render("changes-discard-menu", theme == "Dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light);
+        await ui.ChooseAsync("Discard selected");
+        Assert.Equal("Discard changes to 2 files?", ui.Find<TextBlock>("Dialog title").Text);
+        Assert.Empty(ui.Git.DiscardCalls);
+        ui.Render("changes-discard-dialog", theme == "Dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light);
+
+        await ui.ClickAsync("Discard changes");
+        await ui.UntilAsync(() => ui.Git.DiscardCalls.Count == 1);
+        Assert.Equal([Account, Importer], ui.Git.DiscardCalls[0].Paths.Order());
+        BindingErrors.AssertNone();
+    }
+
     [AvaloniaFact]
     public async Task Selecting_a_staged_file_clears_every_row_selected_in_changes()
     {

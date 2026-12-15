@@ -108,6 +108,7 @@ public sealed class MainMenuViewModel
             Run("C_ompare", workspace.ShowCompareCommand, "Ctrl+3", NeedsRepository, isChecked: () => workspace.IsCompare),
             Run("_File history", workspace.File.ShowCommand, "Ctrl+4", () => "Open a file's history first", isChecked: () => workspace.IsFile),
             MenuEntry.Separator(),
+            Run("_Repository list", sidebar.Repositories.Mode.ToggleCommand, "Ctrl+Shift+B", isChecked: () => sidebar.Repositories.Mode.IsShown),
             Run("_Sidebar", sidebar.ToggleCommand, "Ctrl+B", isChecked: () => sidebar.IsVisible),
             Run("_Unified diff", layout.ShowUnifiedCommand, isChecked: () => layout.IsUnified),
             Run("S_plit diff", layout.ShowSplitCommand, isChecked: () => layout.IsSplit),

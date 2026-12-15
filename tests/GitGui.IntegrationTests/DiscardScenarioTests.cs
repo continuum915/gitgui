@@ -99,4 +99,26 @@ public sealed class DiscardScenarioTests
         Assert.False(outcome.IsSuccess);
         Assert.Equal("one\ntwo\n", repo.Read("a.txt"));
     }
+
+    [Fact]
+    public async Task Discarding_several_files_restores_each_with_one_backup_and_leaves_the_rest()
+    {
+        using var repo = await TempRepo.CreateAsync(withInitialCommit: true);
+        repo.Write("a.txt", "a\n");
+        repo.Write("b.txt", "b\n");
+        await repo.GitAsync("add", "a.txt", "b.txt");
+        await repo.GitAsync("commit", "-q", "-m", "files");
+        repo.Write("README.md", "edit\n");
+        repo.Write("a.txt", "a changed\n");
+        repo.Write("b.txt", "b kept\n");
+        var stack = new RealStack();
+        await stack.OpenAsync(repo.Root);
+        var current = stack.Sessions.Current!;
+
+        var outcome = await stack.Discards.DiscardAsync(new DiscardRequest(current.Session.Id, current.Revision, ["README.md", "a.txt"]));
+
+        Assert.True(outcome.IsSuccess, outcome.Message);
+        Assert.Equal(("# readme\n", "a\n", "b kept\n"), (repo.Read("README.md"), repo.Read("a.txt"), repo.Read("b.txt")));
+        Assert.Single((await repo.GitAsync("stash", "list")).Split('\n', StringSplitOptions.RemoveEmptyEntries));
+    }
 }

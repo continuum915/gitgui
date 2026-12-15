@@ -50,6 +50,8 @@ public sealed class HelpViewModel
             new("Ctrl+K", "Command palette: go to a file, branch or command"),
             new("F5", "Refresh"),
             new("Ctrl+B", "Show or hide the sidebar"),
+            new("Ctrl+Shift+B", "Show or hide the repository list"),
+            new("Ctrl+E", "Filter the repository list"),
             new("Ctrl+Shift+E", "Open the repository folder in Explorer"),
             new("Ctrl+Shift+T", "Open a terminal in the repository folder"),
             new("Ctrl+,", "Settings"),

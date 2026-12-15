@@ -144,6 +144,9 @@ public sealed class WorktreeListViewModel : ViewModelBase
     /// <summary>The main worktree of the clone <paramref name="path"/> belongs to, for grouping recents.</summary>
     public Task<string?> MainWorktreeOfAsync(string path) => _workflow.MainWorktreeOfAsync(path);
 
+    /// <summary>Every worktree of the clone <paramref name="path"/> belongs to, for the repository list; null when Git cannot say.</summary>
+    public Task<IReadOnlyList<GitWorktree>?> ListOfAsync(string path) => _workflow.ListOfAsync(path);
+
     private Task OpenAsync(WorktreeRow? row) => row switch
     {
         null or { IsOpen: true } => Task.CompletedTask,

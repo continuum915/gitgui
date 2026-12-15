@@ -37,6 +37,8 @@ public static class PaletteCommands
         yield return Item("Compare with worktree…", workspace.Compare.Sides.PickBCommand, NeedsRepository, aliases: ["diff worktree"]);
         yield return Item("Compare with branch…", workspace.Compare.Sides.PickBCommand, NeedsRepository, aliases: ["diff branch"]);
         yield return Item("Toggle sidebar", sidebar.ToggleCommand, null, "Ctrl B", ["hide", "show"]);
+        yield return Item("Toggle repository list", sidebar.Repositories.Mode.ToggleCommand, null, "Ctrl Shift B", ["repositories", "hide", "show"]);
+        yield return Item("Filter repositories", sidebar.Repositories.FocusFilterCommand, null, "Ctrl E", ["find repository", "search repositories", "switch repository"]);
         yield return Item("Unified diff", workspace.Diff.Layout.ShowUnifiedCommand, null, aliases: ["inline"]);
         yield return Item("Split diff", workspace.Diff.Layout.ShowSplitCommand, null, aliases: ["side by side"]);
         foreach (var theme in toolbar.Theme.Choices)

@@ -61,7 +61,7 @@ internal static class CompositionRoot
 
         return new MainWindowViewModel(
             new ToolbarViewModel(Picker(runner, (coordinator, installation, open, identities.Remote), lists, (repository, overlay, state)), new BranchFilterViewModel(branches, repository, state), remote, new ThemeViewModel(preferences, state), new CommandPaletteViewModel(new PaletteRecentsViewModel(preferences, state), state.Report)),
-            new SidebarViewModel(repository, workspace, new SidebarListsViewModel(sessions, state, branches, repository, new SidebarSections(sections.Stashes, worktrees, sections.Tags)), preferences, state),
+            new SidebarViewModel(repository, workspace, new SidebarListsViewModel(sessions, state, branches, repository, new SidebarSections(sections.Stashes, worktrees, sections.Tags, new RepositoryListViewModel(lists, preferences, state))), preferences, state),
             workspace,
             overlay,
             new StatusBarViewModel(sessions, state, remote, new OperationProgressViewModel(coordinator, state, overlay),

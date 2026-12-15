@@ -60,4 +60,12 @@ public static class Icons
     /// <summary>A person: who the repository commits and pushes as (repository identity).</summary>
     public static Geometry Identity { get; } = G(C(8, 5.5, 2.5) + "M3 13.5 C3 10.5 5.2 9 8 9 C10.8 9 13 10.5 13 13.5");
     public static Geometry Settings { get; } = G(C(8, 8, 2) + "M8 1.5 V3.5 M8 12.5 V14.5 M1.5 8 H3.5 M12.5 8 H14.5 M3.4 3.4 L4.8 4.8 M11.2 11.2 L12.6 12.6 M3.4 12.6 L4.8 11.2 M11.2 4.8 L12.6 3.4" + C(8, 8, 4.5));
+    /// <summary>Double chevron left: collapse a pane to a rail.</summary>
+    public static Geometry CollapseLeft { get; } = G("M8.5 4 L4.5 8 L8.5 12 M12.5 4 L8.5 8 L12.5 12");
+
+    /// <summary>Double chevron right: expand a rail to its pane.</summary>
+    public static Geometry ExpandRight { get; } = G("M3.5 4 L7.5 8 L3.5 12 M7.5 4 L11.5 8 L7.5 12");
+
+    /// <summary>Three dots: more actions.</summary>
+    public static Geometry More { get; } = G(C(3.5, 8, 0.6) + C(8, 8, 0.6) + C(12.5, 8, 0.6));
 }

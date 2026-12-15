@@ -56,7 +56,8 @@ internal sealed class Ui
         Toolbar = new ToolbarViewModel(Picker, BranchFilter, Remote, Theme, Palette);
         StashActions = new StashActionsViewModel(H.StashChanges, H.Sessions, State, Overlay);
         Stashes = new StashesViewModel(H.Stashes, H.Sessions, State, StashActions);
-        SidebarLists = new SidebarListsViewModel(H.Sessions, State, Branches, Bar, new SidebarSections(Stashes, Worktrees, new TagListViewModel(H.TagReads, H.Sessions, State, Overlay)));
+        Repositories = new RepositoryListViewModel(MenuLists, H.Preferences, State);
+        SidebarLists = new SidebarListsViewModel(H.Sessions, State, Branches, Bar, new SidebarSections(Stashes, Worktrees, new TagListViewModel(H.TagReads, H.Sessions, State, Overlay), Repositories));
         Sidebar = new SidebarViewModel(Bar, Workspace, SidebarLists, H.Preferences, State);
         Identities = new IdentitiesViewModel(H.SavedIdentities, State);
         Identity = new IdentityChipViewModel(H.Identities, H.Sessions, State, Overlay, Identities);
@@ -156,6 +157,8 @@ internal sealed class Ui
     public ToolbarViewModel Toolbar { get; }
 
     public SidebarViewModel Sidebar { get; }
+
+    public RepositoryListViewModel Repositories { get; }
 
     public OverlayViewModel Overlay { get; }
 
